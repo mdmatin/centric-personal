@@ -2401,7 +2401,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-11-29bn';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-11-29bo';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6107,6 +6107,7 @@ function renderSpend(){
   $$('#spBody [data-txf]').forEach(b=>b.onclick=()=>{ txFilter = b.dataset.txf; renderSpend(); });
   $$('#spBody .fchip [data-txa]').forEach(b=>b.onclick=()=>{ txAccs = []; renderSpend(); });
   $$('#spBody [data-fmenu]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openTxMenu(b); });
+  $$('#spBody [data-txpc]').forEach(b=>b.onclick=()=>{ txPend = false; renderSpend(); });
   $$('#spBody [data-tx]').forEach(r=>r.onclick=()=>openTx(r.dataset.tx));
   $$('#spBody [data-ym]').forEach(b=>b.onclick=()=>{ const k = Number(b.dataset.ym), P = spPeriod();
     spMonth = ymAdd(spMonth, P.k==='year' ? 12*k : k);
@@ -6370,7 +6371,8 @@ function xDayGroups(list, showCat){
 /* Transactions — expenses, transfers and money in for the month, newest first.
    A small badge says which: ↓ red money out, ↑ green money in, ⇄ blue transfer,
    ↑ amber refund. */
-let txFilter = 'all', txCounts = {};   // Activity opens on everything; the filter button narrows it
+let txFilter = 'all', txCounts = {}, txPend = false;   // txPend: entries dated after today stay hidden (and out of the totals) unless Show pending is ticked
+   // Activity opens on everything; the filter button narrows it
 const TXF = { all:()=>true, ex:x=>x.k==='ex'||x.k==='rf'||x.k==='lq'||x.k==='iv', tr:x=>x.k==='tr', in:x=>x.k==='in' };
 const TXF_LBL = { all:'All', ex:'Expenses', tr:'Transfers', in:'Income' };
 // Activity › filter by accounts too, as many as you tick: an entry counts if its account (either side of a
@@ -6395,7 +6397,8 @@ function openTxMenu(btn){
   m.innerHTML = '<div class="fh">Type</div>' + ['all','ex','tr','in'].map(k=>it(txFilter===k, TXF_LBL[k], k==='all' ? '' : txCounts[k]||0, `data-txm="${k}"`)).join('')
     + '<div class="fh">Accounts</div>' + it(!txAccs.length, 'All accounts', '', 'data-txa=""')
     + txAccGroups().map(([t, L])=>it(L.every(n=>txAccs.includes(n)), esc(TXA_LBL[t]||t), (txCounts.at||{})[t]||0, `data-txa="${esc(t)}"`, 'ft')
-      + L.map(n=>it(txAccs.includes(n), esc(n), (txCounts.ac||{})[n]||0, `data-txacc="${esc(n)}"`, 'fa')).join('')).join('');
+      + L.map(n=>it(txAccs.includes(n), esc(n), (txCounts.ac||{})[n]||0, `data-txacc="${esc(n)}"`, 'fa')).join('')).join('')
+    + (txCounts.pend ? '<div class="fh">Pending</div>' + it(txPend, 'Show pending', txCounts.pend, 'data-txp') : '');
   m.querySelectorAll('[data-txm]').forEach(b=>b.onclick=()=>{ txFilter = b.dataset.txm; closeTxMenu(); renderSpend(); });
   // accounts tick on and off with the menu kept open (where it was scrolled to); All accounts clears and closes
   const again = () => { const y = m.scrollTop; renderSpend(); const nb = $('#spBody [data-fmenu]'); if (nb){ openTxMenu(nb); const m2 = $('.fmenu'); if (m2) m2.scrollTop = y; } };
@@ -6403,6 +6406,7 @@ function openTxMenu(btn){
     if (!t){ txAccs = []; closeTxMenu(); renderSpend(); return; }
     const L = (txAccGroups().find(g=>g[0]===t)||[0,[]])[1];
     txAccs = L.every(n=>txAccs.includes(n)) ? txAccs.filter(n=>!L.includes(n)) : [...new Set(txAccs.concat(L))]; again(); });
+  m.querySelectorAll('[data-txp]').forEach(b=>b.onclick=()=>{ txPend = !txPend; closeTxMenu(); renderSpend(); });
   m.querySelectorAll('[data-txacc]').forEach(b=>b.onclick=()=>{ const n = b.dataset.txacc;
     txAccs = txAccs.includes(n) ? txAccs.filter(x=>x!==n) : txAccs.concat(n); again(); });
   document.body.append(bd, m);
@@ -6758,7 +6762,7 @@ function txRow(x){
 const dowS = d => new Date(d+'T00:00:00').toLocaleDateString('en-GB', { weekday:'short' });
 const dayHd = d => dowS(d) + ' ' + fDate(d);   // every day heading: Sun 8 Nov
 function spListHtml(){
-  const all = txItems(spMonth);
+  const today0 = todayISO(), all0 = txItems(spMonth), nPend = all0.filter(x=>x.e.date > today0).length, all = txPend ? all0 : all0.filter(x=>x.e.date <= today0);
   const counts = x => (x.k==='ex'||x.k==='rf'||x.k==='lq'||x.k==='iv') && !isConstr(x.e.category) && !constrAcc(x.e.account);
   const spent = all.filter(counts).reduce((s,x)=>s+x.e.amount,0);
   const inn = all.filter(x=>x.k==='in' && !constrAcc(x.e.account)).reduce((s,x)=>s+x.e.amount,0);
@@ -6774,18 +6778,18 @@ function spListHtml(){
   // the filter lives behind a button beside search; counts are for this month
   // type counts within the ticked accounts, and account counts within the picked type
   const inA = all.filter(x=>txAccOk(x, txAccs)), inT = all.filter(keep), G = txAccGroups();
-  txCounts = { all: inA.length, ex: inA.filter(TXF.ex).length, tr: inA.filter(TXF.tr).length, in: inA.filter(TXF.in).length,
+  txCounts = { pend: nPend, all: inA.length, ex: inA.filter(TXF.ex).length, tr: inA.filter(TXF.tr).length, in: inA.filter(TXF.in).length,
     at: Object.fromEntries([['', inT.length]].concat(G.map(([t, L])=>[t, inT.filter(x=>txAccOk(x, L)).length]))),
     ac: Object.fromEntries(G.flatMap(g=>g[1]).map(n=>[n, inT.filter(x=>txAccOk(x, [n])).length])) };
   // the chip names one account, a whole type, or how many
   const whole = G.find(([, L])=>L.length===txAccs.length && L.every(n=>txAccs.includes(n)));
   const accLbl = !txAccs.length ? '' : txAccs.length===1 ? txAccs[0] : whole ? (TXA_LBL[whole[0]]||whole[0]) : txAccs.length + ' accounts';
-  const fOn = txFilter !== 'all' || txAccs.length > 0, net = inn - spent;
+  const fOn = txFilter !== 'all' || txAccs.length > 0 || txPend, net = inn - spent;
   return `<div class="tline num money"><div><span>Income</span><b class="up">${fINR2(inn)}</b></div><div><span>Expense</span><b>${fINR2(spent)}</b></div><div><span>Net</span><b class="${net<0?'down':''}">${fINR2(net)}</b></div></div>
     ${recDueHtml()}
     <div class="srow"><div class="search" id="xSearch"></div>
       <button class="fbtn ${fOn?'on':''}" data-fmenu aria-label="Filter">${FILTER_IC}</button></div>
-    ${fOn ? `<div class="fchip">${txFilter!=='all' ? `<button data-txf="all">${esc(TXF_LBL[txFilter])}<span aria-hidden="true">✕</span></button>` : ''}${accLbl ? `<button data-txa="">${esc(accLbl)}<span aria-hidden="true">✕</span></button>` : ''}</div>` : ''}
+    ${fOn ? `<div class="fchip">${txFilter!=='all' ? `<button data-txf="all">${esc(TXF_LBL[txFilter])}<span aria-hidden="true">✕</span></button>` : ''}${accLbl ? `<button data-txa="">${esc(accLbl)}<span aria-hidden="true">✕</span></button>` : ''}${txPend ? `<button data-txpc>Pending shown<span aria-hidden="true">✕</span></button>` : ''}</div>` : ''}
     <div id="xList">${days || `<div class="empty">Nothing ${fOn?'here':'recorded'} in ${esc(ymLabel(spMonth))}</div>`}</div>`;
 }
 

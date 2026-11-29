@@ -2172,6 +2172,24 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
 .nw2d .z{font-size:15.5px;font-weight:600;text-align:right;white-space:nowrap}.nw2d .z small{font-size:12.5px;font-weight:500;opacity:.75;margin-left:3px}
 .nw2d .more{display:block;width:100%;text-align:center;color:var(--blue);font-size:14px;padding:12px 0 6px;border-top:1px solid var(--hairline)}
 .nw2note{margin:2px 20px 10px;font-size:12px;line-height:1.4;color:var(--ink-3)}
+/* ============================ MOTION ============================
+   Small, quiet movement on top of what was already there (sheets, drill-down
+   slide, the tab lens). Transform and opacity only, so nothing changes size
+   and no screen jumps. All of it is off when the phone asks for less motion. */
+.segthumb{position:absolute;z-index:0;pointer-events:none;margin:0;padding:0;border:0}
+.sliding>button{position:relative;z-index:1}
+.sliding>button.on{background:transparent!important;box-shadow:none!important}
+@media (prefers-reduced-motion:no-preference){
+  .fab:not([hidden]),.dfab:not([hidden]){animation:fabIn .34s cubic-bezier(.3,1.35,.5,1) backwards}
+}
+@keyframes fabIn{from{transform:scale(.55);opacity:0}}
+/* the screen underneath drifts left while a detail page is over it (home-screen app only:
+   in Safari the browser's own back swipe would fight it) */
+@media (prefers-reduced-motion:no-preference) and (display-mode:standalone){
+  #app>main,#app>.nav{transition:transform .3s cubic-bezier(.32,.72,0,1)}
+  body.paged:not(.pmodal) #app>main,body.paged:not(.pmodal) #app>.nav{transform:translate3d(-22%,0,0)}
+  body.nomo #app>main,body.nomo #app>.nav{transition:none!important}
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;text=That%27s%20everything%20for%20today.&amp;display=swap">
 </head>
@@ -2383,7 +2401,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-11-29bm';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-11-29bn';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4708,6 +4726,83 @@ function holdScroll(y){
   if (short > 0) pad.style.height = Math.ceil(short) + 'px';
   window.scrollTo(0, y);
 }
+/* ---------- MOTION ----------
+   motionRise: a few blocks fade up into place (only the ones on screen).
+   motionView: a tab or an inner screen arriving.  motionPage: a detail page's
+   content changing in place (deeper, back, or the ‹ › arrows).
+   Every piece is try/caught and skipped on "reduce motion": if any of it
+   fails the app simply shows the screen as before. */
+const MO_EASE = 'cubic-bezier(.2,.8,.2,1)';
+function motionOK(){ try{ return !!Element.prototype.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
+function motionRise(els, o){
+  if (!motionOK()) return; o = o || {};
+  const vh = window.innerHeight, x = o.x || 0, y = o.y == null ? 12 : o.y, step = o.step == null ? 35 : o.step; let n = 0;
+  for (const el of els){ try{
+    if (!el || el.hidden || el.classList.contains('pg-head')) continue;
+    const r = el.getBoundingClientRect(); if (!r.height || r.top > vh || r.bottom < 0) continue;
+    const cs = getComputedStyle(el), tf = cs.transform && cs.transform!=='none' ? cs.transform : '';
+    el.animate([{ opacity:0, transform:`translate3d(${x}px,${y}px,0) ${tf}`.trim() }, { opacity:cs.opacity, transform:tf || 'none' }],
+      { duration:o.ms || 420, delay:(o.delay || 0) + Math.min(n, 7) * step, easing:MO_EASE, fill:'backwards' });
+    n++; }catch(e){} }
+}
+// the blocks of a tab: its cards and headings, looking inside the plain wrappers
+function motionBlocks(root){
+  const out = [], wrap = c => c.classList.contains('hsec') || /^(spBody|nw2|nwMgHome|nwMgWrap)$/.test(c.id);
+  const walk = (el, d) => { for (const c of el.children){ if (c.hidden || c.classList.contains('ft1')) continue; if (d < 2 && wrap(c) && c.children.length) walk(c, d+1); else out.push(c); } };
+  walk(root, 0); return out;
+}
+function chartReveal(svg, delay){
+  if (!svg || !motionOK()) return;
+  try{ svg.animate([{ clipPath:'inset(0 100% 0 0)' }, { clipPath:'inset(0 0 0 0)' }], { duration:620, delay:delay || 0, easing:'cubic-bezier(.3,.7,.2,1)', fill:'backwards' }); }catch(e){}
+}
+function motionView(v, prev){
+  try{ const view = $('#v-'+v); if (!view || !motionOK()) return;
+    const inner = v==='trend' || v==='txn', wasInner = prev==='trend' || prev==='txn';
+    const x = inner ? 28 : wasInner ? -28 : 0;                    // inner screens come from the right, and hand back to the left
+    motionRise(motionBlocks(view), x ? { x, y:0, ms:380, step:0 } : {});
+    if (v==='home' && !x) chartReveal($('#homeChart svg'), 120);
+  }catch(e){}
+}
+function motionPage(dir){
+  try{ const el = $('#page'); if (!el || el.hidden || !motionOK()) return;
+    motionRise([...el.children], { x:dir * 26, y:0, ms:340, step:0 });
+    const t = el.querySelector('.pg-title'); if (t) t.animate([{ opacity:0 }, { opacity:1 }], { duration:260, easing:'ease' });
+  }catch(e){}
+}
+// ‹ › on a detail page: the next one comes in from the side it lives on
+document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('#page .pg-step [data-step], #page [data-cstep]'); if (!t || t.disabled) return;
+  const dir = Number(t.dataset.step || t.dataset.cstep) < 0 ? -1 : 1; requestAnimationFrame(()=>motionPage(dir)); }, true);
+// the net worth line draws itself again when the range changes
+document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('#homeRanges button'); if (!t || t.classList.contains('on')) return;
+  requestAnimationFrame(()=>chartReveal($('#homeChart svg'))); }, true);
+// segmented switches: the selected pill slides across instead of jumping. Skipped where the
+// selected label changes colour sharply (it would be unreadable mid-slide).
+const moLum = c => { const m = String(c).match(/[\d.]+/g); return m ? (0.2126*m[0] + 0.7152*m[1] + 0.0722*m[2]) / 255 : 0; };
+document.addEventListener('click', e=>{
+  if (!motionOK()) return;
+  const SELS = '.seg > button, .seg2 > button';
+  const t = e.target.closest && e.target.closest(SELS); if (!t || t.disabled || t.classList.contains('on')) return;
+  const old = t.parentElement.querySelector(':scope > button.on'); if (!old) return;
+  const r0 = old.getBoundingClientRect(), px = e.clientX, py = e.clientY;
+  requestAnimationFrame(()=>{ try{
+    let nb = t.isConnected ? t : null;
+    if (!nb){ const h = document.elementFromPoint(px, py); nb = h && h.closest && h.closest(SELS); }     // the switch was redrawn: find the new button under the finger
+    if (!nb || !nb.classList.contains('on')) return;
+    const box = nb.parentElement; if (box.querySelector(':scope > .segthumb')) return;
+    const r1 = nb.getBoundingClientRect(); if (!r1.width || Math.abs(r0.top - r1.top) > 3 || Math.abs(r0.left - r1.left) < 2) return;
+    const cs = getComputedStyle(nb), off = box.querySelector(':scope > button:not(.on)');
+    if (off && Math.abs(moLum(cs.color) - moLum(getComputedStyle(off).color)) > .45) return;
+    const br = box.getBoundingClientRect(), L = r => r.left - br.left - box.clientLeft + box.scrollLeft;
+    const th = document.createElement('i'); th.className = 'segthumb'; th.setAttribute('aria-hidden', 'true');
+    th.style.cssText = `top:${r1.top - br.top - box.clientTop + box.scrollTop}px;left:${L(r1)}px;width:${r1.width}px;height:${r1.height}px;background:${cs.backgroundColor};box-shadow:${cs.boxShadow};border-radius:${cs.borderRadius}`;
+    const stat = getComputedStyle(box).position==='static'; if (stat) box.style.position = 'relative';
+    box.classList.add('sliding'); box.appendChild(th);
+    let fin = false; const done = ()=>{ if (fin) return; fin = true; th.remove(); box.classList.remove('sliding'); if (stat) box.style.position = ''; };
+    const a = th.animate([{ left:L(r0)+'px', width:r0.width+'px' }, { left:L(r1)+'px', width:r1.width+'px' }], { duration:300, easing:'cubic-bezier(.32,.72,0,1)' });
+    a.onfinish = a.oncancel = done; setTimeout(done, 420);
+  }catch(err){} });
+}, true);
+
 function show(v, sec){
   if (SEL) selExit();
   if (v==='acc'){ v = 'spend'; sec = 'accounts'; }                // the Accounts tab is Spend's accounts section, on its own
@@ -4719,6 +4814,7 @@ function show(v, sec){
       else if (!inner && st.iv){ ivSkip = true; history.back(); }   // left by a tab: drop its entry quietly
     }catch(e){} }
   const prevView = activeView; if (prevView!==v || (v==='spend' && (sec||'list')!==spSec)) clearSearches(); activeView=v;
+  const moWas = prevView + '|' + (prevView==='spend' ? spSec : '');
   const isAcc = v==='spend' && sec==='accounts';
   const tabV = v==='trend' ? 'home' : v==='txn' ? 'break' : isAcc ? 'acc' : v;                 // Trends opens from Overview, so Overview stays lit
   $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===tabV));
@@ -4736,6 +4832,7 @@ function show(v, sec){
   window.scrollTo(0,0);
   if (v==='trend') loadBucketDaily();
   if(D){ if(v==='trend') renderTrends(D.data.daily,D.data.monthly); if(v==='home') renderHome(D.data); }
+  if (moWas !== v + '|' + (v==='spend' ? spSec : '')) motionView(v, prevView);
 }
 /* ---------- Holdings section switcher ---------- */
 let holdSec = 'assets';
@@ -4947,6 +5044,7 @@ function pushPage(p){
   renderPage();
   el.scrollTop = 0;                       // after unhiding — a hidden element ignores it
   if (opening || !el.classList.contains('show')) requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('show')));   // also when reopened while the last one was still sliding away
+  else motionPage(1);                     // already open: the deeper page's content comes in from the right
 }
 // back button / edge swipe: step the history; popstate does the work
 let backFromButton = false;
@@ -4958,7 +5056,8 @@ function popPageNow(instant){
   pageStack.pop();
   const el = $('#page');
   el.style.transition = instant ? 'none' : ''; el.style.transform = '';
-  if (pageStack.length){ renderPage(); el.scrollTop = 0; return; }
+  if (instant){ document.body.classList.add('nomo'); requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('nomo'))); }   // the screen underneath snaps back too
+  if (pageStack.length){ renderPage(); el.scrollTop = 0; if (!instant) motionPage(-1); return; }
   el.classList.remove('show'); document.body.classList.remove('paged', 'pmodal');
   setTimeout(()=>{ if(!pageStack.length){ el.hidden = true; el.innerHTML = ''; } }, 300);
 }
@@ -9402,7 +9501,8 @@ async function selDelete(){
   }
 }
 
-$$('#spSeg button').forEach(b=>b.onclick=()=>{ if (spSec!==b.dataset.s) clearSearches(); spSec = b.dataset.s; renderSpend(); window.scrollTo(0,0); });
+$$('#spSeg button').forEach(b=>b.onclick=()=>{ const ch = spSec!==b.dataset.s; if (ch) clearSearches(); spSec = b.dataset.s; renderSpend(); window.scrollTo(0,0);
+  if (ch) motionRise([...$('#spBody').children], { y:10, ms:360 }); });
 
 /* ==========================================================================
    FACE ID LOCK

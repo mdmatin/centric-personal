@@ -1087,6 +1087,7 @@ html[data-theme=dark] .tabs svg{opacity:1}
 .tmore svg{width:15px;height:15px;transition:transform .2s}.tmore.on svg{transform:rotate(180deg)}
 .mcbars .r .s{font-size:12.5px;color:var(--ink-3);text-align:right}
 .fields{background:var(--canvas);border:1px solid var(--card-edge);border-radius:var(--r-mid);overflow:hidden;margin-bottom:14px}
+.tksug{max-height:236px;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--hairline)}.tksug .row{width:100%;text-align:left;padding-left:16px;padding-right:16px}   /* the trade form's ticker list: your tickers, search as you type */
 .f{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--hairline)}
 .f:first-child{border-top:0}
 .f label{font-size:15px;color:var(--ink-2);min-width:104px;flex:none;white-space:nowrap}   /* "Opening balance" stays on one line */
@@ -2353,7 +2354,8 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
   <input type="file" id="fileShot" accept="image/*" multiple hidden>
   <div class="seg" id="segOrder"><button data-v="Buy" class="on">Buy</button><button data-v="Sell">Sell</button></div>
   <div class="fields">
-    <div class="f"><label>Ticker</label><input id="fTicker" list="tickers" placeholder="NVDA" autocapitalize="characters" autocorrect="off"><datalist id="tickers"></datalist></div>
+    <div class="f"><label>Ticker</label><input id="fTicker" placeholder="NVDA" autocapitalize="characters" autocorrect="off" autocomplete="off"><datalist id="tickers"></datalist></div>
+    <div class="tksug" id="tkSug" hidden></div>
     <div class="f"><label>Quantity</label><input id="fVolume" type="number" step="any" inputmode="decimal" placeholder="0"></div>
     <div class="f"><label>Unit price</label><input id="fPrice" type="number" step="any" inputmode="decimal" placeholder="0"></div>
     <div class="f"><label>Date</label><input id="fDate" type="date"></div>
@@ -2408,7 +2410,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02cb';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02cc';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4231,7 +4233,33 @@ function setOrder(v){ $$('#segOrder button').forEach(b=>b.classList.toggle('on',
 $$('#segOrder button').forEach(b=>b.onclick=()=>setOrder(b.dataset.v));
 function onCategory(){ $('#lblAmount').textContent = $('#fCategory').value==='US Stocks' ? 'Amount $' : 'Amount ₹'; }
 $('#fCategory').onchange = onCategory;
-$('#fTicker').oninput = ()=>{ const tk = $('#fTicker').value.toUpperCase(), t=(D?.data.lists?.tickers||[]).find(x=>x.ticker===tk);
+// Ticker: a list under the field while it has focus — held ones first (biggest first), then the rest A–Z; typing
+// narrows it. Picking one fills the ticker, its category and the platform it's held on (or last traded on).
+function tkList(){
+  const d = (D && D.data) || {}, plat = {}, val = {};
+  ((d.buckets && d.buckets.holdings) || []).forEach(h=>{ if (h.qty > 1e-7){ const k = String(h.ticker).toUpperCase(); val[k] = (val[k]||0) + (h.value||0); if (!plat[k]) plat[k] = h.platform; } });
+  (d.transactions || []).forEach(x=>{ const k = String(x.ticker).toUpperCase(); if (!plat[k] && x.platform) plat[k] = x.platform; });
+  return ((d.lists && d.lists.tickers) || []).map(t=>{ const k = String(t.ticker).toUpperCase(); return { ticker:k, category:t.category||'', platform:plat[k]||'', held:val[k]||0 }; })
+    .sort((a,b)=>(b.held - a.held) || a.ticker.localeCompare(b.ticker));
+}
+function tkPaint(){
+  const el = $('#tkSug'), q = $('#fTicker').value.trim().toUpperCase(); if (!el) return;
+  let L = tkList(); if (q) L = L.filter(t=>t.ticker.includes(q)).sort((a,b)=>(b.ticker.startsWith(q) - a.ticker.startsWith(q)) || (b.held - a.held));
+  L = L.slice(0, 40);
+  if (!L.length || (L.length===1 && L[0].ticker===q)){ el.hidden = true; return; }
+  el.innerHTML = L.map(t=>`<button type="button" class="row" data-tk="${esc(t.ticker)}">${tickerTile(t)}<div class="l"><div class="n">${esc(t.ticker)}</div><div class="m">${esc([t.category, t.platform].filter(Boolean).join(' · '))}</div></div></button>`).join('');
+  el.hidden = false;
+  $$('#tkSug [data-tk]').forEach(b=>{ b.onpointerdown = e=>e.preventDefault(); b.onclick = ()=>tkPick(L.find(t=>t.ticker===b.dataset.tk)); });
+}
+function tkPick(t){
+  if (!t) return; $('#fTicker').value = t.ticker;
+  if (t.category && [...$('#fCategory').options].some(o=>o.value===t.category)){ $('#fCategory').value = t.category; onCategory(); }
+  if (t.platform && [...$('#fPlatform').options].some(o=>o.value===t.platform)) $('#fPlatform').value = t.platform;
+  $('#tkSug').hidden = true; tradeTotal(); $('#fVolume').focus();
+}
+$('#fTicker').onfocus = tkPaint;
+$('#fTicker').onblur = ()=>setTimeout(()=>{ const el = $('#tkSug'); if (el && document.activeElement!==$('#fTicker')) el.hidden = true; }, 150);
+$('#fTicker').oninput = ()=>{ tkPaint(); const tk = $('#fTicker').value.toUpperCase(), t=(D?.data.lists?.tickers||[]).find(x=>x.ticker===tk);
   if(t&&t.category){ $('#fCategory').value=t.category; onCategory(); }
   // the platform it was last traded on
   const last = ((D && D.data && D.data.transactions) || []).find(x=>String(x.ticker).toUpperCase()===tk);

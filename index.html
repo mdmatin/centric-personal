@@ -94,12 +94,12 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .nav .dot.err{padding:0;margin:0;border-radius:50%;width:6px;height:6px;font-size:0}
 .navbtns{display:flex;gap:18px;color:var(--blue);padding-bottom:4px;align-self:center}
 /* Spend: the month sits in the title bar as a small ‹ Dec 2026 › pill; the status line steps aside there */
-.hmsw{display:none;align-items:center;background:var(--sunken);border-radius:999px;padding:2px}
+.hmsw{display:none;align-items:center;gap:4px;background:var(--sunken);border-radius:999px;padding:2px 4px}
 .pg-head .hmsw{display:flex;margin-left:auto}.nav[data-v=spend]{align-items:center}.nav[data-v=spend] .navbtns{padding-bottom:0}.nav[data-v=spend] .hmsw{display:flex;transform:scale(calc(1 - .08 * var(--p,0)));transform-origin:100% 50%}.nav[data-v=spend] .navbtns{gap:10px}.nav[data-v=spend] #navSub{display:none}
-.hmsw button{width:28px;height:28px;display:grid;place-items:center;color:var(--blue);border-radius:999px}
+.hmsw button,.navbtns .hmsw button{width:30px;height:30px;display:grid;place-items:center;color:var(--blue);border-radius:999px}
 .hmsw button:disabled{color:var(--ink-3);opacity:.45}
-.hmsw svg{width:14px;height:14px}
-.hmsw b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.2px;padding:0 4px;display:inline-flex;align-items:center;gap:3px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;white-space:nowrap}
+.hmsw button svg,.navbtns .hmsw button svg{width:17px;height:17px}
+.hmsw b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.2px;padding:0 6px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;white-space:nowrap}
 .hmsw b svg{width:10px;height:10px;color:var(--ink-3)}
 
 .nav[data-v=home] .navl:has(.wbub:not([hidden])){display:grid;grid-template-columns:auto 1fr;column-gap:calc(11px * (1 - var(--p,0)));align-items:center}
@@ -2422,7 +2422,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02cu';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02cv';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

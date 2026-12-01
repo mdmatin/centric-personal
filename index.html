@@ -201,6 +201,7 @@ main{padding:0}
      flashes a white box over its icon on the way past */
   opacity:0;transition:opacity .12s ease}
 .tile img.ok{opacity:1}
+.tile img.ok[decoding=sync]{transition:none}   /* already loaded once: no fade */
 .tile.us{--tile:#e7f0fd;--tileink:#0b5fc1}
 .tile.in{--tile:#e8f5ec;--tileink:#177245}
 .tile.cr{--tile:#efe9fd;--tileink:#5b3bc4}
@@ -2421,7 +2422,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02cq';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02cr';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3174,12 +3175,20 @@ const BANK_LOGOS = [[/sbi/i,'SBI'],[/icici/i,'ICICI'],[/jupiter/i,'JUPITER'],[/d
 // logos kept in the page itself (no file in logos/)
 const LOGO_INLINE = { CASH:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='11' fill='%23e8f5ec'/><g fill='none' stroke='%23177245' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='15' width='30' height='18' rx='3'/><circle cx='24' cy='24' r='4'/><path d='M14.5 20v.01M33.5 28v.01'/></g></svg>", AMAZONPAY:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAASFBMVEX////4+fno6uvAw8f+nhngjSGalIuUd09pXk1FTFI4Qks2P0c1QEo1P0g0P0k0PkgzPkgzPkcyPkgxPUgvO0UrOkgoN0UkMDuHBy/XAAACPklEQVR42u2W3ZKrIBCEAZV/0OzA8P5venrM7s0mJqZqz51TUsGgX3qaAaK2Pwp1gS7QBbpAF+gCfUfONdeay97NW0XbpN2HzoNocJOrZao8RsNNpjFkCPdcT4IqRWuDNWYKnFuwE3p+BGvLbcvsred8EtSC0lobrUxozShjjFIeHRAq42OcBxltN66Tmrj6QI2tmoa0yEGZdjq1FrS+NbykNSQNRAAkaBMrcPaZoGNQoFpJsmGYY6GGeQLjZsD+SBEer22CH1YprZSAPGRJy9tninKGogBPfIziT25GV/vc6lcejSqusHgSd4+i+GNMO1/ZMmtqCjGIKdCCWpoEBL45sPqFIi3OCMMovG4ktTwmdWD1McigoCdLLbN0fLO+AXRo9QtFUcoHq6XsdbRhgVEeh1a/UrTF+3LHykdHrua1+WAbWfe1pn57ATlYcbA6pVJSOgGitK/+TL92KPYwDbtJ5454DyqRKd3GoIeEsTGNTMm7ZVk8re9AtLjCFOP6ZNfMkeIiMS/l6w2oyqMuQnsqj6xSYkRmeITep9a7m2fnV+5Uxdi6SlQYnL5gTvSL67Pj9NbssrFf5nlxHrrw87RHl34J+0j0s+/lRB2lTvLCjBydDyFKBO+d27/0nZelr6dOkbRx2lHzjrv7e7/x1Cks4UHQ0bmWiMm7H9YP0QWZBIpPOIcn7Zq2zhQknz0kSbhU4fFKTzivjuwC1rfbu9WYxDtgrR+f/Zj/vZxk8ku9/tZcoAt0gS7QBfpPoH8bujTffmMcsAAAAABJRU5ErkJggg==' };
 // platforms (Holdings ▸ Platforms) use their name: Kite → logos/KITE.png, INDmoney → logos/INDMONEY.png
+// Logos: once a file has loaded (or failed) we remember it, so a re-render (a menu opening, a tick, a swipe)
+// draws it straight away instead of fading it in again from the icon — that fade was the flicker
+const LOGO_OK = new Set(), LOGO_NO = new Set();
+function logoImg(file){
+  const src = `logos/${file}.png`;
+  if (LOGO_NO.has(src)) return '';
+  if (LOGO_OK.has(src)) return `<img class="ok" decoding="sync" src="${src}" alt="">`;
+  return `<img loading="lazy" decoding="async" src="${src}" alt="" onload="this.classList.add('ok');LOGO_OK.add('${src}')" onerror="LOGO_NO.add('${src}');this.remove()">`;
+}
 function logoMark(name, list, [svg,tint]){
   let file = list ? '' : logoSafe(name);
   for (const [re,f] of list||[]) if (re.test(name)) { file = f; break; }
   if (LOGO_INLINE[file]) return `<div class="tile ${tint}">${svg}<img class="ok" src="${LOGO_INLINE[file]}" alt=""></div>`;
-  return `<div class="tile ${tint}">${svg}${file ? `<img loading="lazy" decoding="async"
-    src="logos/${file}.png" alt="" onload="this.classList.add('ok')" onerror="this.remove()">` : ''}</div>`;
+  return `<div class="tile ${tint}">${svg}${file ? logoImg(file) : ''}</div>`;
 }
 // known banks by pattern (names carry masked account digits); anything else by
 // its own name
@@ -3201,8 +3210,7 @@ function tickerTile(t){
   const [svg] = iconFor(t.category);
   // the <img> simply fails to appear when there is no file, revealing the icon
   return `<div class="tile ${cls}">${svg}
-    ${file ? `<img loading="lazy" decoding="async" src="logos/${file}.png" alt=""
-       onload="this.classList.add('ok')" onerror="this.remove()">` : ''}
+    ${file ? logoImg(file) : ''}
   </div>`;
 }
 

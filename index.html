@@ -2159,6 +2159,10 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
 .nw2h .nw2s{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline);font-size:13px;color:var(--ink-2)}
 .nw2h .nw2s b{display:block;font-size:16px;color:var(--ink);margin-top:2px;font-weight:600}.nw2h .nw2s div + div{text-align:right}
 .nw2hint{font-size:13px;color:var(--ink-3)}
+/* Net worth › bucket picker (the same tick menu as Accounts' show/hide): every figure on the page follows it */
+.nw2h .nw2k{display:flex;justify-content:space-between;align-items:center}
+.nw2h .nw2k .mgpk{font-size:14px;color:var(--blue);letter-spacing:-.224px;padding:6px 0 6px 16px;margin:-6px 0}
+.nw2h .nw2k .menu{right:-8px}
 .nw2m .nw2big{font:700 30px/1.15 var(--font-disp,inherit);letter-spacing:-.8px}.nw2m .nw2big small{font-size:16px;font-weight:600;margin-left:4px}.nw2m .nw2add{color:var(--ink-3);font-size:13px;margin-top:4px}
 .nw2b{position:relative;display:flex;gap:3px;margin:16px 0 4px}.nw2b .zl{position:absolute;left:0;right:0;border-top:1.5px dashed var(--hairline)}
 .nw2b span{flex:1;position:relative;cursor:pointer}.nw2b span i{position:absolute;left:14%;right:14%;border-radius:5px}.nw2b span i.u{background:var(--up)}.nw2b span i.d{background:var(--down)}
@@ -2403,7 +2407,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-01bw';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-01bx';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3667,6 +3671,13 @@ async function loadBucketDaily(){
    History log, every bucket (the old Construction bucket is Savings since 1 Dec 2026, counted like any other).
    The page as it was stays one tap away: OLD Networth at the bottom. */
 let nw2R = load('inv.nw2R') || '1W', nw2Sel = null, nw2All = false;
+// buckets left out of this page (this phone only; the sheet's Exclude ticks are not touched)
+let nw2Hide = new Set(load('inv.nw2Hide') || []), nw2Menu = false;
+const nw2Keep = b => !nw2Hide.has(b);
+// every bucket the nightly log knows, biggest first
+function nw2Buckets(){ const rows = (BD && Array.isArray(BD.rows)) ? BD.rows : [], v = {};
+  rows.forEach(r=>{ if (r.bucket) v[r.bucket] = r.value || 0; });
+  return Object.keys(v).sort((a,b)=>v[b]-v[a]); }
 const nw2Ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const nw2Prev = s => { const d = new Date(s+'T00:00:00'); d.setDate(d.getDate()-1); return nw2Ymd(d); };
 function nw2Series(keep){
@@ -3697,7 +3708,7 @@ function nw2Series(keep){
 // Months, added up from the same daily figures as Daily moves, so the two always agree. Both views start with the
 // bucket log on 7 Sep 2026.
 function nw2Months(){
-  const S = nw2Series(()=>true), by = {};
+  const S = nw2Series(nw2Keep), by = {};
   S.forEach(x=>{ const k = x.date.slice(0,7), o = by[k] || (by[k] = { k, opening:x.base, gain:0, netContribution:0, closing:x.value });
     o.gain += x.mkt; o.netContribution += x.add; o.closing = x.value; });
   return Object.values(by).sort((a,b)=>a.k<b.k?-1:1).map(o=>({ month: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+o.k.slice(5,7)-1] + ' ' + o.k.slice(0,4),
@@ -3711,13 +3722,24 @@ function renderNw2(daily, monthly){
   const d = D && D.data, nw = d && d.netWorth, h = (nw && nw.head) || {}, cash = liveCash();
   const cashV = cash ? cash.total : (h.runningBalance || 0);
   const invV = (h.netWorth!=null && h.runningBalance!=null ? h.netWorth - h.runningBalance : h.investmentValue) || 0;
-  const S = nw2Series(()=>true);
-  const total = invV + cashV, lab = s => new Date(s+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  const S = nw2Series(nw2Keep);
+  const lab = s => new Date(s+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
   const last = S[S.length-1];
+  // some buckets picked: the page is about those alone (today's value and invested from Buckets, the log for any it doesn't list), no cash
+  const allB = nw2Buckets(), on = allB.filter(nw2Keep), part = nw2Hide.size > 0 && on.length < allB.length;
+  let total = invV + cashV, sub = `<div><span>Investments</span><b class="num money">${fINR(invV)}</b></div><div><span>Cash</span><b class="num money">${fINR(cashV)}</b></div>`;
+  if (part){ const live = ((d && d.buckets && d.buckets.buckets) || []), rows = (BD && BD.rows) || [];
+    let v = 0, inv = 0; on.forEach(n=>{ const b = live.find(x=>x.name===n), l = rows.filter(r=>r.bucket===n).pop() || {};
+      v += b ? b.value||0 : l.value||0; inv += b ? b.invested||0 : l.invested||0; });
+    total = v; sub = `<div><span>Invested</span><b class="num money">${fINR(inv)}</b></div><div><span>Gain</span><b class="num money ${cls(v - inv)}">${fChg(v - inv)}</b></div>`; }
+  const CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const pick = allB.length > 1 ? `<div class="shr mgsh acsh"><button class="mgpk" data-nw2pk aria-haspopup="menu" aria-expanded="${nw2Menu}">${part ? (on.length===1 ? esc(on[0]) : `${on.length} of ${allB.length}`) : 'All buckets'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    ${nw2Menu ? `<div class="menu" role="menu">${allB.map(n=>`<button role="menuitemcheckbox" aria-checked="${nw2Keep(n)}" data-nw2bx="${esc(n)}">${esc(n)}<i>${nw2Keep(n)?CK:''}</i></button>`).join('')}
+      ${part ? `<button class="acall" data-nw2ball>Show all</button>` : ''}</div>` : ''}</div>` : '';
   const hero = `<div class="card nw2h">
-      <div class="k">Net worth</div><div class="pg-big num money">${bigAmt(fINR2(total))}</div>
+      <div class="nw2k"><div class="k">${part ? 'Value' : 'Net worth'}</div>${pick}</div><div class="pg-big num money">${bigAmt(fINR2(total))}</div>
       ${last ? `<div class="nw2p"><span class="pill ${cls(last.mkt)} num money">${fChg(last.mkt)} · ${fPct(last.base ? last.mkt/last.base : 0)}</span> <span>market on ${esc(lab(last.date))}</span></div>` : ''}
-      <div class="nw2s"><div><span>Investments</span><b class="num money">${fINR(invV)}</b></div><div><span>Cash</span><b class="num money">${fINR(cashV)}</b></div></div></div>`;
+      <div class="nw2s">${sub}</div></div>`;
   // the period: days for 1W/1M, weeks for 3M, months beyond
   const R = nw2R, M = nw2Months();
   let items = [], sum = 0, add = 0, base = 0;
@@ -3741,7 +3763,7 @@ function renderNw2(daily, monthly){
       return `<span class="${x.k===nw2Sel?'on':''}" data-nw2b="${esc(x.k)}"><i class="${v>=0?'u':'d'}" style="top:${top.toFixed(1)}px;height:${hgt.toFixed(1)}px"></i>${few ? `<em class="${v>=0?'up':'down'}" style="top:${(v>=0 ? top-15 : top+hgt+2).toFixed(1)}px">${v ? (v>0?'+':'')+fKL(v) : '0'}</em>` : ''}</span>`; }).join('')}</div>
     ${few ? `<div class="nw2l">${items.map(x=>`<span class="${x.k===nw2Sel?'on':''}">${esc(x.l1)}<br>${esc(x.l2)}</span>`).join('')}</div>`
           : sel ? `<div class="nw2c"><span>${esc(sel.cap)}</span><b class="num money ${cls(sel.v)}">${fChg(sel.v)}${sel.pct!=null ? ` <small>${fPct(sel.pct)}</small>` : ''}</b></div>` : ''}`;
-  const card = `<div class="sechead"><h2>Daily moves</h2><span class="nw2hint">Market only</span></div>
+  const card = `<div class="sechead"><h2>Daily moves</h2><span class="nw2hint">${part ? esc(on.join(' + ')) + ' · ' : ''}Market only</span></div>
     <div class="card nw2m">${items.length ? `<div class="nw2big num money ${cls(sum)}">${fChg(sum)}${base ? ` <small>${fPct(sum/base)}</small>` : ''}</div>
       ${Math.abs(add) >= 1 ? `<div class="nw2add">You also ${add>0?'put in':'took out'} ${fINR(Math.abs(add))}</div>` : ''}
       ${bars}` : '<div class="empty">Not enough days logged yet</div>'}
@@ -3758,6 +3780,16 @@ function renderNw2(daily, monthly){
   $$('#nw2 [data-nw2r]').forEach(b=>b.onclick=()=>{ nw2R = b.dataset.nw2r; save('inv.nw2R', nw2R); nw2Sel = null; nw2All = false; re(); });
   $$('#nw2 [data-nw2b]').forEach(b=>b.onclick=()=>{ nw2Sel = b.dataset.nw2b; haptic(4); const y = scrollY; re(); scrollTo(0, y); });
   const al = $('#nw2 [data-nw2all]'); if (al) al.onclick = ()=>{ nw2All = true; re(); };
+  // the bucket picker: Monthly gains below follows it too
+  const reAll = () => { nw2Sel = null; mgSel = null; const y = scrollY; renderTrends(D.data.daily, D.data.monthly); scrollTo(0, y); };
+  const pk = $('#nw2 [data-nw2pk]'); if (pk) pk.onclick = e=>{ e.stopPropagation(); nw2Menu = !nw2Menu; re();
+    if (nw2Menu) setTimeout(()=>document.addEventListener('click', function off(ev){
+      if (ev.target.closest && ev.target.closest('#nw2 .mgsh .menu')) return;
+      document.removeEventListener('click', off, true); if (nw2Menu){ ev.stopPropagation(); ev.preventDefault(); nw2Menu = false; re(); } }, true), 0); };
+  $$('#nw2 [data-nw2bx]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const n = b.dataset.nw2bx;
+    if (nw2Hide.has(n)) nw2Hide.delete(n); else { if (nw2Buckets().filter(nw2Keep).length <= 1) return; nw2Hide.add(n); }   // at least one stays
+    save('inv.nw2Hide', [...nw2Hide]); haptic(4); reAll(); });
+  const ba = $('#nw2 [data-nw2ball]'); if (ba) ba.onclick = e=>{ e.stopPropagation(); nw2Hide.clear(); save('inv.nw2Hide', []); reAll(); };
 }
 function renderTrends(daily, monthly){
   try { renderNw2(daily, monthly); } catch (e) { console.error('Net worth: ' + e.message); }

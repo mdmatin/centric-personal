@@ -1886,6 +1886,7 @@ html[data-ui=dial]:not(.rpeek),html[data-ui=dial]:not(.rpeek) body{background:#c
 .mki .c{font-size:12.5px;font-weight:500;margin-top:1px;white-space:nowrap}.mki .c .sp{color:var(--ink-3);margin:0 5px}
 .hentry{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 12px}
 .hentry:empty{display:none}
+.hentry.scroll{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc(50% - 24px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.hentry.scroll::-webkit-scrollbar{display:none}.hentry.scroll button{scroll-snap-align:start}   /* Budget · Tax · Zakat · Interest: two at a time, swipe for the rest */
 .moodw{position:relative;display:inline-block;flex:0 0 auto}
 .moodw .mood{position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;overflow:visible}
 .moodw .mood.sweat{animation:mwob 2.4s ease-in-out infinite;transform-origin:50% 100%}
@@ -2407,7 +2408,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-01by';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-01bz';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -2913,9 +2914,13 @@ function homeMonth(){
   const mon = new Date().toLocaleDateString('en-IN',{ month:'long' }), parts = [];
   if (b) parts.push(`<button data-hm="budget"><span class="ic ${b.left<0?'ov':'bk'}">${IC_WALLET}</span><span class="tx"><div class="t">Budget</div><div class="m num money ${b.left<0?'down':''}">${hmAmt(b.left)} ${b.left<0?'over':'left'}</div></span>${cv}</button>`);
   if (n && n.amount > 0) parts.push(`<button data-hm="tax"><span class="ic tx2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${TAX_ICON}</svg></span><span class="tx"><div class="t">Tax due</div><div class="m num money">${hmAmt(n.amount)} · ${esc(dayLbl(n.date))}</div></span>${cv}</button>`);
+  // Zakat and Interest, only while something is payable (the same figures as their pills under Liquid)
+  try { const z = ziZakatNow(); if (z && z.owing && z.cur.left > 0.5) parts.push(`<button data-hm="zakat"><span class="ic bk">${MOON_IC}</span><span class="tx"><div class="t">Zakat due</div><div class="m num money">${hmAmt(z.cur.left)} left</div></span>${cv}</button>`); } catch (e) {}
+  try { const I = (ziD()||{}).interest; if (I && I.left > 0.5) parts.push(`<button data-hm="interest"><span class="ic pl">${PCT_IC}</span><span class="tx"><div class="t">Interest</div><div class="m num money">${hmAmt(I.left)} to give</div></span>${cv}</button>`); } catch (e) {}
   el.innerHTML = parts.join('');
   el.style.gridTemplateColumns = parts.length===1 ? '1fr' : '';
-  $$('#homeMonth [data-hm]').forEach(x=>x.onclick=()=> x.dataset.hm==='tax' ? pushPage({ kind:'tax' }) : show('spend','budget'));
+  el.classList.toggle('scroll', parts.length > 2);
+  $$('#homeMonth [data-hm]').forEach(x=>x.onclick=()=>{ const k = x.dataset.hm; if (k==='budget') show('spend','budget'); else pushPage({ kind:k }); });
 }
 
 // rows of the For Construction table: accounts live, the rest as the sheet has them
@@ -3658,10 +3663,10 @@ function renderBucketList(bk, sel){
 // opens, so the main refresh doesn't wait for it. Kept on the phone; asked again after 10 minutes.
 let BD = load('inv.bd'), bdBusy = false;
 async function loadBucketDaily(){
-  if (!cfg || bdBusy || (BD && Date.now() - BD.at < 6e5)) return;
+  if (!cfg || bdBusy || (BD && BD.build===BUILD && Date.now() - BD.at < 6e5)) return;   // a new build asks again straight away
   bdBusy = true;
   try{ const j = await api({ action:'bucketDaily' }), rows = j && j.data && j.data.bucketDaily;
-    if (Array.isArray(rows)){ BD = { at: Date.now(), rows }; save('inv.bd', BD); if (activeView==='trend' && D) renderTrends(D.data.daily, D.data.monthly); } }
+    if (Array.isArray(rows)){ BD = { at: Date.now(), build: BUILD, rows }; save('inv.bd', BD); if (activeView==='trend' && D) renderTrends(D.data.daily, D.data.monthly); } }
   catch(e){}
   finally{ bdBusy = false; }
 }
@@ -3774,7 +3779,7 @@ function renderNw2(daily, monthly){
     list = `<div class="card nw2d">${show.map(x=>`<div class="row2 ${x.k===nw2Sel?'cur':''}" data-nw2b="${esc(x.k)}"><div class="a">${esc(x.cap)}${Math.abs(x.add)>=1000 ? `<small>${x.add>0?'Put in':'Took out'} ${fINR(Math.abs(x.add))}</small>` : ''}</div>
         <div class="z num money ${cls(x.v)}">${fChg(x.v)}${x.pct!=null ? ` <small>${fPct(x.pct)}</small>` : ''}</div></div>`).join('')}
       ${L.length > show.length ? `<button class="more" data-nw2all>Show all ${L.length} days</button>` : ''}</div>`; }
-  el.innerHTML = hero + card + list + `<div id="nw2mg"></div>` + `<p class="nw2note">Tracked from 7 Sep 2026, when the nightly bucket log began.</p>`;
+  el.innerHTML = hero + card + list + `<div id="nw2mg"></div>` + `<p class="nw2note">Daily from 7 Sep 2026, weekly before that — worked out from your trades and the price log.</p>`;
   { const s2 = $('#nw2mg'); if (s2 && mgw) s2.appendChild(mgw); }
   const re = () => renderNw2(daily, monthly);
   $$('#nw2 [data-nw2r]').forEach(b=>b.onclick=()=>{ nw2R = b.dataset.nw2r; save('inv.nw2R', nw2R); nw2Sel = null; nw2All = false; re(); });

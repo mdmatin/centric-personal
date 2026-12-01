@@ -641,11 +641,6 @@ html[data-theme=dark]{--pc0:#328aea;--pc1:#6c6ad8;--pc2:#6ac2e7;--pc3:#4ec26c;--
 .tline b.up{color:var(--up)}.tline b.down{color:var(--down)}
 /* multi-select on Trades: long-press a row, tap more, the sum floats above the tabs */
 #txnList .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#txnList .row.sel{background:color-mix(in srgb,var(--blue) 12%,transparent);border-radius:14px}
-#tsBar{position:fixed;left:12px;right:12px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:8;background:var(--canvas);border-radius:18px;padding:12px 8px 12px 0;display:flex;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 1px var(--hairline)}
-#tsBar .tline{flex:1;margin:0 8px 0 16px}
-#tsBar .x{flex:none;width:32px;height:32px;border-radius:50%;background:var(--parchment);color:var(--ink-2);font-size:14px;display:grid;place-items:center}
-body:has(#v-txn.active #tsBar:not([hidden])) .fab,body:has(#v-txn.active #tsBar:not([hidden])) .dfab{display:none}
 .srow{display:flex;gap:8px;align-items:center;margin:0 16px 12px}
 .srow .search{flex:1;margin:0;min-width:0}
 .fbtn{flex:none;width:44px;height:44px;border-radius:50%;background:var(--canvas);border:1px solid var(--card-edge);display:grid;place-items:center;color:var(--ink);position:relative}
@@ -1637,7 +1632,7 @@ html[data-theme=dark] .asum .ccy button.on{background:#48484a}
    way for a bar with the count, the total and Delete. */
 #assetList .hcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .row[data-tx],.row[data-xrow]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-body.selecting .row[data-tx]::before,body.selecting .row[data-xrow]::before{content:"";flex:0 0 22px;height:22px;border-radius:50%;
+body.selecting .row[data-tx]::before,body.selecting .row[data-xrow]::before,body.selecting #txnList .row::before{content:"";flex:0 0 22px;height:22px;border-radius:50%;
   box-shadow:inset 0 0 0 1.6px var(--ink-3);transition:background-color .15s,box-shadow .15s}
 body.selecting .row.picked::before{box-shadow:none;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat}
 body.selecting .tabs:not(.selbar),body.selecting .fab,body.selecting .dfab{display:none}
@@ -2324,7 +2319,6 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
       <div class="srow tqrow"><div class="search" id="tqBox"></div><button class="fbtn" id="tqF" aria-label="Filters" aria-expanded="false"></button></div>
       <div id="tqTop"></div>
       <div id="txnList"></div>
-      <div id="tsBar" hidden></div>
     </section>
   </main>
 
@@ -2409,7 +2403,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-01bt';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-01bu';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3913,28 +3907,44 @@ function tqTopHtml(txns){
     ${tqOn() ? '<button class="xs-clr" data-tqclr>Clear filters</button>' : ''}</div>`;
   return (chips.length ? `<div class="fchip">${chips.join('')}</div>` : '') + panel;
 }
-// pick several trades and see their sum: long-press one to start, then tap to add or remove
-let tSel = new Set();
+// pick several trades and see their sum — the same look as Spend's: long-press one to start, tap to add or remove,
+// the tab bar makes way for a bar with ✕ and the total
+var tSel = new Set();   // var: show() checks it before this line runs
+function tsExit(){
+  tSel.clear(); document.body.classList.remove('selecting');
+  const bar = $('#tsBar'); if (bar) bar.remove();
+  $$('#txnList .row.picked').forEach(r=>r.classList.remove('picked'));
+}
 function tsBar(txns){
-  const bar = $('#tsBar'), L = txns.filter(t=>tSel.has(String(t.row)));
-  $('#txnList').classList.toggle('selm', L.length > 0);
-  if (!L.length){ bar.hidden = true; return; }
+  const L = txns.filter(t=>tSel.has(String(t.row)));
+  if (!L.length){ tsExit(); return; }
+  document.body.classList.add('selecting');
+  let bar = $('#tsBar');
+  if (!bar){
+    bar = document.createElement('div'); bar.id = 'tsBar'; bar.className = 'tabs selbar';
+    bar.innerHTML = `<button class="sx" aria-label="Done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="st"><b class="num money"></b><small></small></div>`;
+    document.body.append(bar);
+    bar.querySelector('.sx').onclick = tsExit;
+  }
   const sum = o => L.filter(t=>t.order===o).reduce((a,t)=>a+tqInr(t),0), b = sum('Buy'), s = sum('Sell');
-  bar.innerHTML = `<div class="tline num money"><div><span>${L.length} selected</span><b>${fINR(b + s)}</b></div><div><span>Bought</span><b>${fINR(b)}</b></div><div><span>Sold</span><b>${fINR(s)}</b></div></div><button class="x" aria-label="Clear selection">✕</button>`;
-  bar.hidden = false;
-  bar.querySelector('.x').onclick = () => { tSel.clear(); $$('#txnList .row.sel').forEach(r=>r.classList.remove('sel')); tsBar(txns); };
+  const parts = [b ? 'Bought ' + fINR2(b) : '', s ? 'Sold ' + fINR2(s) : ''].filter(Boolean);
+  bar.querySelector('b').textContent = fINR2(b + s);
+  bar.querySelector('small').textContent = `${L.length} selected` + (parts.length > 1 ? ' · ' + parts.join(' · ') : '');
 }
 function tsWire(txns){
-  $$('#txnList .row').forEach(b=>{
-    const k = String(b.dataset.row); let tm = null, held = false;
-    b.classList.toggle('sel', tSel.has(k));
-    const flip = () => { tSel.has(k) ? tSel.delete(k) : tSel.add(k); b.classList.toggle('sel', tSel.has(k)); tsBar(txns); };
-    b.onpointerdown = () => { held = false; clearTimeout(tm); tm = setTimeout(()=>{ held = true; if (!tSel.has(k)) flip(); if (navigator.vibrate) navigator.vibrate(10); }, 450); };
-    b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(tm);
-    b.oncontextmenu = e => e.preventDefault();
-    b.onclick = () => { if (held){ held = false; return; } if (tSel.size) flip(); else openSheet(txns.find(t=>t.row==b.dataset.row)); };
+  $$('#txnList .row').forEach(r=>{
+    const k = String(r.dataset.row); let tm = null, held = false, x0 = 0, y0 = 0;
+    r.classList.toggle('picked', tSel.has(k));
+    const flip = () => { tSel.has(k) ? tSel.delete(k) : tSel.add(k); r.classList.toggle('picked', tSel.has(k)); tsBar(txns); };
+    r.onpointerdown = ev => { held = false; x0 = ev.clientX; y0 = ev.clientY; clearTimeout(tm); if (tSel.size) return;
+      tm = setTimeout(()=>{ held = true; flip(); if (navigator.vibrate) navigator.vibrate(10); }, 450); };
+    r.onpointermove = ev => { if (Math.hypot(ev.clientX-x0, ev.clientY-y0) > 10) clearTimeout(tm); };
+    r.onpointerup = r.onpointerleave = r.onpointercancel = () => clearTimeout(tm);
+    r.oncontextmenu = e => e.preventDefault();
+    r.onclick = () => { if (held){ held = false; return; } if (tSel.size) flip(); else openSheet(txns.find(t=>t.row==r.dataset.row)); };
   });
-  tsBar(txns);
+  if (tSel.size) tsBar(txns);
 }
 function renderTxns(txns){
   tqWire();
@@ -4861,6 +4871,7 @@ document.addEventListener('click', e=>{
 
 function show(v, sec){
   if (SEL) selExit();
+  if (tSel.size) tsExit();
   if (v==='acc'){ v = 'spend'; sec = 'accounts'; }                // the Accounts tab is Spend's accounts section, on its own
   if (v==='spend' && sec!=='accounts' && activeView==='spend' && spSec==='accounts') activeView = 'acc';   // Accounts → Spend counts as a fresh open
   { const pad = $('#homePad'); if (pad) pad.style.height = '0px'; }

@@ -2407,7 +2407,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-01bx';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-01by';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3513,7 +3513,7 @@ function holdTools(sb, all, usdInr){
   inp.onblur = () => setTimeout(()=>{ if (!inp.value && document.activeElement!==inp){ sb.dataset.open = ''; sb.hidden = true; el.hidden = false; } }, 150);
 }
 // All: why the list's total isn't the card's — the card (Net Worth tab) also counts assets with no
-// holdings rows (EPF, NPS…) and leaves out what's set aside (the "Less:" rows, e.g. construction)
+// holdings rows (EPF, NPS…) and leaves out any bucket ticked Exclude on the sheet (the "Less:" rows)
 function holdFootNote(rows, all){
   if (assetCat!=='All') return '';
   const nwA = ((D && D.data && D.data.netWorth && D.data.netWorth.assets) || []);
@@ -6414,16 +6414,11 @@ function spMonthlyHtml(){
   const items = Object.entries(src).filter(([,v])=>v>0).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
   const tabs = `<div class="iotabs"><button data-io="inc" class="${spIO==='inc'?'on':''}">Income <b class="num money">${fINR2(tI)}</b></button>
       <button data-io="exp" class="${spIO==='exp'?'on':''}">Exp. <b class="num money">${fINR2(tE)}</b></button></div>`;
-  // Construction section: the Construction category, plus (display only) money moved into
-  // investments from a construction account this month. That second figure is never added
-  // to spends, investment or any total; it's here so the month's construction outflow can be checked.
-  const cKey = Object.keys(raw).find(isConstr), d0 = xd() || {};
-  const cInv = P.to.slice(0,7) >= (d0.entriesFrom||'') ? (d0.entries||[]).filter(e=>e.date>=P.from && e.date<=P.to && isInvest(e.category) && constrAcc(e.account)).reduce((a,e)=>a+(e.amount||0),0) : 0;
+  // Construction section: the Construction category (investing from the fund stopped on 1 Dec 2026: those buys are your own, from SBI)
+  const cKey = Object.keys(raw).find(isConstr);
   const cRows = (invested>0 ? `<div class="row tap" data-xcat="${esc(cKey)}" data-ymc="${ym}">${xTile(cKey)}
-      <div class="l"><div class="n">${esc(cKey)}</div><div class="m">From the construction fund</div></div><div class="r"><div class="v num money">${fINR2(invested)}</div></div></div>` : '')
-    + (cInv>0 ? `<div class="row">${xTile('Investment')}
-      <div class="l"><div class="n">Investment</div><div class="m">Not counted in spends</div></div><div class="r"><div class="v num money">${fINR2(cInv)}</div></div></div>` : '');
-  const invRow = spIO==='exp' && cRows ? `<div class="sechead"><h2>Construction</h2>${invested>0 && cInv>0 ? `<span class="cnt num money">${fINR2(invested+cInv)}</span>` : ''}</div><div class="card tight">${cRows}</div>` : '';
+      <div class="l"><div class="n">${esc(cKey)}</div><div class="m">From the construction fund</div></div><div class="r"><div class="v num money">${fINR2(invested)}</div></div></div>` : '');
+  const invRow = spIO==='exp' && cRows ? `<div class="sechead"><h2>Construction</h2></div><div class="card tight">${cRows}</div>` : '';
   const wrapBtn = P.k==='month' && spIO==='exp' && ym <= ymNow() ? `<button class="spwrap" data-wrapym="${ym}"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>${esc(ymDate(ym).toLocaleDateString('en-GB',{month:'long'}))} wrapped</button>` : '';
   if (!items.length) return tabs + `<div class="card"><div class="empty">${spIO==='inc'?'No income recorded':'Nothing spent'} in ${esc(P.label)}</div></div>` + invRow;
   const top = items[0].v;
@@ -7237,7 +7232,7 @@ function spAccountsHtml(){
   acc.forEach(a=>{ if (lx.has(a.name)) return; const b = accBalance(a.name), k = accKind(a); sum[k] += b;
     if (k==='card'){ if (b<0) cards.owed += -b; else cards.credit += b; } });
   // one card: Liquid (bank + wallet − what the cards owe), its three parts, the Books chip, and a
-  // quieter line for Construction (whole fund, investments included), Zakat and Interest
+  // quieter line for Construction (the fund's accounts), Zakat and Interest
   const hasC = acc.some(a=>accKind(a)==='construction'), cf = hasC ? constrFund(ymNow()) : null;
   const liquid = sum.bank + sum.wallet - cards.owed, n = ziZakatNow(), I = (ziD()||{}).interest;
   // pills under the Liquid card: Construction, Zakat, Interest, each wearing the same icon as its own page

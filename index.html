@@ -95,7 +95,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .navbtns{display:flex;gap:18px;color:var(--blue);padding-bottom:4px;align-self:center}
 /* Spend: the month sits in the title bar as a small ‹ Dec 2026 › pill; the status line steps aside there */
 .hmsw{display:none;align-items:center;background:var(--sunken);border-radius:999px;padding:2px}
-.nav[data-v=spend]{align-items:center}.nav[data-v=spend] .navbtns{padding-bottom:0}.nav[data-v=spend] .hmsw{display:flex;transform:scale(calc(1 - .08 * var(--p,0)));transform-origin:100% 50%}.nav[data-v=spend] .navbtns{gap:10px}.nav[data-v=spend] #navSub{display:none}
+.pg-head .hmsw{display:flex;margin-left:auto}.nav[data-v=spend]{align-items:center}.nav[data-v=spend] .navbtns{padding-bottom:0}.nav[data-v=spend] .hmsw{display:flex;transform:scale(calc(1 - .08 * var(--p,0)));transform-origin:100% 50%}.nav[data-v=spend] .navbtns{gap:10px}.nav[data-v=spend] #navSub{display:none}
 .hmsw button{width:28px;height:28px;display:grid;place-items:center;color:var(--blue);border-radius:999px}
 .hmsw button:disabled{color:var(--ink-3);opacity:.45}
 .hmsw svg{width:14px;height:14px}
@@ -2422,7 +2422,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02cs';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02cu';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5278,6 +5278,16 @@ function catList(p){
   if (!L.includes(p.cat)) L.push(p.cat);
   return L;
 }
+// a category's / income type's month (or year) as the small pill in the header, as on Spend; it replaces the title
+function catPill(p){
+  const chv = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  if (p.kind==='expcat' && p.yr){ const y = p.yr, cy = ymNow().slice(0,4);
+    return `<div class="hmsw"><button data-pyy="-1" aria-label="Previous year">${chv('M15 5l-7 7 7 7')}</button><b>${esc(y)}</b><button data-pyy="1" aria-label="Next year" ${y>=cy?'disabled':''}>${chv('M9 5l7 7-7 7')}</button></div>`; }
+  const ym = p.ym;
+  return `<div class="hmsw"><button data-pym="-1" aria-label="Previous month">${chv('M15 5l-7 7 7 7')}</button>
+    <b data-mpick role="button">${esc(ymShort(ym) + ' ' + ym.slice(0,4))}${chv('M6 9l6 6 6-6')}</b>
+    <button data-pym="1" aria-label="Next month" ${ym>=ymNow()?'disabled':''}>${chv('M9 5l7 7-7 7')}</button></div>`;
+}
 function catStep(p){
   const L = catList(p), i = L.indexOf(p.cat); if (L.length < 2) return '';
   const arrow = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -5297,7 +5307,7 @@ function stepper(p){
       <button data-step="1" aria-label="Next" ${i>=p.list.length-1?'disabled':''}>${arrow('M9 5l7 7-7 7')}</button></div>`;
 }
 function pageTitle(p){ return p.kind==='league' ? 'XIRR League' : p.kind==='xsearch' ? 'Search' : p.kind==='platlist' ? 'Platforms' : p.kind==='bklist' ? 'Buckets' : p.kind==='holding' ? p.ticker : p.kind==='bucket' ? p.bucket : p.kind==='dividends' ? 'Dividends'
-  : p.kind==='invyr' ? 'Invested' : p.kind==='expcat' ? 'Category' : p.kind==='inccat' ? 'Income' : p.kind==='budgets' ? 'Budgets' : p.kind==='acct' ? accPageTitle(p.acc) : p.kind==='zakat' ? 'Zakat' : p.kind==='interest' ? 'Interest' : p.kind==='intq' ? 'Interest' : p.kind==='constr' ? 'Construction' : p.kind==='epf' ? 'Assets' : p.kind==='nps' ? 'Assets' : p.kind==='tax' ? 'Tax' : p.kind==='books' ? 'Books' : p.kind==='bklog' ? 'Activity'
+  : p.kind==='invyr' ? 'Invested' : p.kind==='expcat' ? '' : p.kind==='inccat' ? '' : p.kind==='budgets' ? 'Budgets' : p.kind==='acct' ? accPageTitle(p.acc) : p.kind==='zakat' ? 'Zakat' : p.kind==='interest' ? 'Interest' : p.kind==='intq' ? 'Interest' : p.kind==='constr' ? 'Construction' : p.kind==='epf' ? 'Assets' : p.kind==='nps' ? 'Assets' : p.kind==='tax' ? 'Tax' : p.kind==='books' ? 'Books' : p.kind==='bklog' ? 'Activity'
   : p.kind==='accform' ? (p.acc ? 'Edit account' : 'New account') : p.kind==='profile' ? 'Profile' : p.kind==='defaults' ? 'Defaults' : p.kind==='recurring' ? 'Recurring' : p.kind==='recdetail' ? 'Details' : p.kind==='recform' ? (p.id ? 'Edit recurring' : 'New recurring') : p.platform; }
 // Payouts logged on the US Stocks tab for one ticker, newest first
 function divsFor(ticker){
@@ -5348,7 +5358,7 @@ function renderPage(){
       <button class="pg-back" id="pgBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>${esc(back)}</span></button>
       <div class="pg-title">${esc(pageTitle(p))}</div>${p.kind==='recurring' ? '<button class="pg-add" id="pgAdd" aria-label="Add recurring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>'
         : p.kind==='recdetail' ? '<button class="pg-edit" id="pgEdit">Edit</button>'
-        : p.kind==='books' ? `<button class="pg-add ${booksBusy?'spin':''}" id="pgRefresh" aria-label="Check again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>` : p.kind==='expcat' || p.kind==='inccat' ? '' : stepper(p)}</div>` + body;
+        : p.kind==='books' ? `<button class="pg-add ${booksBusy?'spin':''}" id="pgRefresh" aria-label="Check again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>` : p.kind==='expcat' || p.kind==='inccat' ? catPill(p) : stepper(p)}</div>` + body;
   $('#pgBack').onclick = popPage;
   if (p.kind==='league'){ wireLeague(p); return; }
   if (p.kind==='invyr'){ wireInvYr(p); return; }
@@ -7052,7 +7062,7 @@ function expcatBody(p){
       <button data-pym="1" aria-label="Next month" ${ym>=ymNow()?'disabled':''}>${chev('M9 5l7 7-7 7')}</button></div>`;
   const today = ym===ymNow() ? new Date().getDate()/new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate() : null;
   const left = bud - spent, pen = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`;
-  return sw + `<div class="card pg-card cx-hero">
+  return `<div class="card pg-card cx-hero">
       <div class="cx-top">${xTile(cat)}<div class="grow"><div class="cx-name">${esc(cat)}</div>
         <button class="cx-bud num money" data-bedit>${bud ? `Budget ${fINR2(bud)}${hasOverride?' · this month':''}` : 'Set a budget'}${pen}</button></div>
         ${catStep(p)}</div>
@@ -7122,7 +7132,7 @@ function expcatYearBody(p){
       <button data-pyy="1" aria-label="Next year" ${y>=cy?'disabled':''}>${chev('M9 5l7 7-7 7')}</button></div>`;
   const over = bud && spent > bud;
   const left = bud - spent, avg = vals.filter(v=>v>0).length ? spent / vals.filter(v=>v>0).length : 0;
-  return sw + `<div class="card pg-card cx-hero">
+  return `<div class="card pg-card cx-hero">
       <div class="cx-top">${xTile(cat)}<div class="grow"><div class="cx-name">${esc(cat)}</div>
         <div class="cx-bud num money">${bud ? `Budget ${fINR2(bud)}${sf ? ' so far' : ''}` : 'No budget'}</div></div>
         ${catStep(p)}</div>
@@ -7183,7 +7193,7 @@ function inccatBody(p){
   const rows = list.filter(i=>!p.subs.length || p.subs.includes(i.source||i.account||'Other')).sort((a,b)=>a.date<b.date?1:-1).map(e=>`<button class="row" data-mvi="${e.row}">${xtTile(e.type)}
       <div class="l"><div class="n">${esc(e.source || e.type || 'Income')}</div><div class="m">${[e.account, e.remark, fDate(e.date)].filter(Boolean).map(esc).join(' · ')}</div></div>
       <div class="r"><div class="v num money up">${fINR2(e.amount)}</div>${e.tax?`<div class="s num money">tax ${fINR2(e.tax)}</div>`:''}</div></button>`).join('');
-  return sw + `<div class="card pg-card cx-hero">
+  return `<div class="card pg-card cx-hero">
       <div class="cx-top">${xtTile(t)}<div class="grow"><div class="cx-name">${esc(t)}</div>
         <div class="cx-bud num money">Last 12 months ${fINR2(yearTot)}</div></div>${catStep(p)}</div>
       <div class="cx-amt num money up">${bigAmt(fINR2(total))}</div>
@@ -8144,7 +8154,7 @@ function ccSpendHtml(a, p, moves){
     : `<span class="${d>0?'down':'up'}">${fChg(d)}</span> vs ${esc(ymShort(ymAdd(sel,-1)).slice(0,3))}`;
   // by category
   const byC = {}; inM.forEach(x=>{ const c = x.e.category||'Other'; (byC[c] = byC[c] || { c, t:0, n:0 }); byC[c].t -= x.amt; byC[c].n++; });
-  const cats = Object.values(byC).sort((a,b)=>Math.abs(b.t)-Math.abs(a.t)), cmx = Math.max(1, ...cats.map(c=>Math.abs(c.t))), showC = p.ccCatAll ? cats : cats.slice(0,4);
+  const cats = Object.values(byC).sort((a,b)=>b.t-a.t), cpos = cats.reduce((t,c)=>t + Math.max(0, c.t), 0) || 1, showC = p.ccCatAll ? cats : cats.slice(0,4);
   return `<div class="ccsp">
     <div class="cctop"><div><div class="k">Spent in ${esc(ymLabel(sel).split(' ')[0])}${sel===ym ? ' so far' : ''}</div>
         <div class="ccbig num money">${bigAmt(fINR2(cur))}</div>
@@ -8152,7 +8162,7 @@ function ccSpendHtml(a, p, moves){
     <svg class="ccchart" viewBox="0 0 ${W} ${H}">${bars}${avgLine}</svg>
     ${cats.length ? `<div class="cccats mcbars">${showC.map(c=>{ const pct = Math.round(c.t/(cur||1)*100);   // the Stats page's row: tap for the category's page for this month
         return `<div class="row tap prow" data-xcat="${esc(c.c)}" data-ymc="${sel}">${xTile(c.c)}
-        <div class="l"><div class="n">${esc(c.c)}</div><div class="tbar" style="--c:${catCol(c.c)}"><i style="width:${Math.min(100, Math.max(2, Math.abs(c.t)/cmx*100)).toFixed(1)}%"></i></div></div><div class="r"><div class="v num money">${fINR2(c.t)}</div><div class="s">${pct<1?'<1':pct}%</div></div></div>`; }).join('')}
+        <div class="l"><div class="n">${esc(c.c)}</div><div class="tbar" style="--c:${catCol(c.c)}"><i style="width:${c.t > 0 ? Math.min(100, Math.max(1, c.t/cpos*100)).toFixed(1) : 1}%"></i></div></div><div class="r"><div class="v num money">${fINR2(c.t)}</div><div class="s">${pct<1?'<1':pct}%</div></div></div>`; }).join('')}
       ${cats.length > 4 ? `<button class="more" data-cccat>${p.ccCatAll ? 'Show fewer' : 'Show all ' + cats.length + ' categories'}</button>` : ''}</div>` : ''}
   </div>`;
 }

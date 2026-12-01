@@ -710,6 +710,7 @@ html[data-theme=dark] .xfresh{background:rgba(41,151,255,.28);box-shadow:0 0 0 3
 /* every picker (keypad, categories, accounts) gets the same fixed height — about half the
    screen with its title bar; a long list scrolls inside it */
 .xpb{height:35vh;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding-top:14px}
+.xpb .xrfs{margin:0 16px 10px;flex:none}.xpb .xrfx{flex:none;margin-bottom:6px}.xpb .xrfl{flex:none}   /* Refund for: search, Not linked, the expense rows */
 .xpb > .xgrid{flex:none}
 .xpb:has(> .xkp){padding-top:0}                 /* the keypad sits flush under the bar */
 .xpb > .xgrid.tiles{padding-top:2px}            /* 14 + 2 = 16: same as the sides */
@@ -2402,7 +2403,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-01bv';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-01bw';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -8641,6 +8642,7 @@ const inTypesList = () => ((xd()||{}).inTypes||IN_TYPES_DEF).filter(t=>t && t!==
 const lastSource = type => (((xd()||{}).incomes||[]).filter(i=>i.type===type && i.source).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)[0]||{}).source || '';
 let xCat = '', xSub = '', xMode = 'expense', xAcc = '', xFrom = '', xTo = '', xType = '';
 const XLAYOUT = 'a';   // entry form layout: 'a' = amount on top + chips; anything else = the list rows (OG)
+let xRfE = '';   // Refund › Refund for: the expense it pays back (optional); picking one fills the rest in
 let xExpr = '', xDateV = '', xNoteV = '', xDescV = '', xSrcV = '', xTaxV = '', xField = null, xStep = 1, xOpenCat = '', xKind = 'expense', xErrMsg = '';
 
 /* calculator */
@@ -8767,7 +8769,7 @@ function openXSheet(e, mode, tpl){
   if (e===undefined) return;
   if (!xd()){ toast('Expenses are still loading'); loadExpenses(); return; }
   xEditing = e || null; xMode = mode || 'expense'; xKind = xMode;
-  xFunI = null;
+  xFunI = null; xRfE = '';
   xSplitOn = false; xSplitV = ''; xSplitFrom = ''; xCbOn = false; xCbV = ''; xCbTo = '';
   xRecPend = !e && tpl && tpl.rec || null; xKitePay = !e && tpl && tpl.kite || false; xDraftPend = !e && tpl && tpl.draft || null;
   const s = e || tpl || null;
@@ -8922,12 +8924,13 @@ function pickCat(c, done){
 function xFields(){
   if (xMode==='expense') return XLAYOUT==='a' ? ['date','amount','category','account','note','desc'] : ['date','amount','note','category','account','desc'];
   if (xMode==='transfer') return ['date','amount','from','to','note','desc'];
-  if (xIsRefund() || xIsLiq()) return ['date','amount','type','category','account','note','desc'];
+  if (xIsRefund()) return ['date','amount','type','refof','category','account','note','desc'];
+  if (xIsLiq()) return ['date','amount','type','category','account','note','desc'];
   return ['date','amount','type','account'].concat(xAsksCompany() ? ['source'] : [], ['tax','note','desc']);
 }
 // Company is only asked for salary
 const xAsksCompany = () => xMode==='income' && /^salary$/i.test(xType||'');
-const X_PICK = { amount:1, category:1, account:1, from:1, to:1, type:1, source:1 };
+const X_PICK = { amount:1, refof:1, category:1, account:1, from:1, to:1, type:1, source:1 };
 // every picker is a pill panel now (accounts, income type, company); no plain dropdowns left
 const xIsDrop = f => false;
 // companies you've had income from, most used first
@@ -8942,7 +8945,7 @@ function xDropOpts(f){
   return xAllAcc();
 }
 function xLabel(f){
-  return { date:'Date', amount:'Amount', category: xIsLiq() ? 'From' : xMode==='income' ? 'Refund for' : 'Category', account: xMode==='income' ? 'Into' : 'Paid via',
+  return { date:'Date', amount:'Amount', refof:'Refund for', category: xIsLiq() ? 'From' : 'Category', account: xMode==='income' ? 'Into' : 'Paid via',
     from:'From', to:'To', type:'Type', source:'Company', tax:'Tax paid', note:'Note', desc:'Description' }[f];
 }
 function xValue(f){
@@ -8954,6 +8957,7 @@ function xValue(f){
   }
   if (f==='date') return `<input type="date" id="xDate" value="${esc(xDateV)}">`;
   if (f==='amount') return xExpr ? `<b class="num">${xHasOp(xExpr) ? xExprHtml() + ` <small>= ${fINR2(xAmt())}</small>` : fINR2(xAmt())}</b>` : ph('0.00');
+  if (f==='refof'){ const e = xRfEntry(); return e ? esc(xRfTitle(e)) + ' · ' + fINR2(e.amount) : ph('Refund for (optional)'); }
   if (f==='category' && xIsLiq()) return xSub ? esc(xSub) : ph('Which investment');
   if (f==='category') return xCat ? esc(xCat + (xSub ? ' › ' + xSub : '')) : ph('Pick one');
   if (f==='account') return xAcc ? esc(xAcc) : ph('Pick one');
@@ -9049,7 +9053,42 @@ function flowPanel(){
   else if (f==='to') body = xAccGrid(xAllAcc().filter(n=>n!==xFrom), xTo);
   else if (f==='type') body = xTypeGrid(inTypesList(), xType);
   else if (f==='source') body = xCompanyGrid(xSrcV);
+  else if (f==='refof') body = xRfPanel();
   return `<div class="xpanel">${f==='amount' ? xSugHtml() : ''}<div class="xph"><span>${esc(head)}</span><button data-hide>Done</button></div><div class="xpb">${body}</div></div>`;
+}
+/* Refund › Refund for: pick the expense this money pays back. The same search box and
+   day-grouped rows as Spend; picking one fills category, account, note and (if empty) amount. */
+let xRfQ = '';
+const xRfEntry = () => xRfE ? ((xd()||{}).entries||[]).find(e=>String(e.row)===xRfE) || null : null;
+const xRfTitle = e => e.note || e.sub || e.category;
+function xRfList(){
+  const q = xRfQ.trim().toLowerCase(), all = ((xd()||{}).entries||[]).filter(e=>e.amount > 0 && e.date <= todayISO());
+  const L = q ? all.filter(e=>q.split(/\s+/).every(w=>qWords(e.note, e.desc, e.category, e.sub, e.account, String(e.amount)).includes(w)))
+    : all.filter(e=>e.date >= new Date(Date.now() - 90*864e5).toISOString().slice(0,10));
+  return L.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0, 60);
+}
+const xRfRows = () => { const L = xRfList(); return L.length ? xDayGroups(L, true) : `<div class="empty">${xRfQ ? 'No expense matches' : 'No expenses in the last 90 days'}</div>`; };
+function xRfPanel(){
+  return `<div class="search xrfs">${searchInner(xRfQ, 'Search expenses')}</div>
+    ${xRfE ? `<div class="xgrid pills xrfx"><button data-rfx=""><div class="tile ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div><span>Not linked</span></button></div>` : ''}
+    <div class="xrfl">${xRfRows()}</div>`;
+}
+function xRfPick(row){
+  const e = row ? ((xd()||{}).entries||[]).find(x=>String(x.row)===String(row)) : null;
+  xRfE = e ? String(e.row) : '';
+  if (e){ xCat = e.category; xSub = e.sub || ''; if (accOk(e.account)) xAcc = e.account; xNoteV = e.note || '';
+    if (!xExpr || !xAmt()) xExpr = String(e.amount); }
+  xErrMsg = ''; xField = null; paintXSheet(); if (document.activeElement) document.activeElement.blur();
+}
+function xRfWire(el){
+  const box = $('.xrfs', el); if (!box) return;
+  const inp = $('input', box), list = $('.xrfl', el);
+  const rewire = () => $$('.xrfl [data-xrow]', el).forEach(b=>b.onclick=()=>xRfPick(b.dataset.xrow));
+  box.classList.toggle('has', !!xRfQ);
+  inp.oninput = () => { xRfQ = inp.value; box.classList.toggle('has', !!xRfQ); list.innerHTML = xRfRows(); rewire(); };
+  $('.sx', box).onclick = () => { inp.value = ''; xRfQ = ''; box.classList.remove('has'); list.innerHTML = xRfRows(); rewire(); };
+  $$('[data-rfx]', el).forEach(b=>b.onclick=()=>xRfPick(''));
+  rewire();
 }
 /* ===== entry form, layout A: the amount large on top, the picks as chips under it,
    the typed fields as small boxes below. Every chip is still an .xfr[data-f], so the
@@ -9061,6 +9100,7 @@ function xaDateLabel(){
 }
 function xaIcon(f){
   try {
+    if (f==='refof'){ const e = xRfEntry(); return e ? xTile(e.category) : ''; }
     if (f==='category') return xIsLiq() ? '' : xCat ? xTile(xCat) : '';
     if (f==='type') return xType ? xtTile(xType) : '';
     if (f==='source') return xSrcV ? logoMark(xSrcV, null, [S(`<path d="${XI.rent}"/>`), 'us']) : '';   // same mark as in the Company picker
@@ -9142,7 +9182,7 @@ function paintFlow(){
       <button class="btn" data-save ${xField==='amount'?'hidden':''}>Save</button>${xEditing?`<button class="btn danger" data-del>Delete</button>`:''}
       <p class="hint" ${xField==='amount'?'hidden':''}>${esc(xHint())}</p></div>${flowPanel()}`;
   wireCommon(el); xFunWire(el);
-  xExtrasWire(el);
+  xExtrasWire(el); xRfWire(el);
   $$('.xfr.tap', el).forEach(r=>r.onclick=()=>{ xField = xField===r.dataset.f ? null : r.dataset.f; xOpenCat=''; paintXSheet(); });
   $$('.xfr input', el).forEach(i=>i.addEventListener('focus', ()=>{ if (xField){ xField=null; const p=$('.xpanel', el); if (p) p.remove(); $$('.xfr.on', el).forEach(r=>r.classList.remove('on')); } }));
   const hide = $('[data-hide]', el); if (hide) hide.onclick = ()=>{ xField=null; paintXSheet(); };

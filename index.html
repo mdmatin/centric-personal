@@ -93,6 +93,15 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .dot.stale{background:var(--ink-3)} .dot.err{background:var(--down)}
 .nav .dot.err{padding:0;margin:0;border-radius:50%;width:6px;height:6px;font-size:0}
 .navbtns{display:flex;gap:18px;color:var(--blue);padding-bottom:4px;align-self:center}
+/* Spend: the month sits in the title bar as a small ‹ Dec 2026 › pill; the status line steps aside there */
+.hmsw{display:none;align-items:center;background:var(--sunken);border-radius:999px;padding:2px}
+.nav[data-v=spend]{align-items:center}.nav[data-v=spend] .navbtns{padding-bottom:0}.nav[data-v=spend] .hmsw{display:flex}.nav[data-v=spend] .navbtns{gap:10px}.nav[data-v=spend] #navSub{display:none}
+.hmsw button{width:28px;height:28px;display:grid;place-items:center;color:var(--blue);border-radius:999px}
+.hmsw button:disabled{color:var(--ink-3);opacity:.45}
+.hmsw svg{width:14px;height:14px}
+.hmsw b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.2px;padding:0 4px;display:inline-flex;align-items:center;gap:3px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;white-space:nowrap}
+.hmsw b svg{width:10px;height:10px;color:var(--ink-3)}
+#v-spend{touch-action:pan-y}
 .nav[data-v=home] .navl:has(.wbub:not([hidden])){display:grid;grid-template-columns:auto 1fr;column-gap:calc(11px * (1 - var(--p,0)));align-items:center}
 .nav[data-v=home] .navl:has(.wbub:not([hidden])) h1{align-self:end}
 .nav[data-v=home] .navl:has(.wbub:not([hidden])) .sub{align-self:start}
@@ -1516,7 +1525,7 @@ body.paged{overflow:hidden}
 .pg-step button:disabled{color:var(--ink-3);opacity:.45}
 .pg-id .cstep{align-self:flex-start;flex:none}
 .pg-head .cstep{flex:none}
-.cx-top .cstep{flex:none;align-self:center}.cx-hero{touch-action:pan-y}   /* a category's ‹ › sit on its card; swipe the card to step too */
+.cx-top .cstep{flex:none;align-self:center}   /* a category's ‹ › sit on its card; swipe the card to step too */
 .pg-card{margin-top:6px}
 .pg-id{display:flex;align-items:center;gap:12px}
 .pg-id .tile{flex-basis:46px;width:46px;height:46px}
@@ -2229,6 +2238,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
       <div class="sub" id="navSub"><span class="dot" id="dot"></span><span id="statusTxt">Loading…</span></div>
     </div>
     <div class="navbtns">
+      <div class="hmsw" id="navMsw"></div>
       <button id="btnMore" class="avatar me" aria-label="Menu" aria-haspopup="menu"><img src="data:image/jpeg;base64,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" alt=""></button>
     </div>
     <div class="menu" id="moreMenu" role="menu" hidden></div>
@@ -2411,7 +2421,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02ci';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02cl';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4893,6 +4903,41 @@ function motionView(v, prev){
     if (v==='home' && !x) chartReveal($('#homeChart svg'), 120);
   }catch(e){}
 }
+/* ‹ › on a detail page's first card: the card slides out the way it's going, the next one slides in behind it,
+   the rest of the page fades over and the title cross-fades; the header stays put. has(d): is there one that way;
+   go(d): switch and re-render (true when it did). */
+function cardSlide(d, h, has, go){
+  if (!has(d)){ if (h){ h.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; h.style.transform = ''; h.style.opacity = ''; } return; }
+  if (!h || !motionOK()){ go(d); return; }
+  const W = h.offsetWidth + 24;
+  h.style.transition = 'transform .2s cubic-bezier(.4,0,1,1), opacity .2s ease-in'; h.style.transform = `translateX(${-d*W}px)`; h.style.opacity = '0';
+  setTimeout(()=>{ if (!go(d)) return; const n = $('#page .pg-card'); if (!n) return;
+    const rest = []; for (let e = n.nextElementSibling; e; e = e.nextElementSibling) rest.push(e);
+    n.style.transition = 'none'; n.style.transform = `translateX(${d*W*.55}px)`; n.style.opacity = '0';
+    rest.forEach(e=>{ e.style.transition = 'none'; e.style.opacity = '0'; e.style.transform = 'translateY(8px)'; });
+    n.offsetWidth;
+    n.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1), opacity .26s ease-out'; n.style.transform = ''; n.style.opacity = '';
+    rest.forEach(e=>{ e.style.transition = 'opacity .3s ease .06s, transform .36s cubic-bezier(.2,.8,.2,1) .06s'; e.style.opacity = ''; e.style.transform = ''; });
+    const t = $('#page .pg-title'); if (t) t.animate([{ opacity:0 }, { opacity:1 }], { duration:260, easing:'ease' });
+  }, 190);
+}
+// swipe that card sideways: it follows the finger, a long drag or a quick flick sends it on (slide(d, card)),
+// anything else springs back. Charts, scrolling strips and inputs keep their own touches; the screen's
+// left edge stays the back swipe.
+function cardSwipe(h, has, slide){
+  if (!h) return; h.style.touchAction = 'pan-y';
+  let x0 = null, y0 = 0, dx = 0, on = null, t0 = 0;
+  const back = () => { h.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; h.style.transform = ''; h.style.opacity = ''; };
+  h.addEventListener('touchstart', e=>{ const t = e.touches[0]; on = null; dx = 0; t0 = Date.now();
+    x0 = (e.touches.length===1 && !e.target.closest('.mbscroll, .lscroll, .chart, .ranges, input, .ed') && t.clientX > 28) ? t.clientX : null; y0 = t.clientY; }, { passive:true });
+  h.addEventListener('touchmove', e=>{ if (x0==null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+    if (on==null && Math.hypot(dx, dy) > 8) on = Math.abs(dx) > Math.abs(dy) * 1.4;
+    if (on){ const x = has(dx < 0 ? 1 : -1) ? dx : dx * .25; h.style.transition = 'none'; h.style.transform = `translateX(${x}px)`; h.style.opacity = String(1 - Math.min(.6, Math.abs(x) / h.offsetWidth * .8)); } }, { passive:true });
+  h.addEventListener('touchend', ()=>{ if (!on){ x0 = null; return; } x0 = null;
+    const fast = Math.abs(dx) / Math.max(1, Date.now() - t0) > .45;   // a quick flick counts even if short
+    if (Math.abs(dx) > h.offsetWidth * .28 || (fast && Math.abs(dx) > 30)){ if (navigator.vibrate) navigator.vibrate(6); slide(dx < 0 ? 1 : -1, h); } else back(); });
+  h.addEventListener('touchcancel', ()=>{ x0 = null; back(); });
+}
 function motionPage(dir){
   try{ const el = $('#page'); if (!el || el.hidden || !motionOK()) return;
     motionRise([...el.children], { x:dir * 26, y:0, ms:340, step:0 });
@@ -4900,7 +4945,7 @@ function motionPage(dir){
   }catch(e){}
 }
 // ‹ › on a detail page: the next one comes in from the side it lives on
-document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('#page .pg-step [data-step], #page .pg-head [data-cstep]'); if (!t || t.disabled) return;
+document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('#page .pg-head [data-cstep]'); if (!t || t.disabled) return;
   const dir = Number(t.dataset.step || t.dataset.cstep) < 0 ? -1 : 1; requestAnimationFrame(()=>motionPage(dir)); }, true);
 // the net worth line draws itself again when the range changes
 document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('#homeRanges button'); if (!t || t.classList.contains('on')) return;
@@ -5301,8 +5346,11 @@ function renderPage(){
   if (p.kind==='bklist'){ renderBucketList(D.data.buckets, '#pgBkList'); return; }
   if (p.kind==='expcat' || p.kind==='inccat' || p.kind==='budgets'){ wireXPage(p); return; }
   if (p.kind==='acct'){
-    $$('#page [data-step]').forEach(b=>b.onclick=()=>{ const L = p.list||[], n = L[L.indexOf(p.acc) + Number(b.dataset.step)];
-      if (!n) return; Object.keys(p).forEach(k=>{ if (k!=='kind' && k!=='list') delete p[k]; }); p.acc = n; renderPage(); $('#page').scrollTop = 0; });
+    { const has = d => { const L = p.list||[], i = L.indexOf(p.acc); return i >= 0 && !!L[i+d]; };
+      const go = d => { const L = p.list||[], n = L[L.indexOf(p.acc) + d]; if (!n) return false;
+        Object.keys(p).forEach(k=>{ if (k!=='kind' && k!=='list') delete p[k]; }); p.acc = n; renderPage(); $('#page').scrollTop = 0; return true; };
+      $$('#page [data-step]').forEach(b=>b.onclick=()=>cardSlide(Number(b.dataset.step), $('#page .pg-card'), has, go));
+      cardSwipe($('#page .pg-card'), has, (d, h)=>cardSlide(d, h, has, go)); }
     wireAccPage(p); wireCashback(p); $$('#page [data-ziq]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.ziq));
     $$('#page [data-zie]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.zie)); return; }
   if (p.kind==='zakat' || p.kind==='interest'){ wireZiPage(p); return; }
@@ -5324,11 +5372,12 @@ function renderPage(){
   if (p.kind==='recdetail'){ const e = $('#pgEdit'); if (e) e.onclick = ()=>pushPage({ kind:'recform', id:p.id }); return; }
   $$('#page [data-t]').forEach(r=>r.onclick=()=>openHolding(r.dataset.t, $$('#page [data-t]').map(x=>x.dataset.t)));
   // prev / next swap the ticker in place, so Back still returns to the list
-  $$('#page [data-step]').forEach(b=>b.onclick=()=>{
-    const k = p.kind==='holding' ? 'ticker' : p.kind==='bucket' ? 'bucket' : 'platform';
-    const L=p.list||[], i=L.indexOf(p[k]), n=L[i+Number(b.dataset.step)];
-    if(n){ p[k]=n; renderPage(); $('#page').scrollTop=0; }
-  });
+  { const k = p.kind==='holding' ? 'ticker' : p.kind==='bucket' ? 'bucket' : 'platform';
+    const has = d => { const L = p.list||[], i = L.indexOf(p[k]); return i >= 0 && !!L[i+d]; };
+    const go = d => { const L = p.list||[], n = L[L.indexOf(p[k]) + d]; if (!n) return false; p[k] = n; renderPage(); $('#page').scrollTop = 0; return true; };
+    $$('#page [data-step]').forEach(b=>b.onclick=()=>cardSlide(Number(b.dataset.step), $('#page .pg-card'), has, go));   // ticker, platform, bucket
+    cardSwipe($('#page .pg-card'), has, (d, h)=>cardSlide(d, h, has, go));
+  }
   $$('#page .row[data-row]').forEach(b=>b.onclick=()=>{
     const list = ((p.kind==='platform' ? platCache[p.platform] : p.kind==='bucket' ? bkCache[p.bucket] : tkCache[p.ticker])||{}).txns || [];
     openSheet(list.find(t=>t.row==b.dataset.row));
@@ -6209,11 +6258,11 @@ function renderSpend(){
   if (!xd()){ el.innerHTML = '<div class="empty">Loading expenses…</div>'; loadExpenses(); return; }
   const cur = ymNow(), P0 = spPeriod();
   const nextOff = P0.k==='year' ? +P0.y >= +cur.slice(0,4) : spMonth>=ymAdd(cur,12), prevOff = false;
-  const sw = `<div class="mswitch">
-      <button data-ym="-1" aria-label="Previous ${P0.k}" ${prevOff?'disabled':''}>${chev('M15 5l-7 7 7 7')}</button>
-      <b data-mpick role="button">${esc(P0.label)}<svg class="mcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b>
-      <button data-ym="1" aria-label="Next ${P0.k}" ${nextOff?'disabled':''}>${chev('M9 5l7 7-7 7')}</button></div>`;
-  el.innerHTML = (spSec==='accounts' ? '' : sw) + (spSec==='list' ? recErrHtml() : '') + (spSec==='budget' ? spBudgetHtml() : spSec==='monthly' ? spMonthlyHtml() : spSec==='accounts' ? spAccountsHtml() : spListHtml());
+  // the month / year pill in the title bar (short month name so it fits beside the avatar)
+  { const nm = $('#navMsw'); if (nm) nm.innerHTML = `<button data-ym="-1" aria-label="Previous ${P0.k}" ${prevOff?'disabled':''}>${chev('M15 5l-7 7 7 7')}</button>
+      <b data-mpick role="button">${esc(P0.k==='year' ? P0.label : ymShort(spMonth) + ' ' + spMonth.slice(0,4))}<svg class="mcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b>
+      <button data-ym="1" aria-label="Next ${P0.k}" ${nextOff?'disabled':''}>${chev('M9 5l7 7-7 7')}</button>`; }
+  el.innerHTML = (spSec==='list' ? recErrHtml() : '') + (spSec==='budget' ? spBudgetHtml() : spSec==='monthly' ? spMonthlyHtml() : spSec==='accounts' ? spAccountsHtml() : spListHtml());
   paintBooks();      // the Books pill lives on Accounts now; this also sets the orange dots
   $$('#spBody [data-acc]').forEach(r=>r.onclick=()=>pushPage({ kind:'acct', acc:r.dataset.acc, list:accSibs(r) }));
   $$('#spBody [data-addacc]').forEach(b=>b.onclick=()=>pushPage({ kind:'accform' }));
@@ -6240,11 +6289,11 @@ function renderSpend(){
   $$('#spBody [data-fmenu]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openTxMenu(b); });
   $$('#spBody [data-txpc]').forEach(b=>b.onclick=()=>{ txPend = false; renderSpend(); });
   $$('#spBody [data-tx]').forEach(r=>r.onclick=()=>openTx(r.dataset.tx));
-  $$('#spBody [data-ym]').forEach(b=>b.onclick=()=>{ const k = Number(b.dataset.ym), P = spPeriod();
+  $$('#spBody [data-ym], #navMsw [data-ym]').forEach(b=>b.onclick=()=>{ const k = Number(b.dataset.ym), P = spPeriod();
     spMonth = ymAdd(spMonth, P.k==='year' ? 12*k : k);
     renderSpend(); });
   $$('#spBody [data-wrapym]').forEach(b=>b.onclick=()=>openWrap(b.dataset.wrapym));
-  $$('#spBody [data-mpick]').forEach(b=>{
+  $$('#spBody [data-mpick], #navMsw [data-mpick]').forEach(b=>{
     b.onclick = ()=>{ if (b._lp){ b._lp = false; return; }
       if (spPeriod().k==='month') monthPicker(spMonth, m=>{ spMonth = m; renderSpend(); }, 12); else openPerMenu(b); };
     if (spSec==='monthly' || spSec==='budget') perPress(b); });
@@ -7190,43 +7239,14 @@ function wireXPage(p){
   $$('#page [data-mvi]').forEach(r=>r.onclick=()=>openXSheet(((xd()||{}).incomes||[]).find(e=>String(e.row)===r.dataset.mvi), 'income'));
   const kp = $('#page [data-kitepay]'); if (kp) kp.onclick = ()=>openLiquidation(p.cat);
   if (p.kind==='expcat' || p.kind==='inccat'){
-    // next / previous category: the card slides out the way it's going, the next one slides in behind it
-    // and the rest of the page fades over; the header and month stay put
+    // next / previous category: the shared card slide (cardSlide / cardSwipe)
     const catGo = d => { const L = catList(p), n = L[L.indexOf(p.cat) + d]; if (!n) return false; p.cat = n; p.bEdit = false; p.subs = []; rerender(); return true; };
-    const catSlide = (d, h) => {
-      h = h || $('#page .cx-hero'); const L = catList(p);
-      if (!L[L.indexOf(p.cat) + d]){ if (h){ h.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; h.style.transform = ''; h.style.opacity = ''; } return; }
-      if (!h || !motionOK()){ catGo(d); return; }
-      const W = h.offsetWidth + 24;
-      h.style.transition = 'transform .2s cubic-bezier(.4,0,1,1), opacity .2s ease-in'; h.style.transform = `translateX(${-d*W}px)`; h.style.opacity = '0';
-      setTimeout(()=>{ if (!catGo(d)) return; const n = $('#page .cx-hero'); if (!n) return;
-        const rest = []; for (let e = n.nextElementSibling; e; e = e.nextElementSibling) rest.push(e);
-        n.style.transition = 'none'; n.style.transform = `translateX(${d*W*.55}px)`; n.style.opacity = '0';
-        rest.forEach(e=>{ e.style.transition = 'none'; e.style.opacity = '0'; e.style.transform = 'translateY(8px)'; });
-        n.offsetWidth;
-        n.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1), opacity .26s ease-out'; n.style.transform = ''; n.style.opacity = '';
-        rest.forEach(e=>{ e.style.transition = 'opacity .3s ease .06s, transform .36s cubic-bezier(.2,.8,.2,1) .06s'; e.style.opacity = ''; e.style.transform = ''; });
-      }, 190);
-    };
+    const catHas = d => { const L = catList(p); return !!L[L.indexOf(p.cat) + d]; };
+    const catSlide = (d, h) => cardSlide(d, h || $('#page .cx-hero'), catHas, catGo);
     $$('#page [data-cstep]').forEach(s=>s.onclick=()=>catSlide(Number(s.dataset.cstep)));
     $$('#page [data-xsub]').forEach(r=>r.onclick=()=>{ const k = r.dataset.xsub, L = p.subs || (p.subs = []); const i = L.indexOf(k); if (i<0) L.push(k); else L.splice(i,1); rerender(); });
     $$('#page [data-xsubclr]').forEach(r=>r.onclick=()=>{ p.subs = []; rerender(); });
-    // swipe the first card sideways for the next / previous category (it presses the same ‹ ›); the trend
-    // scrolls on its own and the screen's left edge stays the back swipe
-    const hero = $('#page .cx-hero');
-    if (hero){ let x0 = null, y0 = 0, dx = 0, on = null, t0 = 0;
-      hero.addEventListener('touchstart', e=>{ const t = e.touches[0]; on = null; dx = 0; t0 = Date.now();
-        x0 = (e.touches.length===1 && !e.target.closest('.mbscroll, input, .ed') && t.clientX > 28) ? t.clientX : null; y0 = t.clientY; }, { passive:true });
-      hero.addEventListener('touchmove', e=>{ if (x0==null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
-        if (on==null && Math.hypot(dx, dy) > 8) on = Math.abs(dx) > Math.abs(dy) * 1.4;
-        if (on){ const L = catList(p), i = L.indexOf(p.cat), end = (dx < 0 && i >= L.length-1) || (dx > 0 && i <= 0);
-          const x = end ? dx * .25 : dx; hero.style.transition = 'none'; hero.style.transform = `translateX(${x}px)`; hero.style.opacity = String(1 - Math.min(.6, Math.abs(x) / hero.offsetWidth * .8)); } }, { passive:true });
-      hero.addEventListener('touchend', ()=>{ if (!on){ x0 = null; return; } x0 = null;
-        const fast = Math.abs(dx) / Math.max(1, Date.now() - t0) > .45;   // a quick flick counts even if short
-        if ((Math.abs(dx) > hero.offsetWidth * .28 || (fast && Math.abs(dx) > 30))){ if (navigator.vibrate) navigator.vibrate(6); catSlide(dx < 0 ? 1 : -1, hero); }
-        else { hero.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; hero.style.transform = ''; hero.style.opacity = ''; } });
-      hero.addEventListener('touchcancel', ()=>{ x0 = null; hero.style.transition = 'transform .3s, opacity .3s'; hero.style.transform = ''; hero.style.opacity = ''; });
-    }
+    cardSwipe($('#page .cx-hero'), catHas, catSlide);
     const b = $('#page [data-bedit]'); if (b) b.onclick = ()=>{ p.bEdit = !p.bEdit; rerender(); };
     const gs = $('#page .mbscroll');
     if (gs){
@@ -9710,6 +9730,35 @@ async function selDelete(){
 
 $$('#spSeg button').forEach(b=>b.onclick=()=>{ const ch = spSec!==b.dataset.s; if (ch) clearSearches(); spSec = b.dataset.s; renderSpend(); window.scrollTo(0,0);
   if (ch) motionRise([...$('#spBody').children], { y:10, ms:360 }); });
+/* Swipe Spend sideways for the next / previous tab (Activity · Stats · Budget): the page follows the finger,
+   slides off, and the next tab slides in from the other side. Charts, sideways strips, inputs and
+   multi-select keep their own touches. */
+(function spSwipe(){
+  const V = $('#v-spend'), TABS = ['list','monthly','budget'];
+  let x0 = null, y0 = 0, dx = 0, on = null, t0 = 0;
+  const body = () => $('#spBody');
+  const at = d => { const i = TABS.indexOf(spSec); return i >= 0 && TABS[i+d]; };
+  const back = () => { const b = body(); b.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; b.style.transform = ''; b.style.opacity = ''; };
+  const go = d => { const n = at(d), b = body(); if (!n){ back(); return; }
+    if (!motionOK()){ clearSearches(); spSec = n; renderSpend(); window.scrollTo(0,0); return; }
+    const W = b.offsetWidth + 24;
+    b.style.transition = 'transform .2s cubic-bezier(.4,0,1,1), opacity .2s ease-in'; b.style.transform = `translateX(${-d*W}px)`; b.style.opacity = '0';
+    setTimeout(()=>{ clearSearches(); spSec = n; renderSpend(); window.scrollTo(0,0);
+      b.style.transition = 'none'; b.style.transform = `translateX(${d*W*.55}px)`; b.style.opacity = '0'; b.offsetWidth;
+      b.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1), opacity .26s ease-out'; b.style.transform = ''; b.style.opacity = ''; }, 190); };
+  V.addEventListener('touchstart', e=>{ const t = e.touches[0]; on = null; dx = 0; t0 = Date.now();
+    const skip = e.touches.length!==1 || spSec==='accounts' || document.body.classList.contains('selecting')
+      || e.target.closest('.mbscroll, .lscroll, .chart, .vbg-ch, .ranges, input, textarea, select, .ed, [class*="scroll"], #spSeg');
+    x0 = skip ? null : t.clientX; y0 = t.clientY; }, { passive:true });
+  V.addEventListener('touchmove', e=>{ if (x0==null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+    if (on==null && Math.hypot(dx, dy) > 10) on = Math.abs(dx) > Math.abs(dy) * 1.5;
+    if (on){ const b = body(), x = at(dx < 0 ? 1 : -1) ? dx : dx * .25;
+      b.style.transition = 'none'; b.style.transform = `translateX(${x}px)`; b.style.opacity = String(1 - Math.min(.5, Math.abs(x) / b.offsetWidth * .7)); } }, { passive:true });
+  V.addEventListener('touchend', ()=>{ if (!on){ x0 = null; return; } x0 = null;
+    const fast = Math.abs(dx) / Math.max(1, Date.now() - t0) > .45, b = body();
+    if (Math.abs(dx) > b.offsetWidth * .28 || (fast && Math.abs(dx) > 40)){ if (navigator.vibrate) navigator.vibrate(6); go(dx < 0 ? 1 : -1); } else back(); });
+  V.addEventListener('touchcancel', ()=>{ x0 = null; back(); });
+})();
 
 /* ==========================================================================
    FACE ID LOCK

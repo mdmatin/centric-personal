@@ -639,6 +639,13 @@ html[data-theme=dark]{--pc0:#328aea;--pc1:#6c6ad8;--pc2:#6ac2e7;--pc3:#4ec26c;--
 .tline span{display:block;font-size:12px;color:var(--ink-2);font-weight:400;letter-spacing:-.05px}
 .tline b{display:block;font-size:15px;color:var(--ink);font-weight:600;letter-spacing:-.3px;margin-top:2px;white-space:nowrap}
 .tline b.up{color:var(--up)}.tline b.down{color:var(--down)}
+/* multi-select on Trades: long-press a row, tap more, the sum floats above the tabs */
+#txnList .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#txnList .row.sel{background:color-mix(in srgb,var(--blue) 12%,transparent);border-radius:14px}
+#tsBar{position:fixed;left:12px;right:12px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:8;background:var(--canvas);border-radius:18px;padding:12px 8px 12px 0;display:flex;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 1px var(--hairline)}
+#tsBar .tline{flex:1;margin:0 8px 0 16px}
+#tsBar .x{flex:none;width:32px;height:32px;border-radius:50%;background:var(--parchment);color:var(--ink-2);font-size:14px;display:grid;place-items:center}
+body:has(#v-txn.active #tsBar:not([hidden])) .fab,body:has(#v-txn.active #tsBar:not([hidden])) .dfab{display:none}
 .srow{display:flex;gap:8px;align-items:center;margin:0 16px 12px}
 .srow .search{flex:1;margin:0;min-width:0}
 .fbtn{flex:none;width:44px;height:44px;border-radius:50%;background:var(--canvas);border:1px solid var(--card-edge);display:grid;place-items:center;color:var(--ink);position:relative}
@@ -2317,6 +2324,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
       <div class="srow tqrow"><div class="search" id="tqBox"></div><button class="fbtn" id="tqF" aria-label="Filters" aria-expanded="false"></button></div>
       <div id="tqTop"></div>
       <div id="txnList"></div>
+      <div id="tsBar" hidden></div>
     </section>
   </main>
 
@@ -2401,7 +2409,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-11-29bq';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-01bt';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3189,7 +3197,7 @@ function tickerTile(t){
   </div>`;
 }
 
-function txnRow(t, showDate, noPlatform){
+function txnRow(t, showDate, noPlatform, showQty){
   const buy = t.order==='Buy';
   // dated groups already show the date, so that space goes to the bucket instead;
   // on a platform's own page the platform is known, so the bucket takes its place
@@ -3202,7 +3210,8 @@ function txnRow(t, showDate, noPlatform){
     <div class="l"><div class="n">${esc(t.ticker)}</div>
       <div class="m side">${side}<span class="mtxt">${meta}</span></div></div>
     <div class="r"><div class="v num money">${fAmt(t)}</div>
-      ${isUSD(t)&&t.inr!=null?`<div class="s num money">${fINR(Math.abs(t.inr))}</div>`:''}</div>
+      ${(()=>{ const q = showQty && Number(t.volume) ? 'Qty ' + Number(t.volume).toLocaleString('en-IN',{maximumFractionDigits:4}) : '', r = isUSD(t)&&t.inr!=null ? fINR(Math.abs(t.inr)) : '';
+        return q || r ? `<div class="s num money">${[q, r].filter(Boolean).join(' · ')}</div>` : ''; })()}</div>
   </button>`;
 }
 
@@ -3904,6 +3913,29 @@ function tqTopHtml(txns){
     ${tqOn() ? '<button class="xs-clr" data-tqclr>Clear filters</button>' : ''}</div>`;
   return (chips.length ? `<div class="fchip">${chips.join('')}</div>` : '') + panel;
 }
+// pick several trades and see their sum: long-press one to start, then tap to add or remove
+let tSel = new Set();
+function tsBar(txns){
+  const bar = $('#tsBar'), L = txns.filter(t=>tSel.has(String(t.row)));
+  $('#txnList').classList.toggle('selm', L.length > 0);
+  if (!L.length){ bar.hidden = true; return; }
+  const sum = o => L.filter(t=>t.order===o).reduce((a,t)=>a+tqInr(t),0), b = sum('Buy'), s = sum('Sell');
+  bar.innerHTML = `<div class="tline num money"><div><span>${L.length} selected</span><b>${fINR(b + s)}</b></div><div><span>Bought</span><b>${fINR(b)}</b></div><div><span>Sold</span><b>${fINR(s)}</b></div></div><button class="x" aria-label="Clear selection">✕</button>`;
+  bar.hidden = false;
+  bar.querySelector('.x').onclick = () => { tSel.clear(); $$('#txnList .row.sel').forEach(r=>r.classList.remove('sel')); tsBar(txns); };
+}
+function tsWire(txns){
+  $$('#txnList .row').forEach(b=>{
+    const k = String(b.dataset.row); let tm = null, held = false;
+    b.classList.toggle('sel', tSel.has(k));
+    const flip = () => { tSel.has(k) ? tSel.delete(k) : tSel.add(k); b.classList.toggle('sel', tSel.has(k)); tsBar(txns); };
+    b.onpointerdown = () => { held = false; clearTimeout(tm); tm = setTimeout(()=>{ held = true; if (!tSel.has(k)) flip(); if (navigator.vibrate) navigator.vibrate(10); }, 450); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(tm);
+    b.oncontextmenu = e => e.preventDefault();
+    b.onclick = () => { if (held){ held = false; return; } if (tSel.size) flip(); else openSheet(txns.find(t=>t.row==b.dataset.row)); };
+  });
+  tsBar(txns);
+}
 function renderTxns(txns){
   tqWire();
   txns = txns || [];
@@ -3924,7 +3956,7 @@ function renderTxns(txns){
     const MAX = 300; let html='', last=null, open=false;
     list.slice(0, MAX).forEach(t=>{
       if(t.date!==last){ if(open) html+='</div>'; html+=`<div class="daygroup">${dayHd(t.date)}</div><div class="card tight">`; last=t.date; open=true; }
-      html+=txnRow(t,false);
+      html+=txnRow(t,false,false,true);
     });
     if(open) html+='</div>';
     const sum = o => list.filter(t=>t.order===o).reduce((a,t)=>a+tqInr(t),0);
@@ -3934,7 +3966,7 @@ function renderTxns(txns){
       + (list.length > MAX ? `<div class="empty">Showing the newest ${MAX} — narrow the search to see more</div>` : '')
       + (canLoadMore ? `<button class="loadmore lmsm" id="btnMoreTxns">Load 30 more</button>` : '')
       + (txnsExhausted && !active ? `<div class="loadend">${list.length} transactions · that is everything</div>` : '');
-    $$('#txnList .row').forEach(b=>b.onclick=()=>openSheet(txns.find(t=>t.row==b.dataset.row)));
+    tsWire(txns);
     const more = $('#btnMoreTxns'); if(more) more.onclick = loadOlderTxns;
   }
   // chips and the filter panel
@@ -4459,6 +4491,13 @@ $('#btnSave').onclick = async ()=>{
   const data = formData();
   if(editing) data.row=editing.row;
   if(dupRow) data.allowDuplicate = true;      // the second tap
+  // a single trade (not one of a contract note's) saves in the background, like Spend: the form closes now,
+  // a failure waits on the same banner with Retry
+  if (!(!editing && scanAt >= 0 && scanQueue[scanAt])){
+    const op = { type:'save', kind:'trade', cid:qNewId(), act: editing?'editTxn':'addTxn', payload:data,
+      label: (editing?'Edit · ':'') + (data.order||'') + ' ' + (data.ticker||'') + (data.amount ? ' · ' + (/^US/i.test(data.category||'') ? usd.format(Number(data.amount)) : fINR2(Number(data.amount))) : '') };
+    b.dataset.dup=''; closeSheet(); tradeBg(op); return;
+  }
   b.disabled=true; b.textContent='Saving…'; $('#formErr').hidden=true;
   try{
     const res = await apiPost(editing?'editTxn':'addTxn', data);
@@ -4505,6 +4544,23 @@ $('#btnSave').onclick = async ()=>{
   }finally{ b.disabled=false; b.dataset.dup='';
     b.textContent = dupRow ? 'Already saved — tap twice to add again' : 'Save'; }
 };
+
+async function tradeBg(op){
+  try{
+    let res = null;
+    try{ res = await qSend(op); }
+    catch(e){ if (!(op.checking && op.act==='addTxn' && /already in the sheet at row/i.test(e.message||''))) throw e; }   // a resend found the first one did arrive
+    if (res && res.books) applyBooks(res.books);
+    const w = res && res.wallet, wallet = !w ? '' : w.skipped ? ' · ' + w.skipped
+      : ' · ' + w.bucket + ' wallet ' + (w.delta<0?'−':'+') + usd.format(Math.abs(w.delta)) + ' → ' + usd.format(w.after);
+    toast((op.act==='editTxn' ? 'Transaction updated' : 'Transaction added') + (res && res.row ? ' · row ' + res.row : '') + wallet);
+    refresh();
+  }catch(e){
+    const m = /already in the sheet at row (\d+)/i.exec(e.message || '');
+    if (m && op.act==='addTxn'){ op.payload = { ...op.payload, allowDuplicate:true }; qFail(op, e, 'already in the sheet at row ' + m[1] + ' — Retry adds a second copy'); }
+    else qFail(op, e);
+  }
+}
 
 // Saves every remaining trade on the note, stopping at the first failure so
 // the rest are still there to retry.
@@ -9380,6 +9436,7 @@ function qFail(op, e, why){
   try{ navigator.vibrate && navigator.vibrate([30,60,30]); }catch(_){}
 }
 function qRetry(f){
+  if (f.kind==='trade'){ tradeBg(f); return; }
   if (!xd()){ qFails.unshift(f); qSave(); qPaint(); toast('Expenses are still loading'); loadExpenses(); return; }
   const key = f.kind==='expense' ? 'entries' : f.kind==='income' ? 'incomes' : 'transfers';
   const e = f.wasRow==null ? null : (xd()[key] || []).find(x=>String(x.row)===String(f.wasRow));
@@ -9415,6 +9472,7 @@ async function qResume(){
     finally{ xPending--; xSeq++; }
   }
   if (any) loadExpenses(true);
+  if (left.some(o=>o.kind==='trade')) refresh();
 }
 
 /* ==========================================================================

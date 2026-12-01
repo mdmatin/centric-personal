@@ -101,7 +101,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .hmsw svg{width:14px;height:14px}
 .hmsw b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.2px;padding:0 4px;display:inline-flex;align-items:center;gap:3px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;white-space:nowrap}
 .hmsw b svg{width:10px;height:10px;color:var(--ink-3)}
-#v-spend{touch-action:pan-y}
+
 .nav[data-v=home] .navl:has(.wbub:not([hidden])){display:grid;grid-template-columns:auto 1fr;column-gap:calc(11px * (1 - var(--p,0)));align-items:center}
 .nav[data-v=home] .navl:has(.wbub:not([hidden])) h1{align-self:end}
 .nav[data-v=home] .navl:has(.wbub:not([hidden])) .sub{align-self:start}
@@ -2421,7 +2421,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02cm';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02cq';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4931,9 +4931,11 @@ function cardSwipe(h, has, slide){
   h.addEventListener('touchstart', e=>{ const t = e.touches[0]; on = null; dx = 0; t0 = Date.now();
     x0 = (e.touches.length===1 && !e.target.closest('.mbscroll, .lscroll, .chart, .ranges, input, .ed') && t.clientX > 28) ? t.clientX : null; y0 = t.clientY; }, { passive:true });
   h.addEventListener('touchmove', e=>{ if (x0==null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
-    if (on==null && Math.hypot(dx, dy) > 8) on = Math.abs(dx) > Math.abs(dy) * 1.4;
-    if (on){ const x = has(dx < 0 ? 1 : -1) ? dx : dx * .25; h.style.transition = 'none'; h.style.transform = `translateX(${x}px)`; h.style.opacity = String(1 - Math.min(.6, Math.abs(x) / h.offsetWidth * .8)); } }, { passive:true });
-  h.addEventListener('touchend', ()=>{ if (!on){ x0 = null; return; } x0 = null;
+    if (on==null && Math.hypot(dx, dy) > 6) on = Math.abs(dx) > Math.abs(dy) * 1.2;
+    if (on===false){ x0 = null; return; }
+    if (on && e.cancelable) e.preventDefault();   // sideways now: hold the page still, a wobble doesn't scroll it
+    if (on){ const x = has(dx < 0 ? 1 : -1) ? dx : dx * .25; h.style.transition = 'none'; h.style.transform = `translateX(${x}px)`; h.style.opacity = String(1 - Math.min(.6, Math.abs(x) / h.offsetWidth * .8)); } }, { passive:false });
+  h.addEventListener('touchend', ()=>{ if (!on || x0==null){ x0 = null; return; } x0 = null;
     const fast = Math.abs(dx) / Math.max(1, Date.now() - t0) > .45;   // a quick flick counts even if short
     if (Math.abs(dx) > h.offsetWidth * .28 || (fast && Math.abs(dx) > 30)){ if (navigator.vibrate) navigator.vibrate(6); slide(dx < 0 ? 1 : -1, h); } else back(); });
   h.addEventListener('touchcancel', ()=>{ x0 = null; back(); });
@@ -8074,7 +8076,7 @@ function accGroupsHtml(acc, only, H){   // H: the Accounts tab's show/hide picke
           <div class="l ccl"><div class="n">${esc(a.name)}</div>${lim?pbar(owed/lim):''}<div class="m cardm">${lim?`<span class="money">${fINR2(lim + bal)}</span>`:''}${a.dueDay?`${lim?' · ':''}<span style="white-space:nowrap">due ${ordinal(a.dueDay)}</span>`:''}</div></div>
           <div class="r"><div class="v num money">${bal>0 ? '−'+fINR2(bal) : fINR2(owed)}</div><div class="s">${bal>0?'credit':'owed'}</div></div></div>`;
       }
-      const last = accMoves(a.name)[0], bc = k==='bank' ? bankCheck(a.name) : null;
+      const last = accMoves(a.name).find(m=>m.date <= todayISO()), bc = k==='bank' ? bankCheck(a.name) : null;
       // differs from the bank: the line under the name says by how much (a match shows nothing)
       const line = bc && !bc.ok && !bc.dis ? `<div class="m bkflag off"><i>!</i><span>Off by <span class="money">${fINR2(Math.abs(bc.diff))}</span> from bank</span></div>` : '';
       const tick = '';   // a match says nothing: only a difference is shown
@@ -9730,35 +9732,43 @@ async function selDelete(){
 
 $$('#spSeg button').forEach(b=>b.onclick=()=>{ const ch = spSec!==b.dataset.s; if (ch) clearSearches(); spSec = b.dataset.s; renderSpend(); window.scrollTo(0,0);
   if (ch) motionRise([...$('#spBody').children], { y:10, ms:360 }); });
-/* Swipe Spend sideways for the next / previous tab (Activity · Stats · Budget): the page follows the finger,
-   slides off, and the next tab slides in from the other side. Charts, sideways strips, inputs and
-   multi-select keep their own touches. */
-(function spSwipe(){
-  const V = $('#v-spend'), TABS = ['list','monthly','budget'];
+/* Swipe a tab page sideways for its next / previous tab: what's under the tabs follows the finger, slides off,
+   and the next one slides in from the other side. Charts, sideways strips, inputs and multi-select keep
+   their own touches. o: { parts() the elements that move, has(d), go(d) switch and re-render, skip(target) } */
+function swipeTabs(V, o){
+  if (!V) return; V.style.touchAction = 'pan-y';
   let x0 = null, y0 = 0, dx = 0, on = null, t0 = 0;
-  const body = () => $('#spBody');
-  const at = d => { const i = TABS.indexOf(spSec); return i >= 0 && TABS[i+d]; };
-  const back = () => { const b = body(); b.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; b.style.transform = ''; b.style.opacity = ''; };
-  const go = d => { const n = at(d), b = body(); if (!n){ back(); return; }
-    if (!motionOK()){ clearSearches(); spSec = n; renderSpend(); window.scrollTo(0,0); return; }
-    const W = b.offsetWidth + 24;
-    b.style.transition = 'transform .2s cubic-bezier(.4,0,1,1), opacity .2s ease-in'; b.style.transform = `translateX(${-d*W}px)`; b.style.opacity = '0';
-    setTimeout(()=>{ clearSearches(); spSec = n; renderSpend(); window.scrollTo(0,0);
-      b.style.transition = 'none'; b.style.transform = `translateX(${d*W*.55}px)`; b.style.opacity = '0'; b.offsetWidth;
-      b.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1), opacity .26s ease-out'; b.style.transform = ''; b.style.opacity = ''; }, 190); };
+  const set = (tr, t, op) => o.parts().forEach(e=>{ e.style.transition = tr; e.style.transform = t; e.style.opacity = op; });
+  const back = () => set('transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s', '', '');
+  const slide = d => { if (!o.has(d)){ back(); return; }
+    if (!motionOK()){ o.go(d); return; }
+    const W = V.offsetWidth + 24;
+    set('transform .2s cubic-bezier(.4,0,1,1), opacity .2s ease-in', `translateX(${-d*W}px)`, '0');
+    setTimeout(()=>{ o.go(d); set('none', `translateX(${d*W*.55}px)`, '0'); V.offsetWidth;
+      set('transform .38s cubic-bezier(.2,.8,.2,1), opacity .26s ease-out', '', ''); }, 190); };
   V.addEventListener('touchstart', e=>{ const t = e.touches[0]; on = null; dx = 0; t0 = Date.now();
-    const skip = e.touches.length!==1 || spSec==='accounts' || document.body.classList.contains('selecting')
-      || e.target.closest('.mbscroll, .lscroll, .chart, .vbg-ch, .ranges, input, textarea, select, .ed, [class*="scroll"], #spSeg');
+    const skip = e.touches.length!==1 || document.body.classList.contains('selecting') || !V.classList.contains('active') && V.classList.contains('view')
+      || e.target.closest('.mbscroll, .lscroll, .chart, .vbg-ch, .ranges, .chips, .captabs, input, textarea, select, .ed, [class*="scroll"]') || (o.skip && o.skip(e.target));
     x0 = skip ? null : t.clientX; y0 = t.clientY; }, { passive:true });
   V.addEventListener('touchmove', e=>{ if (x0==null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
-    if (on==null && Math.hypot(dx, dy) > 10) on = Math.abs(dx) > Math.abs(dy) * 1.5;
-    if (on){ const b = body(), x = at(dx < 0 ? 1 : -1) ? dx : dx * .25;
-      b.style.transition = 'none'; b.style.transform = `translateX(${x}px)`; b.style.opacity = String(1 - Math.min(.5, Math.abs(x) / b.offsetWidth * .7)); } }, { passive:true });
-  V.addEventListener('touchend', ()=>{ if (!on){ x0 = null; return; } x0 = null;
-    const fast = Math.abs(dx) / Math.max(1, Date.now() - t0) > .45, b = body();
-    if (Math.abs(dx) > b.offsetWidth * .28 || (fast && Math.abs(dx) > 40)){ if (navigator.vibrate) navigator.vibrate(6); go(dx < 0 ? 1 : -1); } else back(); });
+    if (on==null && Math.hypot(dx, dy) > 6) on = Math.abs(dx) > Math.abs(dy) * 1.2;
+    if (on===false){ x0 = null; return; }
+    if (on && e.cancelable) e.preventDefault();   // sideways now: hold the page still, a wobble doesn't scroll it
+    if (on){ const x = o.has(dx < 0 ? 1 : -1) ? dx : dx * .25;
+      set('none', `translateX(${x}px)`, String(1 - Math.min(.5, Math.abs(x) / V.offsetWidth * .7))); } }, { passive:false });
+  V.addEventListener('touchend', ()=>{ if (!on || x0==null){ x0 = null; return; } x0 = null;
+    const fast = Math.abs(dx) / Math.max(1, Date.now() - t0) > .45;
+    if (Math.abs(dx) > V.offsetWidth * .28 || (fast && Math.abs(dx) > 40)){ if (navigator.vibrate) navigator.vibrate(6); slide(dx < 0 ? 1 : -1); } else back(); });
   V.addEventListener('touchcancel', ()=>{ x0 = null; back(); });
-})();
+}
+// Spend: Activity · Stats · Budget
+{ const TABS = ['list','monthly','budget'], at = d => { const i = TABS.indexOf(spSec); return i >= 0 && TABS[i+d]; };
+  swipeTabs($('#v-spend'), { parts:()=>[$('#spBody')], has:d=>!!at(d) && spSec!=='accounts', skip:t=>t.closest('#spSeg'),
+    go:d=>{ clearSearches(); spSec = at(d); renderSpend(); window.scrollTo(0,0); } }); }
+// Holdings › Assets: All · Indian Stocks · US Stocks · … (the chips at the top)
+{ const chipAt = d => { const L = $$('#assetChips .chip'), i = L.findIndex(c=>c.classList.contains('on')); return i >= 0 ? L[i+d] : null; };
+  swipeTabs($('#s-assets'), { parts:()=>[...$('#s-assets').children].filter(e=>e.id!=='assetChips'), has:d=>!!chipAt(d),
+    go:d=>{ const c = chipAt(d); if (!c) return; c.click(); const on = $('#assetChips .chip.on'); if (on) on.scrollIntoView({ inline:'center', block:'nearest', behavior:'smooth' }); } }); }
 
 /* ==========================================================================
    FACE ID LOCK

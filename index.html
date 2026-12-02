@@ -286,7 +286,8 @@ b.money,b.num,strong.money{font-weight:600}
 /* ---------- editable cash row ---------- */
 .row.tap{cursor:pointer}
 .row .chev{flex:none;color:var(--ink-3);font-size:15px;line-height:1}
-.row .chev:empty{display:none}   /* only rows you can edit by hand carry a chevron; read-only rows (Invested) sit flush right */
+.row .chev:empty{display:none}
+.bgtot>span:last-child{display:inline-flex;align-items:center;gap:12px}.bgtot .chev{visibility:hidden;font-style:normal;font-size:15px;font-weight:400;line-height:1}   /* Budgets: the total lines up with the amounts, not the chevrons */   /* only rows you can edit by hand carry a chevron; read-only rows (Invested) sit flush right */
 .ed{padding:16px 0 18px;border-top:1px solid var(--hairline)}
 .pg-edit{display:inline-flex;align-items:center;gap:8px;color:inherit;text-align:left}
 .pg-edit svg{width:18px;height:18px;color:var(--blue);flex:none}
@@ -1492,6 +1493,11 @@ html[data-theme=dark] .ccic .hsbtn.on{background:rgba(41,151,255,.18);border-col
 .cbform{margin:12px 12px 0;background:var(--canvas);border-radius:14px;padding:14px}
 .cbform label{display:block;font-size:12.5px;color:var(--ink-2);margin-bottom:6px}
 .cbform .cbm{position:relative;font-size:16px}.cbform .cbm input{position:absolute;inset:0;opacity:0;width:100%}.cbform .cbm select{position:absolute;inset:0;opacity:0;width:100%}
+.pots .sum{padding:12px 16px 12px}.pots .sum .pbar{margin-top:0}.pots .sum .ln{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-2);margin-top:8px}.pots .sum .ln b{color:var(--ink);font-weight:600}.pots .sum .ln b.down{color:var(--down)}
+.pots .lst:first-child{border-top:0}.pots .lr b{color:var(--ink)}.pots .empty{padding:12px 16px;font-size:14px;color:var(--ink-2)}
+.cbform .pch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.cbform .pch .chip small{font-weight:400;margin-left:4px;opacity:.8}.cbform .pch .chip:disabled{opacity:.4}
+.cbform .ntx{width:100%;box-sizing:border-box;background:var(--parchment);border:0;outline:0;border-radius:12px;padding:12px 14px;font-size:17px;color:var(--ink);margin-bottom:12px}
+.cbform .btns .del{color:var(--down);margin-right:auto}
 .cbform .calc{margin-top:12px;background:var(--sunken);border-radius:12px;padding:10px 12px;font-size:14px}
 .cbform .calc div{display:flex;justify-content:space-between;padding:3px 0;color:var(--ink-2)}
 .cbform .calc div.t{color:var(--ink);font-weight:600;border-top:.5px solid var(--hairline);margin-top:4px;padding-top:8px}.cbform .calc div.t b{color:var(--up)}
@@ -2425,7 +2431,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02db';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02dd';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5379,7 +5385,7 @@ function renderPage(){
       const go = d => { const L = p.list||[], n = L[L.indexOf(p.acc) + d]; if (!n) return false;
         Object.keys(p).forEach(k=>{ if (k!=='kind' && k!=='list') delete p[k]; }); p.acc = n; renderPage(); $('#page').scrollTop = 0; return true; };
       $$('#page [data-step]').forEach(b=>b.onclick=()=>pgSlide && pgSlide(Number(b.dataset.step))); }
-    wireAccPage(p); wireCashback(p); $$('#page [data-ziq]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.ziq));
+    wireAccPage(p); wireCashback(p); wirePots(p); $$('#page [data-ziq]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.ziq));
     $$('#page [data-zie]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.zie)); return; }
   if (p.kind==='zakat' || p.kind==='interest'){ wireZiPage(p); return; }
   if (p.kind==='intq'){ wireZiQ(p); return; }
@@ -7256,7 +7262,7 @@ function budgetsBody(p){
   return `<div class="card pg-card nwhero bghero"><div class="k">Monthly budget</div><div class="pg-big num money">${bigAmt(fINR2(total))}</div>
       <div class="pg-sub"><span class="k">The same every month unless you set a month on its own from a category's page.</span></div></div>`   // label and value as on the Net worth page
     + `
-    <div class="card tight">${rows}<div class="rowtotal num money"><span>Total</span><span>${fINR2(total)}</span></div></div>`;
+    <div class="card tight">${rows}<div class="rowtotal num money bgtot"><span>Total</span><span>${fINR2(total)}<i class="chev" aria-hidden="true">›</i></span></div></div>`;
 }
 
 async function saveBudget(cat, month, raw, after){
@@ -8273,7 +8279,7 @@ function accBody(p){
         <div><span>Out · ${esc(ymShort(ym))}</span>${kq(mOut, fINR2(mOut))}</div>
         <div><span>Spent · ${esc(ymShort(ym))}</span>${kq(spent, fINR2(spent))}</div></div>`; })()}
     </div>
-    ${card ? cashbackHtml(a, p) : ziBankHtml(a, p)}${ccTabsHtml(a, p, moves)}`;   // cards: cashback · banks: interest · then Transactions
+    ${card ? cashbackHtml(a, p) : potsHtml(a, p) + ziBankHtml(a, p)}${ccTabsHtml(a, p, moves)}`;   // cards: cashback · banks: interest · then Transactions
 }
 /* ---------- Cashback on a card: saved as Income · Cashback into the card.
    'monthly' cards: type what came in. 'total' cards: type the lifetime total from
@@ -8369,6 +8375,68 @@ function revealForm(form){
     let d = r.bottom + 16 - h; if (r.top - d < top) d = r.top - top; if (Math.abs(d) > 2) pg.scrollBy({ top:d, behavior:'smooth' }); };
   go(); setTimeout(go, 380); setTimeout(go, 750);
   if (window.visualViewport) visualViewport.addEventListener('resize', go, { once:true });
+}
+/* ---------- Pots (bank & wallet pages): money set aside inside the account, view only.
+   Saved in Money › Defaults as  pot:<account>:<name> = amount  (empty = removed).
+   Zakat, Interest and Taxes take what's owed at the moment the pot is made; after that it's a plain amount. ---------- */
+const POT_LINK = ['Zakat','Interest','Taxes'];
+function potOwed(n){ try {
+  if (n==='Zakat'){ const z = ziZakatNow(); return z && z.owing ? Math.max(0, z.cur.left) : 0; }
+  if (n==='Interest'){ const I = (ziD()||{}).interest; return I ? Math.max(0, I.left) : 0; }
+  if (n==='Taxes'){ const Y = taxYear(); return Y ? Math.max(0, Y.regimes[Y.chosen].balance) : 0; }
+} catch(e){} return 0; }
+function potsAll(){ const d = (xd()||{}).defaults || {}, out = [];
+  Object.keys(d).forEach(k=>{ const m = /^pot:(.+?):(.+)$/.exec(k); const v = Number(String(d[k]).replace(/,/g,''));
+    if (m && String(d[k]).trim()!=='' && isFinite(v)) out.push({ key:k, acc:m[1], name:m[2], amt:v }); });
+  return out; }
+const potsOf = name => potsAll().filter(x=>x.acc===name);
+const potIcon = n => n==='Zakat' ? `<span class="zico">${MOON_IC}</span>` : n==='Interest' ? `<span class="bk-ic iq">${PCT_IC}</span>`
+  : n==='Taxes' ? `<span class="bk-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TAX_ICON}</svg></span>` : '';
+function potsHtml(a, p){
+  const L = potsOf(a.name), tot = L.reduce((s,x)=>s+x.amt,0), bal = accBalance(a.name), free = bal - tot;
+  let form = '';
+  if (p.pot){ const f = p.pot, elsewhere = n => potsAll().find(x=>x.name===n && x.acc!==a.name);
+    form = `<div class="cbform">
+      ${f.edit ? '' : `<div class="pch">${POT_LINK.map(n=>{ const o = elsewhere(n), mine = L.some(x=>x.name===n), v = potOwed(n);
+        return `<button class="chip ${f.name===n?'on':''}" data-potl="${n}" ${mine?'disabled':''}>${n}<small>${mine ? 'added' : o ? 'in ' + esc(o.acc) : v ? fKL(v) : ''}</small></button>`; }).join('')}
+        <button class="chip ${f.custom?'on':''}" data-potl="">Custom</button></div>`}
+      ${f.custom && !f.edit ? `<label>Name</label><input class="ntx" data-potn value="${esc(f.name||'')}" placeholder="Trip, Emergency…">` : ''}
+      ${f.name || f.custom ? `<label>${f.edit ? esc(f.name) : 'Amount'}${!f.custom && !f.edit && POT_LINK.includes(f.name) ? ' · owed now' : ''}</label>
+      <div class="inwrap"><span>₹</span><input data-pota inputmode="decimal" value="${f.amt ? esc(groupNum(String(f.amt),'en-IN')) : ''}" placeholder="0"></div>
+      ${!f.edit && f.name && elsewhere(f.name) ? `<div class="hint" style="margin:8px 2px 0">Moves it here from ${esc(elsewhere(f.name).acc)}.</div>` : ''}` : ''}
+      ${f.err ? `<div class="err">${esc(f.err)}</div>` : ''}
+      <div class="btns">${f.edit ? '<button class="cancel del" data-potdel>Remove</button>' : ''}<button class="cancel" data-potx>Cancel</button><button class="save" data-potsave>Save</button></div></div>`; }
+  const rows = L.sort((x,y)=>y.amt-x.amt).map(x=>`<button class="lr" data-pote="${esc(x.name)}"><span>${esc(x.name)}</span><b class="num money">${fINR2(x.amt)}</b></button>`).join('');
+  const sum = L.length ? `<div class="sum">${pbar(bal>0 ? tot/bal : 1.01)}<div class="ln"><span>In pots <b class="num money">${fINR2(tot)}</b></span>
+      ${free >= 0 ? `<span>Free to use <b class="num money">${fINR2(free)}</b></span>` : `<span><b class="num money down">${fINR2(-free)} short</b></span>`}</div></div>` : '';
+  return `<div class="cbk pots"><div class="hd"><h2>Pots</h2>${form ? '' : '<button class="hadd" data-potadd>+ Add</button>'}</div>
+    ${L.length ? `<div class="cbx">${sum}<div class="lst">${rows}</div></div>` : ''}${form}</div>`;
+}
+function wirePots(p){
+  const a = accByName(p.acc); if (!a) return;
+  const again = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
+  const keep = ()=>{ const i = $('#page [data-pota]'), n = $('#page [data-potn]'); if (p.pot){ if (i) p.pot.amt = numPlain(i.value); if (n) p.pot.name = n.value; } };
+  const add = $('#page [data-potadd]'); if (add) add.onclick = ()=>{ p.pot = { name:'', amt:'' }; again(); revealForm($('#page .pots .cbform')); };
+  $$('#page [data-pote]').forEach(b=>b.onclick=()=>{ const x = potsOf(a.name).find(x=>x.name===b.dataset.pote); if (!x) return;
+    p.pot = { edit:true, name:x.name, amt:String(x.amt) }; again(); const i = $('#page [data-pota]'); if (i){ i.focus({ preventScroll:true }); revealForm($('#page .pots .cbform')); } });
+  $$('#page [data-potl]').forEach(b=>b.onclick=()=>{ const n = b.dataset.potl;
+    p.pot = n ? { name:n, amt: potOwed(n) ? String(Math.round(potOwed(n))) : '' } : { custom:true, name:'', amt:'' }; again();
+    const i = $('#page [data-potn]') || $('#page [data-pota]'); if (i){ i.focus({ preventScroll:true }); revealForm($('#page .pots .cbform')); } });
+  const amt = $('#page [data-pota]'); if (amt){ commaInput(amt,'en-IN'); amt.oninput = keep; }
+  const nm = $('#page [data-potn]'); if (nm) nm.oninput = keep;
+  const x = $('#page [data-potx]'); if (x) x.onclick = ()=>{ p.pot = null; again(); };
+  const del = $('#page [data-potdel]'); if (del) del.onclick = async ()=>{ const n = p.pot.name; p.pot = null; haptic(6);
+    const k = `pot:${a.name}:${n}`; again(); await setDef(k, ''); again(); };
+  const sv = $('#page [data-potsave]'); if (sv) sv.onclick = async ()=>{ keep();
+    const f = p.pot, n = String(f.name||'').trim().replace(/:/g,' ').slice(0,40), v = Math.round((Number(f.amt)||0)*100)/100;
+    if (!n){ f.err = 'Pick a pot or give it a name.'; again(); return; }
+    if (!(v>0)){ f.err = 'Enter an amount.'; again(); return; }
+    if (!f.edit && potsOf(a.name).some(x=>x.name.toLowerCase()===n.toLowerCase())){ f.err = 'There’s already a pot with that name.'; again(); return; }
+    const old = POT_LINK.includes(n) ? potsAll().find(x=>x.name===n && x.acc!==a.name) : null;   // Zakat, Interest, Taxes live in one account
+    p.pot = null; haptic(6); again();
+    if (old) await setDef(old.key, '');
+    await setDef(`pot:${a.name}:${n}`, String(v)); again();
+  };
 }
 function wireCashback(p){
   const a = accByName(p.acc); if (!a) return;

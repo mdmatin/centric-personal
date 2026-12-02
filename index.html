@@ -2425,7 +2425,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02cz';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02da';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6557,7 +6557,7 @@ function spMonthlyHtml(){
   const exMenu = spExMenu ? `<div class="mgsh acsh spexw"><div class="menu" role="menu">${exCats.map(k=>`<button role="menuitemcheckbox" aria-checked="${exIn(k)}" data-spex="${esc(k)}">${esc(k)}<i>${exIn(k)?CK:''}</i></button>`).join('')}
       ${spExHide.size ? `<button class="acall" data-spexall>Show all</button>` : ''}</div></div>` : '';
   const tabs = `<div class="iotabs"><button data-io="inc" class="${spIO==='inc'?'on':''}">Income <b class="num money">${fINR2(tI)}</b></button>
-      <button data-io="exp" class="${spIO==='exp'?'on':''}">Exp.${exOn ? '<i class="exdot" aria-label="Some categories left out"></i>' : ''} <b class="num money">${fINR2(tE)}</b></button></div>${exMenu}`;
+      <button data-io="exp" class="${spIO==='exp'?'on':''}">Exp. <b class="num money">${fINR2(tE)}</b>${exOn ? '<i class="exdot" aria-label="Some categories left out"></i>' : ''}</button></div>${exMenu}`;
   // Construction section: the Construction category (investing from the fund stopped on 1 Dec 2026: those buys are your own, from SBI)
   const cKey = Object.keys(raw).find(isConstr);
   const cRows = (invested>0 ? `<div class="row tap" data-xcat="${esc(cKey)}" data-ymc="${ym}">${xTile(cKey)}

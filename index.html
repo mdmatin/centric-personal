@@ -581,6 +581,9 @@ html[data-theme=dark] .mpick-g button,html[data-theme=dark] .mpick-h button{back
 .iotabs button{padding:10px 4px 11px;font-size:15px;color:var(--ink-2);border-bottom:3px solid transparent;margin-bottom:-1px}
 .iotabs button b{font-weight:600}
 .iotabs button.on{color:var(--ink);border-bottom-color:var(--blue)}   /* the app's selection colour */
+.iotabs .exdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--down);margin-left:4px;vertical-align:2px}   /* Exp.: some categories left out of the total */
+.spexw{position:relative;height:0;margin:0 16px}.spexw .menu{top:-8px;right:0}
+#spBody [data-io="exp"]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pie{display:block;width:100%;height:auto}
 :root{--pc0:#2e84ea;--pc1:#6967d0;--pc2:#50b0da;--pc3:#50bd6c;--pc4:#f09a28;--pc5:#ec5070;--pc6:#a867d1;--pc7:#ecc62d;--pc8:#30bdb6;--pc9:#e85349;--pc10:#a58a6c;--pc11:#94949a;--pc12:#d652a8;--pc13:#8cbf3a;--pc14:#b97d4f;--pc15:#7f8ca3}   /* system hues, softened halfway */
 html[data-theme=dark]{--pc0:#328aea;--pc1:#6c6ad8;--pc2:#6ac2e7;--pc3:#4ec26c;--pc4:#f0a02d;--pc5:#ec5574;--pc6:#b06bdb;--pc7:#ecca32;--pc8:#62c4be;--pc9:#e8584e;--pc10:#aa8f71;--pc11:#94949a;--pc12:#e070bd;--pc13:#a2cf55;--pc14:#c99064;--pc15:#9aa6bb}
@@ -2422,7 +2425,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02cx';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02cz';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3689,8 +3692,8 @@ let BD = load('inv.bd'), bdBusy = false;
 async function loadBucketDaily(){
   if (!cfg || bdBusy || (BD && BD.build===BUILD && Date.now() - BD.at < 6e5)) return;   // a new build asks again straight away
   bdBusy = true;
-  try{ const j = await api({ action:'bucketDaily' }), rows = j && j.data && j.data.bucketDaily;
-    if (Array.isArray(rows)){ BD = { at: Date.now(), build: BUILD, rows }; save('inv.bd', BD); if (activeView==='trend' && D) renderTrends(D.data.daily, D.data.monthly); } }
+  try{ const j = await api({ action:'bucketDaily' }), rows = j && j.data && j.data.bucketDaily, monthly = j && j.data && j.data.bucketMonthly;
+    if (Array.isArray(rows)){ BD = { at: Date.now(), build: BUILD, rows, monthly: Array.isArray(monthly) ? monthly : null }; save('inv.bd', BD); if (activeView==='trend' && D) renderTrends(D.data.daily, D.data.monthly); } }
   catch(e){}
   finally{ bdBusy = false; }
 }
@@ -3716,12 +3719,8 @@ function nw2Series(keep){
   const byD = new Map(), rls = [];
   rows.forEach(r=>{ if (!keep(r.bucket)) return; const k = nw2Prev(r.date), o = byD.get(k) || { date:k, value:0, invested:0, realised:0, by:{} };
     o.value += r.value||0; o.invested += r.invested||0; o.by[r.bucket] = { v:(o.by[r.bucket]?o.by[r.bucket].v:0)+(r.value||0), i:(o.by[r.bucket]?o.by[r.bucket].i:0)+(r.invested||0) };
-    byD.set(k, o); if (r.realised) rls.push([r.date, r.realised]); });
+    o.realised += r.realised || 0; byD.set(k, o); });   // a row is one snapshot: its realised belongs to the same day as its value and invested
   const bp = [...byD.values()].sort((a,b)=>a.date<b.date?-1:1);
-  const dInv = new Map(bp.map((p,i)=>[p.date, i ? p.invested - bp[i-1].invested : 0]));
-  rls.forEach(([d,v])=>{ const b = bp.find(x=>x.date >= d), a = bp.find(x=>x.date >= nw2Prev(d));
-    const early = a && b && a!==b && Math.abs(dInv.get(b.date)) < 0.1*Math.abs(v) && Math.abs(dInv.get(a.date)) >= 0.5*Math.abs(v);
-    const p = early ? a : (b || a); if (p) p.realised += v; });
   // a bucket missing on a night keeps its last logged figures, and one that starts later only counts from
   // its first night, so neither shows up as money put in or a market move
   const seen = {};
@@ -3737,6 +3736,14 @@ function nw2Series(keep){
 // Months, added up from the same daily figures as Daily moves, so the two always agree. Both views start with the
 // bucket log on 7 Sep 2026.
 function nw2Months(){
+  // calendar months, worked out nightly in the sheet (Daily totals H:M, one row per bucket): the app only adds up
+  // the buckets that are ticked, so the app and the sheet's chart always show the same figures
+  if (BD && Array.isArray(BD.monthly) && BD.monthly.length){
+    const M = {}; BD.monthly.forEach(r=>{ if (!nw2Keep(r.bucket)) return; const o = M[r.month] || (M[r.month] = { k:r.month, opening:0, gain:0, netContribution:0, closing:0 });
+      o.opening += r.opening||0; o.gain += r.gain||0; o.netContribution += r.added||0; o.closing += r.closing||0; });
+    return Object.values(M).sort((a,b)=>a.k<b.k?-1:1).map(o=>({ month: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+o.k.slice(5,7)-1] + ' ' + o.k.slice(0,4),
+      monthEnd:o.k, opening:o.opening, closing:o.closing, gain:o.gain, netContribution:o.netContribution, returnPct: o.opening ? o.gain/o.opening : null }));
+  }
   const S = nw2Series(nw2Keep), by = {};
   S.forEach(x=>{ const k = x.date.slice(0,7), o = by[k] || (by[k] = { k, opening:x.base, gain:0, netContribution:0, closing:x.value });
     o.gain += x.mkt; o.netContribution += x.add; o.closing = x.value; });
@@ -6277,7 +6284,11 @@ function renderSpend(){
   const cur = ymNow(), P0 = spPeriod();
   const nextOff = P0.k==='year' ? +P0.y >= +cur.slice(0,4) : spMonth>=ymAdd(cur,12), prevOff = false;
   // the month / year pill in the title bar (short month name so it fits beside the avatar)
-  { const nm = $('#navMsw'); if (nm) nm.innerHTML = `<button data-ym="-1" aria-label="Previous ${P0.k}" ${prevOff?'disabled':''}>${chev('M15 5l-7 7 7 7')}</button>
+  { const nm = $('#navMsw'); if (nm && !nm._sw){ nm._sw = true; let x0 = null, y0 = 0;   // swipe the pill: left for the next month, right for the one before
+      nm.addEventListener('touchstart', e=>{ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true });
+      nm.addEventListener('touchend', e=>{ if (x0==null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+        if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)){ const b = $(`#navMsw [data-ym="${dx < 0 ? 1 : -1}"]`); if (b && !b.disabled){ if (navigator.vibrate) navigator.vibrate(6); b.click(); } } }, { passive:true }); }
+    if (nm) nm.innerHTML = `<button data-ym="-1" aria-label="Previous ${P0.k}" ${prevOff?'disabled':''}>${chev('M15 5l-7 7 7 7')}</button>
       <b data-mpick role="button">${esc(P0.k==='year' ? P0.label : ymShort(spMonth) + ' ' + spMonth.slice(0,4))}<svg class="mcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b>
       <button data-ym="1" aria-label="Next ${P0.k}" ${nextOff?'disabled':''}>${chev('M9 5l7 7-7 7')}</button>`; }
   el.innerHTML = (spSec==='list' ? recErrHtml() : '') + (spSec==='budget' ? spBudgetHtml() : spSec==='monthly' ? spMonthlyHtml() : spSec==='accounts' ? spAccountsHtml() : spListHtml());
@@ -6319,7 +6330,19 @@ function renderSpend(){
   $$('#spBody [data-icat]').forEach(r=>r.onclick=()=>pushPage({ kind:'inccat', cat:r.dataset.icat, ym:r.dataset.ymc||spMonth }));
   $$('#spBody [data-budgets]').forEach(b=>b.onclick=()=>pushPage({ kind:'budgets', ym:spMonth }));
   $$('#spBody [data-xrow]').forEach(r=>r.onclick=()=>openXSheet(((xd()||{}).entries||[]).find(e=>String(e.row)===r.dataset.xrow)));
-  $$('#spBody [data-io]').forEach(b=>b.onclick=()=>{ spIO = b.dataset.io; renderSpend(); });
+  $$('#spBody [data-io]').forEach(b=>b.onclick=()=>{ if (b._lp){ b._lp = false; return; } spIO = b.dataset.io; renderSpend(); });
+  // Exp.: long-press to choose categories left out of the total
+  { const eb = $('#spBody [data-io="exp"]'); if (eb){ let t = null;
+    const open = () => { eb._lp = true; spIO = 'exp'; spExMenu = true; if (navigator.vibrate) navigator.vibrate(10); renderSpend();
+      setTimeout(()=>document.addEventListener('click', function off(ev){
+        if (ev.target.closest && ev.target.closest('.spexw .menu')) return;
+        document.removeEventListener('click', off, true); if (spExMenu){ ev.stopPropagation(); ev.preventDefault(); spExMenu = false; renderSpend(); } }, true), 0); };
+    eb.addEventListener('touchstart', ()=>{ eb._lp = false; clearTimeout(t); t = setTimeout(open, 450); }, { passive:true });
+    ['touchend','touchmove','touchcancel'].forEach(ev=>eb.addEventListener(ev, ()=>clearTimeout(t), { passive:true }));
+    eb.oncontextmenu = e => { e.preventDefault(); open(); }; } }
+  $$('#spBody [data-spex]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k = b.dataset.spex;
+    spExHide.has(k) ? spExHide.delete(k) : spExHide.add(k); save('inv.spExHide', [...spExHide]); haptic(4); renderSpend(); });
+  $$('#spBody [data-spexall]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); spExHide.clear(); save('inv.spExHide', []); spExMenu = false; renderSpend(); });
   if (spSec==='budget'){
     const setV = v => { if (v===vbView) return; vbView=v; save('inv.vbView',vbView); const y=window.scrollY; renderSpend(); window.scrollTo(0,y); };
     $$('#spBody [data-vbv]').forEach(b=>b.onclick=()=>setV(b.dataset.vbv));
@@ -6520,13 +6543,21 @@ function monthIncome(ym){
   return o;
 }
 // colorOf: an expense ring takes its category's own hue, so ring, tile and Activity icon all match
+// Spend › Stats › Exp.: categories left out of the total (view only, remembered on this phone until reset)
+let spExHide = new Set(load('inv.spExHide') || []), spExMenu = false;
 function spMonthlyHtml(){
   const P = spPeriod('monthly'), ym = P.ymTap, raw = perExp(P), exp = personal(raw), invested = Object.entries(raw).filter(([k])=>isConstr(k)).reduce((a,[,v])=>a+v,0), inc = perInc(P);
-  const tE = Object.values(exp).filter(v=>v>0).reduce((a,v)=>a+v,0), tI = xTotal(inc);
+  const exIn = k => !spExHide.has(k);   // counted in the Exp. total
+  const tE = Object.entries(exp).filter(([k,v])=>v>0 && exIn(k)).reduce((a,[,v])=>a+v,0), tI = xTotal(inc);
   const src = spIO==='inc' ? inc : exp, total = spIO==='inc' ? tI : tE;
-  const items = Object.entries(src).filter(([,v])=>v>0).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
+  const items = Object.entries(src).filter(([k,v])=>v>0 && (spIO==='inc' || exIn(k))).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
+  const exOn = [...spExHide].some(k=>exp[k]!=null) || spExHide.size > 0;
+  const CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const exCats = [...new Set([...Object.keys(exp).filter(k=>exp[k]), ...spExHide])].sort((a,b)=>(exp[b]||0)-(exp[a]||0));
+  const exMenu = spExMenu ? `<div class="mgsh acsh spexw"><div class="menu" role="menu">${exCats.map(k=>`<button role="menuitemcheckbox" aria-checked="${exIn(k)}" data-spex="${esc(k)}">${esc(k)}<i>${exIn(k)?CK:''}</i></button>`).join('')}
+      ${spExHide.size ? `<button class="acall" data-spexall>Show all</button>` : ''}</div></div>` : '';
   const tabs = `<div class="iotabs"><button data-io="inc" class="${spIO==='inc'?'on':''}">Income <b class="num money">${fINR2(tI)}</b></button>
-      <button data-io="exp" class="${spIO==='exp'?'on':''}">Exp. <b class="num money">${fINR2(tE)}</b></button></div>`;
+      <button data-io="exp" class="${spIO==='exp'?'on':''}">Exp.${exOn ? '<i class="exdot" aria-label="Some categories left out"></i>' : ''} <b class="num money">${fINR2(tE)}</b></button></div>${exMenu}`;
   // Construction section: the Construction category (investing from the fund stopped on 1 Dec 2026: those buys are your own, from SBI)
   const cKey = Object.keys(raw).find(isConstr);
   const cRows = (invested>0 ? `<div class="row tap" data-xcat="${esc(cKey)}" data-ymc="${ym}">${xTile(cKey)}
@@ -6544,10 +6575,14 @@ function spMonthlyHtml(){
   }).join('');
   // a category whose refunds outweigh its spending nets below zero: it can't be
   // a slice, so it is listed under the others
-  const negRows = spIO==='exp' ? Object.entries(src).filter(([,v])=>v<0).sort((a,b)=>a[1]-b[1]).map(([k,v])=>
+  const negRows = spIO==='exp' ? Object.entries(src).filter(([k,v])=>v<0 && exIn(k)).sort((a,b)=>a[1]-b[1]).map(([k,v])=>
     `<div class="row tap prow" data-xcat="${esc(k)}" data-ymc="${ym}">${xTile(k)}
       <div class="l"><div class="n">${esc(k)}</div><div class="m">Refunds more than spent</div></div><div class="r"><div class="v num money neg">−${fINR2(-v)}</div></div></div>`).join('') : '';
-  return tabs + `<div class="card tight mcbars">${rows}${negRows}</div>` + invRow + wrapBtn;
+  // left out of the total (long-press Exp. to choose): listed underneath, as they are, not counted
+  const exRows = spIO==='exp' ? exCats.filter(k=>!exIn(k) && exp[k]).map(k=>`<div class="row tap prow" data-xcat="${esc(k)}" data-ymc="${ym}">${xTile(k)}
+      <div class="l"><div class="n">${esc(k)}</div></div><div class="r"><div class="v num money">${fINR2(exp[k])}</div></div></div>`).join('') : '';
+  const exCard = exRows ? `<div class="sechead"><h2>Not included in total</h2></div><div class="card tight mcbars">${exRows}</div>` : '';
+  return tabs + `<div class="card tight mcbars">${rows}${negRows}</div>` + exCard + invRow + wrapBtn;
 }
 
 function xRow(e, showCat){

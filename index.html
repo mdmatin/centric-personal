@@ -428,6 +428,11 @@ body.nosel,body.nosel *{-webkit-touch-callout:none!important;-webkit-user-select
 #lsheet .ltab .lh span:not(:first-child),#lsheet .ltab .lr span:not(:first-child){text-align:right}
 #lsheet .ltab .lr span:first-child{font-weight:600;font-size:15px}
 #lsheet .ltab .lr .z{color:var(--ink-3)}
+#lsheet .ltab .lr{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* long-press a row to pick several: the figures above add up the picked ones */
+#lsheet.lsel .ltab .lr span:first-child{display:flex;align-items:center;gap:10px}
+#lsheet.lsel .ltab .lr span:first-child::before{content:"";flex:0 0 22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.6px var(--ink-3);transition:background-color .15s,box-shadow .15s}
+#lsheet.lsel .ltab .lr.picked span:first-child::before{box-shadow:none;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat}
+#lsBar{z-index:30}#lsheet.lsel .xscroll{padding-bottom:110px}
 #lsheet .daygroup{margin-left:8px;margin-right:8px}
 /* a category's year: its months as a table (Month · of budget · Expense), like List */
 .ctab .lh,.ctab .lr{display:grid;grid-template-columns:1fr 1.1fr 1.3fr;align-items:center;column-gap:8px}
@@ -2431,7 +2436,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02dd';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02de';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6156,7 +6161,7 @@ function openPerMenu(btn){
 }
 /* List — every month of a year, or every year: money in, spent, and the net. Spent counts the way
    Stats does (construction money left out; a category whose refunds outweigh it doesn't go below zero). */
-let lsMode = 'month', lsYear = null, lsPaint = null;
+let lsMode = 'month', lsYear = null, lsPaint = null, lsSel = null;   // lsSel: rows picked by a long-press (their keys)
 const lsSpent = yms => Object.values(personal(perExp({ k:'year', yms }))).filter(v=>v>0).reduce((a,v)=>a+v,0);
 const lsIn = (from, to) => xTotal(perInc({ k:'range', from, to }));
 function lsYears(){
@@ -6167,15 +6172,26 @@ function lsYears(){
 }
 function openListSheet(){
   if (!xd()){ toast('Expenses are still loading'); loadExpenses(); return; }
-  lsMode = 'month'; lsYear = spMonth.slice(0,4);
+  lsMode = 'month'; lsYear = spMonth.slice(0,4); lsSel = null;
   let el = $('#lsheet'); if (!el){ el = document.createElement('div'); el.className = 'sheet'; el.id = 'lsheet'; el.hidden = true; document.body.append(el); }
   lsPaint = paintListSheet; paintListSheet();
   $('#backdrop').hidden = false; el.hidden = false;
   requestAnimationFrame(()=>{ $('#backdrop').classList.add('show'); el.classList.add('show'); });
 }
-function closeListSheet(){ const el = $('#lsheet'); if (!el) return; el.classList.remove('show');
+function closeListSheet(){ const el = $('#lsheet'); if (!el) return; lsSel = null; lsBarPaint([]); el.classList.remove('show');
   if (!$('#xsheet').classList.contains('show')) $('#backdrop').classList.remove('show');
   setTimeout(()=>{ if (el.classList.contains('show')) return; el.hidden = true; if (!$('#xsheet').classList.contains('show')) $('#backdrop').hidden = true; }, 280); }
+// the bar at the bottom while rows are picked: same as Activity's (count and sum), no Delete
+function lsBarPaint(picked){
+  let bar = $('#lsBar');
+  if (!lsSel){ if (bar) bar.remove(); return; }
+  if (!bar){ bar = document.createElement('div'); bar.id = 'lsBar'; bar.className = 'tabs selbar';
+    bar.innerHTML = `<button class="sx" data-lsx aria-label="Done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="st"><b class="num money"></b><small></small></div>`;
+    document.body.append(bar); bar.querySelector('[data-lsx]').onclick = ()=>{ lsSel = null; paintListSheet(); }; }
+  const i = picked.reduce((s,r)=>s+r.i,0), e = picked.reduce((s,r)=>s+r.e,0), n = picked.length, u = lsMode==='year' ? 'year' : 'month';
+  bar.querySelector('b').textContent = n ? 'Net ' + (i-e<0 ? '−' : '') + fINR2(Math.abs(i-e)) : 'Tap to select';
+  bar.querySelector('small').textContent = n ? `${n} ${u}${n>1?'s':''} · In ${fINR2(i)} · Exp ${fINR2(e)}` : '';
+}
 function paintListSheet(){
   const el = $('#lsheet'); if (!el) return;
   const nowYm = ymNow(), cy = nowYm.slice(0,4), d2 = s => s.slice(8,10) + '/' + s.slice(5,7);
@@ -6191,21 +6207,32 @@ function paintListSheet(){
     rows = ys.map(y=>{ const yms = Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0')).filter(m=>m<=nowYm);
       return { key:y, now: y===cy, yr:true, n: y, m: y===cy ? `Jan – ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[+nowYm.slice(5,7)-1]}` : 'Jan – Dec', i: lsIn(y+'-01-01', y+'-12-31'), e: lsSpent(yms) }; });
   }
+  const picked = lsSel ? rows.filter(r=>lsSel.has(r.key)) : [];
   rows.forEach(r=>{ tI += r.i; tE += r.e; });
+  lsBarPaint(picked);   // some rows picked: their sum shows in the bar at the bottom, as in Activity
   const net = v => `<span class="${v<0?'down':v>0?'up':''}">${v<0?'−':v>0?'+':''}${fINR2(Math.abs(v))}</span>`;
   // one table: Month (or Year) · Income · Expense — the totals above, as on Activity
   const list = rows.length ? `<div class="lh"><span>${lsMode==='year' ? 'Year' : 'Month'}</span><span>Income</span><span>Expense</span></div>`
-    + rows.map(r=>`<button class="lr num money" data-lsk="${r.key}"><span>${esc(r.n)}</span><span class="${r.i?'up':'z'}">${r.i ? fINR2(r.i) : '—'}</span><span>${fINR2(r.e)}</span></button>`).join('') : '';
+    + rows.map(r=>`<button class="lr num money ${lsSel && lsSel.has(r.key) ? 'picked' : ''}" data-lsk="${r.key}"><span>${esc(r.n)}</span><span class="${r.i?'up':'z'}">${r.i ? fINR2(r.i) : '—'}</span><span>${fINR2(r.e)}</span></button>`).join('') : '';
   el.innerHTML = `<div class="xhd"><h3>List</h3><button data-close>Done</button></div>
     <div class="xscroll"><div class="seg xseg">${[['month','Monthly'],['year','Annually']].map(([k,t])=>`<button class="${lsMode===k?'on':''}" data-lsm="${k}">${t}</button>`).join('')}</div>
       ${nav}
       <div class="tline num money"><div><span>Income</span><b class="up">${fINR2(tI)}</b></div><div><span>Expense</span><b>${fINR2(tE)}</b></div><div><span>Net</span><b class="${tI-tE<0?'down':''}">${fINR2(tI - tE)}</b></div></div>
       <div class="card tight ltab">${list || '<div class="empty">Nothing recorded</div>'}</div></div>`;
   el.querySelector('[data-close]').onclick = closeListSheet;
-  el.querySelectorAll('[data-lsm]').forEach(b=>b.onclick=()=>{ lsMode = b.dataset.lsm; paintListSheet(); });
-  el.querySelectorAll('[data-lsy]').forEach(b=>b.onclick=()=>{ lsYear = String(+lsYear + Number(b.dataset.lsy)); paintListSheet(); });
+  el.classList.toggle('lsel', !!lsSel);
+  el.querySelectorAll('[data-lsm]').forEach(b=>b.onclick=()=>{ lsMode = b.dataset.lsm; lsSel = null; paintListSheet(); });
+  el.querySelectorAll('[data-lsy]').forEach(b=>b.onclick=()=>{ lsYear = String(+lsYear + Number(b.dataset.lsy)); lsSel = null; paintListSheet(); });
+  // long-press a row: pick several and the figures above add them up
+  el.querySelectorAll('[data-lsk]').forEach(r=>{ let t = null;
+    const start = () => { r._lp = true; if (!lsSel) lsSel = new Set(); lsSel.add(r.dataset.lsk); if (navigator.vibrate) navigator.vibrate(10); const y = el.querySelector('.xscroll').scrollTop; paintListSheet(); el.querySelector('.xscroll').scrollTop = y; };
+    r.addEventListener('touchstart', ()=>{ r._lp = false; clearTimeout(t); t = setTimeout(start, 450); }, { passive:true });
+    ['touchend','touchmove','touchcancel'].forEach(ev=>r.addEventListener(ev, ()=>clearTimeout(t), { passive:true }));
+    r.oncontextmenu = e => { e.preventDefault(); start(); }; });
   // a month opens Stats on it; a year shows its months
   el.querySelectorAll('[data-lsk]').forEach(r=>r.onclick=()=>{ const k = r.dataset.lsk;
+    if (r._lp){ r._lp = false; return; }
+    if (lsSel){ lsSel.has(k) ? lsSel.delete(k) : lsSel.add(k); if (navigator.vibrate) navigator.vibrate(4); const y = el.querySelector('.xscroll').scrollTop; paintListSheet(); el.querySelector('.xscroll').scrollTop = y; return; }
     if (lsMode==='year'){ lsMode = 'month'; lsYear = k; paintListSheet(); el.querySelector('.xscroll').scrollTop = 0; return; }
     spMonth = k; spPer = 'month'; spSec = 'monthly'; closeListSheet(); renderSpend(); });
 }

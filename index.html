@@ -2422,7 +2422,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-02cw';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-02cx';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7260,11 +7260,10 @@ function wireXPage(p){
     // next / previous category: the shared card slide (cardSlide / cardSwipe)
     const catGo = d => { const L = catList(p), n = L[L.indexOf(p.cat) + d]; if (!n) return false; p.cat = n; p.bEdit = false; p.subs = []; rerender(); return true; };
     const catHas = d => { const L = catList(p); return !!L[L.indexOf(p.cat) + d]; };
-    const catSlide = (d, h) => cardSlide(d, h || $('#page .cx-hero'), catHas, catGo);
+    const catSlide = d => pgSlide(d);   // the whole page slides, as on a ticker's page
     $$('#page [data-cstep]').forEach(s=>s.onclick=()=>catSlide(Number(s.dataset.cstep)));
     $$('#page [data-xsub]').forEach(r=>r.onclick=()=>{ const k = r.dataset.xsub, L = p.subs || (p.subs = []); const i = L.indexOf(k); if (i<0) L.push(k); else L.splice(i,1); rerender(); });
     $$('#page [data-xsubclr]').forEach(r=>r.onclick=()=>{ p.subs = []; rerender(); });
-    cardSwipe($('#page .cx-hero'), catHas, catSlide);
     const b = $('#page [data-bedit]'); if (b) b.onclick = ()=>{ p.bEdit = !p.bEdit; rerender(); };
     const gs = $('#page .mbscroll');
     if (gs){
@@ -9779,13 +9778,15 @@ function swipeTabs(V, o){
   V.addEventListener('touchcancel', ()=>{ x0 = null; back(); });
   return slide;
 }
-// A ticker's, platform's, bucket's or account's page: swipe anywhere on it (or tap ‹ ›) for the next / previous one;
-// the whole page under the header slides
-const PG_STEP = { holding:'ticker', platform:'platform', bucket:'bucket', acct:'acc' };
+// A ticker's, platform's, bucket's, account's, category's or income type's page: swipe anywhere on it (or tap ‹ ›)
+// for the next / previous one; the whole page under the header slides
+const PG_STEP = { holding:'ticker', platform:'platform', bucket:'bucket', acct:'acc', expcat:'cat', inccat:'cat' };
+const pgList = p => (p.kind==='expcat' || p.kind==='inccat') ? catList(p) : (p.list||[]);
 const pgTop = () => (typeof pageStack!=='undefined' && pageStack[pageStack.length-1]) || null;
-function pgHas(d){ const p = pgTop(), k = p && PG_STEP[p.kind]; if (!k) return false; const L = p.list||[], i = L.indexOf(p[k]); return i >= 0 && !!L[i+d]; }
-function pgGo(d){ const p = pgTop(), k = p && PG_STEP[p.kind]; if (!k) return; const L = p.list||[], n = L[L.indexOf(p[k]) + d]; if (!n) return;
+function pgHas(d){ const p = pgTop(), k = p && PG_STEP[p.kind]; if (!k) return false; const L = pgList(p), i = L.indexOf(p[k]); return i >= 0 && !!L[i+d]; }
+function pgGo(d){ const p = pgTop(), k = p && PG_STEP[p.kind]; if (!k) return; const L = pgList(p), n = L[L.indexOf(p[k]) + d]; if (!n) return;
   if (p.kind==='acct') Object.keys(p).forEach(x=>{ if (x!=='kind' && x!=='list') delete p[x]; });
+  if (p.cat !== undefined && k==='cat'){ p.bEdit = false; p.subs = []; const el = $('#page'), y = el.scrollTop; p.cat = n; renderPage(); el.scrollTop = y; return; }   // a category keeps its place on the page
   p[k] = n; renderPage(); $('#page').scrollTop = 0; }
 const pgSlide = swipeTabs($('#page'), { on:()=>{ const p = pgTop(); return !!(p && PG_STEP[p.kind]); },
   parts:()=>[...$('#page').children].filter(e=>!e.classList.contains('pg-head')), has:pgHas, go:pgGo });

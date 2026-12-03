@@ -818,6 +818,7 @@ html[data-theme=dark] .xpb > .xgrid.tiles .xsubrow, html[data-theme=dark] .xpb >
 .xfr.xa-chip.noic{padding-left:14px}
 .xfr.xa-chip .tile{flex:0 0 32px;width:32px;height:32px;border-radius:50%}
 .xfr.xa-chip .tile svg{width:17px;height:17px}
+.xfr.xa-chip[data-f=category] .tile,.xfr.xa-chip[data-f=refof] .tile{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 22%,transparent)}   /* the category's icon: a thin ring in its own colour */
 .xfr.xa-chip .tile img{border-radius:50%}
 .xfr.xa-chip .v{font-weight:500}
 .xfr.xa-chip.on{box-shadow:inset 0 0 0 1.5px var(--blue);color:var(--blue)}
@@ -2442,7 +2443,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-03dh';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-03di';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6859,7 +6860,7 @@ function xsAll(){
   const all = [];
   if (xOld && xOld.rows){ const cut = d.entriesFrom || xOld.from || '';
     xOld.rows.forEach((r,i)=>{ if (r[0].slice(0,7) >= cut) return;
-      const e = { row:'o'+i, date:r[0], account:r[1], category:r[2], sub:r[3], note:r[4], desc:r[5], amount:r[6] };
+      const e = { row:'o'+i, date:r[0], account:r[1], category:r[2], sub:r[3], note:r[4], desc:r[5], amount:r[6], tag:r[7]||'' };
       all.push({ k: e.amount<0 ? (isInvest(e.category) ? 'lq' : 'rf') : isInvest(e.category) ? 'iv' : 'ex', e }); }); }
   (d.entries||[]).forEach(e=>all.push({ k: e.amount<0 ? (isInvest(e.category) ? 'lq' : 'rf') : isInvest(e.category) ? 'iv' : 'ex', e }));
   (d.transfers||[]).forEach(e=>all.push({ k:'tr', e }));

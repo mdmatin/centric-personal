@@ -1273,7 +1273,7 @@ html[data-theme=dark] .recf .segw button.on{background:#636366}
 .recdue .rdbtn button.ok{background:var(--blue);color:#fff}
 .xpills{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.xpills::-webkit-scrollbar{display:none}
 .xpills button{flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 13px 0 6px;border-radius:18px;background:var(--canvas);box-shadow:0 0 0 1px var(--hairline);font-size:14px;color:var(--ink);white-space:nowrap}
-.xpills .d{width:24px;height:24px;border-radius:50%;display:grid;place-items:center}.xpills .d svg{width:14px;height:14px}
+.xpills .d{width:24px;height:24px;border-radius:50%;display:grid;place-items:center}.xpills .d.tile{flex:0 0 24px;min-width:0;padding:0}.xpills .d svg{width:14px;height:14px}
 .xsug{display:flex;flex-direction:column;margin:-2px 0 6px;background:var(--canvas);border-radius:12px;box-shadow:0 0 0 .5px var(--hairline),0 6px 18px rgba(0,0,0,.08);overflow:hidden}
 .xsug button{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 14px;text-align:left;font-size:15px;color:var(--ink)}
 .xsug button + button{border-top:.5px solid var(--hairline)}
@@ -2443,7 +2443,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-03dk';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-03dl';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9464,7 +9464,7 @@ function xSugList(){
 function xSugHtml(){
   if (xEditing || xMode!=='expense') return '';
   const L = xSugList(); if (!L.length) return '';
-  const ic = c => { const sv = (xTile(c).match(/<svg[\s\S]*?<\/svg>/)||[''])[0]; return `<span class="d" style="background:color-mix(in srgb,${catCol(c)} 16%,transparent);color:${catCol(c)}">${sv}</span>`; };
+  const ic = c => xTile(c).replace('<div class="tile ', '<span class="d tile ').replace(/<\/div>$/, '</span>');   // the category's own tile colours, as everywhere else
   return `<div class="xpills">${L.map((o,i)=>`<button data-xsug="${i}">${ic(o.cat)}${esc(o.n)}</button>`).join('')}</div>`;
 }
 function flowPanel(){

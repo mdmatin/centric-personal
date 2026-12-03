@@ -2443,7 +2443,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-03dl';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-03dm';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5061,6 +5061,17 @@ function showHoldSec(k){
    at a time, so nothing pays for history it never looks at. */
 const TXN_PAGE = 30;
 let txnsExhausted = false, txnsBusy = false;
+// Invested needs every trade: kept on the phone (inv.txAll), so the page opens straight away from that copy;
+// opening the page refreshes it quietly (nothing is loaded in the background otherwise)
+let txAllBusy = false;
+async function txAllBg(force){
+  const c = load('inv.txAll'); if (txAllBusy || (!force && c && Date.now() - (c.at||0) < 6e5)) return;
+  txAllBusy = true;
+  try{ const j = await api({ action:'txns', limit: 5000 }), rows = j && j.data && j.data.transactions;
+    if (rows){ save('inv.txAll', { at: Date.now(), rows });
+      const top = pageStack[pageStack.length-1]; if (top && top.kind==='invyr'){ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; } } }
+  catch(e){} finally{ txAllBusy = false; }
+}
 async function loadOlderTxns(){
   if (txnsExhausted || txnsBusy || !D) return;
   txnsBusy = true;
@@ -7079,8 +7090,8 @@ function spListHtml(){
    Every trade by tax year (Apr–Mar): bought, sold, and net new money (bought − sold). US trades count in ₹
    at the day's rate. Bars are the net per year; a year opens to its split by asset. */
 function invYrBody(p){
-  const T = (D && D.data.transactions) || [];
-  if (!txnsExhausted) return `<div class="card pg-card"><div class="pg-load">Loading every trade…</div></div>`;
+  const C = load('inv.txAll'), T = txnsExhausted ? ((D && D.data.transactions) || []) : C && C.rows ? C.rows : null;   // the copy kept on the phone, or every trade if loaded already
+  if (!T) return `<div class="card pg-card"><div class="pg-load">Loading every trade…</div></div>`;
   const inr = t => Math.abs(Number(t.inr != null ? t.inr : t.amount) || 0);   // the sheet signs a buy as money out (−): here both sides count as sizes
   const Y = {};
   T.forEach(t=>{ if (!t.date || !/^(Buy|Sell)$/i.test(t.order||'') || !inr(t)) return; const y = fyOf(t.date), o = (Y[y] = Y[y] || { y, b:0, s:0, n:0, cat:{} }), v = inr(t), buy = /^buy$/i.test(t.order);
@@ -7117,9 +7128,9 @@ function invYrBody(p){
     <div class="card dl ivdl"><div class="dlh"><span>Year</span><span>Net</span></div>${list}</div>`;
 }
 function wireInvYr(p){
-  if (!txnsExhausted){ (async()=>{ try{ const j = await api({ action:'txns', limit: 5000 }), rows = j && j.data && j.data.transactions;
-      if (rows){ D.data.transactions = rows; txnsExhausted = true; save(LS.data, D); } } catch(e){ toast(e.message || 'Could not load every trade'); }
-      if (pageStack[pageStack.length-1]===p) renderPage(); })(); return; }
+  if (!txnsExhausted && !p.txRef){ p.txRef = true; const had = load('inv.txAll'); txAllBg(true).then(()=>{ if (!load('inv.txAll')) toast('Could not load every trade'); });   // nothing kept yet: load now; otherwise the kept copy shows and refreshes quietly
+    if (!had) return; }
+  if (!txnsExhausted && !load('inv.txAll')) return;
   $$('#page [data-ivy]').forEach(b=>b.onclick=()=>{ p.y = Number(b.dataset.ivy); const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
   const sc = $('#page .ivscroll'); if (sc) sc.scrollLeft = sc.scrollWidth;
 }

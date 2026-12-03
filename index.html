@@ -2443,7 +2443,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-03dj';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-03dk';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5298,6 +5298,7 @@ try{ if (!history.state) history.replaceState({ pg: 0 }, ''); }catch(e){}
 // a category's page steps through that month's categories in the Monthly order (biggest first),
 // with the same ‹ › pair a holding's page uses
 function catList(p){
+  if (p.kind==='expcat' && p.tf){ const o = {}; tfList(p.tf).forEach(e=>{ o[e.category] = (o[e.category]||0) + e.amount; }); const L = Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>o[b]-o[a]); if (!L.includes(p.cat)) L.push(p.cat); return L; }
   if (p.kind==='exptag'){ const o = tagSpend(p.ym), L = Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>(a==='') - (b==='') || o[b]-o[a]); if (!L.includes(p.tag)) L.push(p.tag); return L; }
   if (p.kind==='expsub'){ const o = subSpend(p.cat, p.ym), L = Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>o[b]-o[a]); if (!L.includes(p.sub)) L.push(p.sub); return L; }
   const src = p.kind==='inccat' ? monthIncome(p.ym) : personal(xMonth(p.ym));
@@ -5387,7 +5388,7 @@ function renderPage(){
       <button class="pg-back" id="pgBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>${esc(back)}</span></button>
       <div class="pg-title">${esc(pageTitle(p))}</div>${p.kind==='recurring' ? '<button class="pg-add" id="pgAdd" aria-label="Add recurring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>'
         : p.kind==='recdetail' ? '<button class="pg-edit" id="pgEdit">Edit</button>'
-        : p.kind==='books' ? `<button class="pg-add ${booksBusy?'spin':''}" id="pgRefresh" aria-label="Check again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>` : p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' ? catPill(p) : stepper(p)}</div>` + body;
+        : p.kind==='books' ? `<button class="pg-add ${booksBusy?'spin':''}" id="pgRefresh" aria-label="Check again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>` : (p.kind==='expcat' && p.tf) ? '' : p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' ? catPill(p) : stepper(p)}</div>` + body;
   $('#pgBack').onclick = popPage;
   if (p.kind==='league'){ wireLeague(p); return; }
   if (p.kind==='invyr'){ wireInvYr(p); return; }
@@ -7124,6 +7125,7 @@ function wireInvYr(p){
 }
 /* ---------- category page ---------- */
 function expcatBody(p){
+  if (p.tf) return expcatTagBody(p);
   if (p.yr) return expcatYearBody(p);
   const cat = p.cat, ym = p.ym, o = xMonth(ym), spent = o[cat]||0, bud = xBudget(cat, ym);
   const list = xEntries(ym).filter(e=>e.category===cat);
@@ -7182,6 +7184,24 @@ function expsubBody(p){
     <div class="sechead"><h2>Expenses</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
     ${list.length ? xDayGroups(list.map(e=>constrMoney(e) ? { ...e, _cn:true } : e), false) : '<div class="card tight"><div class="empty">Nothing in this subcategory this month</div></div>'}`;
 }
+// a tag selection carried into a category page: { yms, mode, pick, label }
+function tfList(tf){ const inP = new Set(tf.yms), pk = new Set(tf.pick);
+  return (((xd()||{}).entries)||[]).filter(e=>inP.has(e.date.slice(0,7)) && !isConstr(e.category) && (!pk.size || (tf.mode==='in' ? pk.has(e.tag||'') : !pk.has(e.tag||'')))); }
+function expcatTagBody(p){
+  const cat = p.cat, tf = p.tf, list = tfList(tf).filter(e=>e.category===cat).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  const spent = list.reduce((s,e)=>s+e.amount,0), vals = tf.yms.map(m=>list.filter(e=>e.date.slice(0,7)===m).reduce((s,e)=>s+e.amount,0));
+  const subs = {}; list.forEach(e=>{ const k = e.sub||'Other'; subs[k] = (subs[k]||0) + e.amount; });
+  const subRows = shareRows(subs, spent, catCol(cat));
+  return `<div class="card pg-card cx-hero">
+      <div class="cx-top">${xTile(cat)}<div class="grow"><div class="cx-name">${esc(cat)}</div><div class="cx-of">${esc(tf.label)}</div></div>${catStep(p)}</div>
+      <div class="cx-amt num money">${bigAmt(fINR2(spent))}</div>
+      <div class="cx-line"><span>${list.length} expense${list.length===1?'':'s'}</span>${tf.yms.length>1 ? `<span class="num money">${fINR2(Math.round(spent/tf.yms.length))} a month</span>` : ''}</div>
+      ${tf.yms.length>1 ? `<div class="cx-th"><span>By month</span></div><div class="cx-trend">${catMonthBars(tf.yms, vals, tf.yms[tf.yms.length-1], null, catCol(cat))}</div>` : ''}
+    </div>
+    ${subRows ? `<div class="sechead"><h2>Subcategories</h2></div>${subRows}` : ''}
+    <div class="sechead"><h2>Expenses</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
+    ${list.length ? xDayGroups(list, false) : '<div class="card tight"><div class="empty">Nothing for these tags in this period</div></div>'}`;
+}
 // Tags explorer: pick a period and tags (only these, or all except these); shows the total, each month, by category, then the expenses
 const TAG_PERS = [['month','This month'],['3m','3 months'],['year','This year'],['custom','Custom']];
 function tagsYms(p){ const ym = p.ym || ymNow(), out = [];
@@ -7224,7 +7244,9 @@ function wireTags(p){
   $$('#page [data-tgt]').forEach(b=>b.onclick=()=>{ const t = b.dataset.tgt, i = p.pick.indexOf(t); i<0 ? p.pick.push(t) : p.pick.splice(i,1); haptic(4); again(); });
   const f = $('#page [data-tgfrom]'); if (f) f.onclick = ()=>monthPicker(p.from, m=>{ p.from = m; again(); });
   const t = $('#page [data-tgto]'); if (t) t.onclick = ()=>monthPicker(p.to, m=>{ p.to = m; again(); });
-  $$('#page [data-tgcat]').forEach(r=>r.onclick=()=>pushPage({ kind:'expcat', cat:r.dataset.tgcat, ym: tagsYms(p).pop() }));
+  // a category: its own page, showing only these tags' expenses for this period
+  $$('#page [data-tgcat]').forEach(r=>r.onclick=()=>{ const yms = tagsYms(p), lab = ($('#page .cx-hero .cx-of')||{}).textContent || '';
+    pushPage({ kind:'expcat', cat:r.dataset.tgcat, ym: yms[yms.length-1], tf: { yms, mode:p.mode, pick:p.pick.slice(), label: lab } }); });
   // the month graph: a bar opens that month on the explorer
   $$('#page [data-mbym]').forEach(x=>x.onclick=()=>{ p.per = 'month'; p.ym = x.dataset.mbym; again(); });
   const gs = $('#page .mbscroll'); if (gs) gs.scrollLeft = gs.scrollWidth;
@@ -7285,7 +7307,9 @@ function catMonthBars(months, vals, sel, budFn, col0){
       <text class="lv ${on?'on':''} ${over?'over':''}" x="${x0(i)+bw/2}" y="${(Math.min(y(Math.max(0, Math.min(v, mx))), b ? y(b) : top+ph) - 7).toFixed(1)}" text-anchor="middle">${K(v)}</text>
       <text class="lm ${m===sel?'on':''}" x="${x0(i)+bw/2}" y="${H-6}" text-anchor="middle">${ymShort(m).slice(0,3)}${m.slice(5)==='01'||i===0?` ’${m.slice(2,4)}`:''}</text>
       <rect class="hit" data-mbym="${m}" x="${i*W}" y="0" width="${W}" height="${H}"/>`; }).join('');
-  return `<div class="mbscroll lscroll cxscroll" data-sel="${si}" data-w="${W}"><svg class="lchart" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}">${g}${bars}</svg></div>
+  // the guide lines run the full width of the card, however few months there are (drawn behind the scrolling bars)
+  const gl = [0,1,2].map(k=>`linear-gradient(var(--hairline),var(--hairline)) 0 ${(top + ph*k/2).toFixed(1)}px/100% 1px no-repeat`).join(',');
+  return `<div class="mbscroll lscroll cxscroll" data-sel="${si}" data-w="${W}" style="background:${gl}"><svg class="lchart" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}">${bars}</svg></div>
     ${buds.some(b=>b) ? `<div class="cx-leg"><span><i class="bl"></i>Budget</span><span><i class="ov"></i>Over budget</span></div>` : ''}`;
 }
 

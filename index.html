@@ -2443,7 +2443,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-03dm';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-04dn';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7056,7 +7056,10 @@ const dayHd = d => dowS(d) + ' ' + fDate(d);   // every day heading: Sun 8 Nov
 function spListHtml(){
   const today0 = todayISO(), all0 = txItems(spMonth), nPend = all0.filter(x=>x.e.date > today0).length, real = all0, all = txPend ? all0 : all0.filter(x=>x.e.date <= today0);   // totals always include pending, shown or not
   const counts = x => (x.k==='ex'||x.k==='rf'||x.k==='lq'||x.k==='iv') && !isConstr(x.e.category) && !constrAcc(x.e.account);
-  const spent = real.filter(counts).reduce((s,x)=>s+x.e.amount,0);
+  // per category, as on Stats and List: a liquidation or refund takes its own category down, never below ₹0,
+  // so selling more than you invested this month doesn't hide the rest of your spending
+  const byCat = {}; real.filter(counts).forEach(x=>{ const c = x.e.category||''; byCat[c] = (byCat[c]||0) + x.e.amount; });
+  const spent = Object.values(byCat).filter(v=>v>0).reduce((s,v)=>s+v,0);
   const inn = real.filter(x=>x.k==='in' && !constrAcc(x.e.account)).reduce((s,x)=>s+x.e.amount,0);
   const keep = TXF[txFilter] || TXF.all;
   const list = all.filter(x=>keep(x) && txAccOk(x, txAccs)).sort((a,b)=>a.e.date<b.e.date?1:a.e.date>b.e.date?-1:0);

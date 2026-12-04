@@ -2443,7 +2443,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-04dn';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-04do';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4631,7 +4631,7 @@ $('#btnSave').onclick = async ()=>{
     }
     closeSheet();
     toast((editing ? 'Transaction updated' : 'Transaction added') + where + wallet);
-    refresh();
+    refresh(); afterTradeRefresh();
   }catch(e){
     // A trade that is already recorded is not really an error — arm the button
     // so a deliberate second copy takes one more tap.
@@ -4653,6 +4653,14 @@ $('#btnSave').onclick = async ()=>{
     b.textContent = dupRow ? 'Already saved — tap twice to add again' : 'Save'; }
 };
 
+// after a trade is added, edited or deleted the sheet recalculates holdings a minute or two later (FIFO,
+// bucket ledger, books): fetch fresh data then, so holdings update without a manual refresh
+let afterTradeT = [];
+function afterTradeRefresh(){
+  afterTradeT.forEach(clearTimeout);
+  afterTradeT = [150000, 270000].map(ms=>setTimeout(()=>refresh(false, true), ms));
+  booksSoon();   // the books check now runs on its own a minute after the save
+}
 async function tradeBg(op){
   // a delete goes by row: before trying again, make sure that row still holds the same trade
   if (op.act==='deleteTxn' && op.tried){
@@ -4670,7 +4678,7 @@ async function tradeBg(op){
     const w = res && res.wallet, wallet = !w ? '' : w.skipped ? ' · ' + w.skipped
       : ' · ' + w.bucket + ' wallet ' + (w.delta<0?'−':'+') + usd.format(Math.abs(w.delta)) + ' → ' + usd.format(w.after);
     toast((op.act==='deleteTxn' ? 'Transaction deleted' : op.act==='editTxn' ? 'Transaction updated' : 'Transaction added') + (res && res.row ? ' · row ' + res.row : '') + wallet);
-    refresh();
+    refresh(); afterTradeRefresh();
   }catch(e){
     const m = /already in the sheet at row (\d+)/i.exec(e.message || '');
     if (m && op.act==='addTxn'){ op.payload = { ...op.payload, allowDuplicate:true }; qFail(op, e, 'already in the sheet at row ' + m[1] + ' — Retry adds a second copy'); }

@@ -2443,7 +2443,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-04do';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-05dp';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7233,7 +7233,7 @@ function tagsYms(p){ const ym = p.ym || ymNow(), out = [];
   else if (p.per==='custom'){ a = p.from || ymAdd(ym, -5); z = p.to || ym; if (a > z){ const t = a; a = z; z = t; } }
   for (let m=a; m<=z; m=ymAdd(m,1)) out.push(m); return out; }
 function tagsBody(p){
-  p.per = p.per || 'month'; p.mode = p.mode || 'in'; p.pick = p.pick || []; p.ym = p.ym || ymNow();
+  p.per = p.per || 'month'; p.mode = 'in';   // picked tags only; none picked = all expenses p.pick = p.pick || []; p.ym = p.ym || ymNow();
   const yms = tagsYms(p), inP = new Set(yms), pk = new Set(p.pick);
   const keep = e => { const t = e.tag || ''; return !pk.size || (p.mode==='in' ? pk.has(t) : !pk.has(t)); };
   const L = (((xd()||{}).entries)||[]).filter(e=>inP.has(e.date.slice(0,7)) && !isConstr(e.category) && keep(e)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
@@ -7245,12 +7245,11 @@ function tagsBody(p){
   const chipT = t => { const on = pk.has(t), out = on && p.mode==='out'; return `<button class="chip ${on && !out ? 'on' : ''} ${out ? 'tgx' : ''}" data-tgt="${esc(t)}">${esc(nm(t))}</button>`; };
   const catRows = Object.keys(cats).sort((a,b)=>cats[b]-cats[a]).map(k=>`<div class="row tap prow" data-tgcat="${esc(k)}">${xTile(k)}<div class="l"><div class="n">${esc(k)}</div><div class="m">${tot ? Math.round(cats[k]/tot*100) : 0}%</div></div><div class="r"><div class="v num money">${fINR2(cats[k])}</div></div><span class="chev">›</span></div>`).join('');
   return `<div class="card pg-card tgf">
+      <div class="tgl">Tags</div>
+      <div class="tgc">${tags.map(chipT).join('')}</div>
       <div class="tgl">Period</div>
       <div class="tgc">${TAG_PERS.map(([k,t])=>`<button class="chip ${p.per===k?'on':''}" data-tgp="${k}">${t}</button>`).join('')}</div>
-      ${p.per==='custom' ? `<div class="tgr"><button data-tgfrom><span>From</span><b>${esc(ymLabel(yms[0]))}</b></button><button data-tgto><span>To</span><b>${esc(ymLabel(yms[yms.length-1]))}</b></button></div>` : ''}
-      <div class="tgl">Tags</div>
-      <div class="seg"><button class="${p.mode==='in'?'on':''}" data-tgm="in">Only these</button><button class="${p.mode==='out'?'on':''}" data-tgm="out">All except</button></div>
-      <div class="tgc">${tags.map(chipT).join('')}</div></div>
+      ${p.per==='custom' ? `<div class="tgr"><button data-tgfrom><span>From</span><b>${esc(ymLabel(yms[0]))}</b></button><button data-tgto><span>To</span><b>${esc(ymLabel(yms[yms.length-1]))}</b></button></div>` : ''}</div>
     <div class="card pg-card cx-hero"><div class="cx-of" style="margin:0">${esc(who)} · ${esc(per)}</div>
       <div class="cx-amt num money">${bigAmt(fINR2(tot))}</div>
       <div class="cx-line"><span>${L.length} expense${L.length===1?'':'s'}</span>${yms.length>1 ? `<span class="num money">${fINR2(Math.round(tot/yms.length))} a month</span>` : ''}</div>

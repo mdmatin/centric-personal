@@ -2443,7 +2443,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-05dp';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-05dq';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7486,7 +7486,10 @@ function wireXPage(p){
     const catHas = d => { const L = catList(p); return !!L[L.indexOf(p[ck]) + d]; };
     const catSlide = d => pgSlide(d);   // the whole page slides, as on a ticker's page
     $$('#page [data-cstep]').forEach(s=>s.onclick=()=>catSlide(Number(s.dataset.cstep)));
-    $$('#page [data-xsub]').forEach(r=>r.onclick=()=>pushPage({ kind:'expsub', cat:p.cat, sub:r.dataset.xsub, ym:p.ym }));
+    if (p.kind==='inccat'){   // an income type's sources still narrow the list below (they aren't expense subcategories)
+      $$('#page [data-xsub]').forEach(r=>r.onclick=()=>{ const k = r.dataset.xsub, L = p.subs || (p.subs = []); const i = L.indexOf(k); if (i<0) L.push(k); else L.splice(i,1); rerender(); });
+      $$('#page [data-xsubclr]').forEach(r=>r.onclick=()=>{ p.subs = []; rerender(); });
+    } else $$('#page [data-xsub]').forEach(r=>r.onclick=()=>pushPage({ kind:'expsub', cat:p.cat, sub:r.dataset.xsub, ym:p.ym }));   // an expense subcategory opens its own page
     if (p.kind==='exptag') $$('#page .mcbars [data-xcat]').forEach(r=>r.onclick=()=>pushPage({ kind:'expcat', cat:r.dataset.xcat, ym:p.ym }));   // a subcategory opens its own page
     const b = $('#page [data-bedit]'); if (b) b.onclick = ()=>{ p.bEdit = !p.bEdit; rerender(); };
     const gs = $('#page .mbscroll');

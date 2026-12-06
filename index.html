@@ -1148,6 +1148,7 @@ input[type=date]::-webkit-datetime-edit{padding:0}
   background:var(--blue);color:#fff;font:inherit;font-size:14px;font-weight:590;cursor:pointer}
 .qall[disabled]{opacity:.5}
 #btnSave.warn{background:#8a5a00}
+.btnrow{display:flex;gap:10px;margin-top:6px}.btnrow .btn{margin-top:0;width:auto;flex:1 1 0;min-width:0}.btnrow .btn[hidden]{display:none}   /* Delete and Save side by side */
 .ocrcopy{margin:8px 0 0;padding:6px 12px;border:1px solid currentColor;border-radius:999px;
   background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:590;cursor:pointer}
 .ocrtext{margin:6px 0 0;padding:8px;background:rgba(0,0,0,.05);border-radius:8px;
@@ -2411,8 +2412,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     <div class="f"><label>Remark</label><input id="fRemark" placeholder="optional"></div>
   </div>
   </div>
-  <button class="btn" id="btnSave">Save</button>
-  <button class="btn danger" id="btnDelete" hidden>Delete transaction</button>
+  <div class="btnrow"><button class="btn danger" id="btnDelete" hidden>Delete</button><button class="btn" id="btnSave">Save</button></div>
   <p class="hint">On a sell, leave <b>Bucket</b> blank to let the FIFO script pick it.</p>
 </div>
 
@@ -2445,7 +2445,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-06du';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-06dv';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4174,7 +4174,7 @@ function openSheet(t){
   scanQueue = []; scanAt = -1; dupRow = 0;
   $$('.f').forEach(f=>f.classList.remove('filled','needs'));
   $('#btnScan').hidden = !!t;              // scanning only makes sense for a new row
-  $('#btnDelete').hidden = !t; $('#btnDelete').textContent='Delete transaction'; $('#btnDelete').dataset.arm='';
+  $('#btnDelete').hidden = !t; $('#btnDelete').textContent='Delete'; $('#btnDelete').dataset.arm='';
   setOrder(t?.order || 'Buy');
   f('fTicker').value=t?.ticker||''; f('fCategory').value=t?.category||'US Stocks'; f('fPlatform').value=t?.platform||'INDMoney';
   f('fDate').value=t?.date||todayISO();   // India date, not UTC (before 5:30 AM UTC is still yesterday)
@@ -4729,7 +4729,7 @@ async function saveAll(){
 }
 $('#btnDelete').onclick = async ()=>{
   const b=$('#btnDelete');
-  if(!b.dataset.arm){ b.dataset.arm='1'; b.textContent='Tap again to confirm'; setTimeout(()=>{ b.dataset.arm=''; b.textContent='Delete transaction'; },4000); return; }
+  if(!b.dataset.arm){ b.dataset.arm='1'; b.textContent='Confirm'; setTimeout(()=>{ b.dataset.arm=''; b.textContent='Delete'; },4000); return; }
   // like a save: the form closes now, the delete runs in the background, a failure waits on the banner with Retry
   const t = editing, op = { type:'save', kind:'trade', cid:qNewId(), act:'deleteTxn', once:true, was:t.date,
     payload:{ row:t.row, ticker:t.ticker },
@@ -9015,8 +9015,8 @@ function accFormBody(p){
         <div class="f afCbTo"><label>Goes to</label>${(()=>{ const ws = xAccounts().filter(w=>accKind(w)==='wallet' && !/^\s*cash\s*$/i.test(w.type) && !/^cash$/i.test(w.name)).map(w=>w.name), cur = f.cbto!=null ? f.cbto : (cbTo(a ? a.name : '')||'');
         return `<select data-cbto aria-label="Cashback goes to"><option value="" ${cur===''?'selected':''}>This card</option>${ws.map(w=>`<option value="${esc(w)}" ${w===cur?'selected':''}>${esc(w)}</option>`).join('')}</select>`; })()}</div></div>
       <p class="hint sec">Running total: you type the card app’s total and the change is logged. Goes to: this card lowers the bill; a wallet adds to its balance.</p>` : ''}
-      <button class="btn" data-afsave>${a ? 'Save' : card ? 'Add card' : 'Add account'}</button>
-      ${a ? `<button class="btn danger" data-afdel>${uses ? 'Hide account' : 'Remove account'}</button>
+      <div class="btnrow">${a ? `<button class="btn danger" data-afdel>${uses ? 'Hide' : 'Remove'}</button>` : ''}<button class="btn" data-afsave>${a ? 'Save' : card ? 'Add card' : 'Add account'}</button></div>
+      ${a ? `
         <p class="hint">${uses ? `It has ${uses} entr${uses===1?'y':'ies'}, so it's hidden rather than deleted — its history stays. Tick Active on the Accounts tab to bring it back.` : 'It has no entries, so it is removed from the Accounts tab.'}</p>` : ''}
     </div>`;
 }
@@ -9030,7 +9030,7 @@ function wireAccForm(p){
   const cbs = $('#page [data-cbto]'); if (cbs) cbs.onchange = ()=>{ keep(); p.f.cbto = cbs.value; rer(); };   // kept with the form, saved with it (new cards too)
   $('#page [data-afsave]').onclick = ()=>{ keep(); saveAccount(p); };
   const del = $('#page [data-afdel]'); if (del) del.onclick = ()=>{
-    if (del.dataset.arm!=='1'){ del.dataset.arm='1'; del.textContent='Tap again to confirm'; return; }
+    if (del.dataset.arm!=='1'){ del.dataset.arm='1'; del.textContent='Confirm'; return; }
     removeAccount(p);
   };
 }
@@ -9663,7 +9663,7 @@ function paintFlow(){
   const body = XLAYOUT==='a' ? xaBody() : `<div class="xform">${rows}</div>`;
   el.innerHTML = `<div class="grab"></div><div class="xhd"><h3>${esc(xTitle())}</h3><button data-close>Cancel</button></div>
     <div class="xscroll">${xModeSeg()}${xErrHtml()}${body}${xKiteToggle()}
-      <button class="btn" data-save ${xField==='amount'?'hidden':''}>Save</button>${xEditing?`<button class="btn danger" data-del>Delete</button>`:''}
+      <div class="btnrow">${xEditing?`<button class="btn danger" data-del>Delete</button>`:''}<button class="btn" data-save ${xField==='amount'?'hidden':''}>Save</button></div>
       <p class="hint" ${xField==='amount'?'hidden':''}>${esc(xHint())}</p></div>${flowPanel()}`;
   wireCommon(el); xFunWire(el);
   xExtrasWire(el); xRfWire(el);
@@ -9893,7 +9893,7 @@ async function saveMove(kind, rec, was, rq){   // rq: a retry from the banner { 
 }
 async function deleteXSheet(){
   const b = $('#xsheet [data-del]'), e = xEditing; if (!e || !b) return;
-  if (b.dataset.arm !== '1'){ b.dataset.arm = '1'; b.textContent = 'Tap again to delete'; return; }
+  if (b.dataset.arm !== '1'){ b.dataset.arm = '1'; b.textContent = 'Confirm'; return; }
   // a refund is shown as money in but lives on the Expenses tab
   const kind = xKind;
   closeXSheet(); delEntry(kind, e);

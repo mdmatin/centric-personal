@@ -1172,6 +1172,17 @@ input[type=date]::-webkit-datetime-edit{padding:0}
 .qbar.busy .ql{overflow:hidden;text-overflow:ellipsis}
 .qbg #title::after,.qbg #page .pg-head .pg-title::after{content:"";display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--blue);vertical-align:.18em;animation:qblink 1.1s ease-in-out infinite}   /* still saving, pill swiped away */
 @keyframes qblink{50%{opacity:.2;transform:scale(.7)}}
+.skc{padding:4px 14px}.skr{display:flex;align-items:center;gap:12px;padding:12px 0}.skr + .skr{border-top:1px solid var(--hairline)}
+.skr i,.skr b,.skr em{display:block;border-radius:6px;background:linear-gradient(90deg,var(--sunken) 25%,var(--hairline) 50%,var(--sunken) 75%);background-size:300% 100%;animation:skw 1.3s ease-in-out infinite}
+.skr i{width:36px;height:36px;border-radius:10px;flex:none}.skr .l{flex:1;min-width:0}.skr b{height:11px;width:58%}.skr .l b + b{width:34%;margin-top:7px;height:9px}.skr em{width:62px;height:12px;flex:none}
+.skh{height:120px;margin:4px 0 8px;border-radius:12px;background:linear-gradient(90deg,var(--sunken) 25%,var(--hairline) 50%,var(--sunken) 75%);background-size:300% 100%;animation:skw 1.3s ease-in-out infinite}
+@keyframes skw{0%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion: reduce){.skr i,.skr b,.skr em,.skh{animation:none}}
+/* small buttons get a bigger invisible tap area (about 44px) without changing how they look */
+.hmsw button,.mswitch button,.pg-step button,.cx-top .fbtn{position:relative}
+.hmsw button::before,.pg-step button::before{content:"";position:absolute;inset:-8px -2px}
+.mswitch button::before,.cx-top .fbtn::before{content:"";position:absolute;inset:-5px}
+.qbar.busy.off .qs{border-color:var(--ink-3);border-top-color:var(--ink-3);animation:none;background:var(--ink-3);transform:scale(.6)}
 .qbar .qs{width:13px;height:13px;border-radius:50%;border:2px solid var(--hairline);border-top-color:var(--blue);animation:qspin .8s linear infinite;flex:none}
 @keyframes qspin{to{transform:rotate(360deg)}}
 .qbar.err{width:min(420px,calc(100vw - 28px));padding:12px 14px;border-radius:16px;background:var(--canvas);color:var(--ink);
@@ -2447,7 +2458,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-06dz';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-06ea';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5182,7 +5193,7 @@ window.addEventListener('touchend', ()=>{
 // the control underneath as usual (tried on Daily/Weekly/Monthly first: ticks, still switches).
 function haptic(p){ try{ if (navigator.vibrate) navigator.vibrate(p || 8); }catch(e){} }
 // (not on chips in a sideways-scrolling row: a switch under the finger takes the swipe and the row won't scroll)
-const HAP_SEL = '[data-mgs],[data-cstep],.pg-step [data-step],.seg button,.seg2 button,[data-per],.ranges button,[data-vbv],[data-capmore],[data-acts],[data-ccs],[data-ccm],[data-cct],.captabs [data-cap]';
+const HAP_SEL = '#btnSave,#btnDelete,[data-save],[data-del],[data-afsave],[data-afdel],[data-fwd],[data-mgs],[data-cstep],.pg-step [data-step],.seg button,.seg2 button,[data-per],.ranges button,[data-vbv],[data-capmore],[data-acts],[data-ccs],[data-ccm],[data-cct],.captabs [data-cap]';
 function hapify(root){
   if (navigator.vibrate) return;
   (root.querySelectorAll ? root : document).querySelectorAll(HAP_SEL).forEach(el=>{
@@ -5190,7 +5201,8 @@ function hapify(root){
     const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch',''); i.className = 'hz'; i.tabIndex = -1; i.setAttribute('aria-hidden','true');
     el.appendChild(i); });
 }
-new MutationObserver(ms=>{ for (const m of ms) m.addedNodes.forEach(n=>{ if (n.nodeType===1) hapify(n.parentNode || n); }); }).observe(document.documentElement, { childList:true, subtree:true });
+new MutationObserver(ms=>{ for (const m of ms){ m.addedNodes.forEach(n=>{ if (n.nodeType===1) hapify(n.parentNode || n); });
+  if (m.target.nodeType===1 && m.target.parentNode && m.target.matches(HAP_SEL)) hapify(m.target.parentNode); } }).observe(document.documentElement, { childList:true, subtree:true });   // a button whose text was replaced (Save → Confirm) gets its switch back
 // a tick on steppers, segmented switches and range pickers
 document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('[data-cstep],.pg-step [data-step],.seg button,.seg2 button,[data-per],#homeRanges button,[data-vbv],[data-capmore]');
   if (t && !t.disabled && !t.classList.contains('on')) haptic(6); }, true);
@@ -5222,6 +5234,8 @@ let rt; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout((
 let toastT; function toast(m){ if (document.hidden){ toastLater(m); return; }   // the app is in the background: shown when you come back
   const t=$('#toast'); t.textContent=m; t.classList.add('show');
   clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
+// a loading placeholder: grey rows (and a chart block) that shimmer until the real ones arrive
+const skel = (n, chart) => `<div class="card tight skc" aria-busy="true" aria-label="Loading">${chart ? '<div class="skh"></div>' : ''}${'<div class="skr"><i></i><div class="l"><b></b><b></b></div><em></em></div>'.repeat(n||5)}</div>`;
 // a result that finished while the app was away (or just before it closed) waits on the phone and shows on return, one after another
 const TQK = 'inv.toastq';
 function toastLater(m){ try{ const L = JSON.parse(localStorage.getItem(TQK) || '[]'); L.push(m); localStorage.setItem(TQK, JSON.stringify(L.slice(-4))); }catch(e){} }
@@ -5574,7 +5588,7 @@ function histInner(ticker, show, cid='histChart'){
   const c = histCache[ticker] || {};
   const all = c.pts || [], pts = histPts(ticker);
   if (c.err) return `<div class="pg-load">${esc(c.err)}</div>`;
-  if (!c.pts) return '<div class="pg-load">Loading history…</div>';
+  if (!c.pts) return '<div class="skh"></div>';
   if (all.length < 2) return '<div class="pg-load">Not enough history yet — a point is added every morning</div>';
   // The range buttons stay put even if a short range holds too few points.
   return `${pts.length < 2 ? '<div class="pg-load">Not enough history for this range</div>' : `<div class="chart hchart" id="${cid}"><svg></svg><div class="tip"></div></div>`}
@@ -5654,7 +5668,7 @@ function lgEntry(){
 const LG_CUP = '<svg viewBox="0 0 24 24" fill="none"><path d="M7 3h10v4.5a5 5 0 0 1-10 0z" fill="#ffd60a" stroke="#c99700" stroke-width="1.3"/><path d="M7 5H4.5a2.5 2.5 0 0 0 3 3.6M17 5h2.5a2.5 2.5 0 0 1-3 3.6" stroke="#c99700" stroke-width="1.5"/><path d="M12 12.5V16M8.5 20.5h7l-1-4.5h-5z" fill="#c99700" stroke="#c99700" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 function leagueBody(p){
   if (!lgTx && !lgBusy && !lgErr) setTimeout(leagueLoad, 0);
-  const L = leagueData(); if (!L) return '<div class="pg-load">Loading…</div>';
+  const L = leagueData(); if (!L) return skel(5, true);
   const tab = p.tab || 'hold', isH = tab==='hold';
   const seen = [...new Set(L.hold.map(r=>r.cat))], cats = CAT_ORDER.filter(c=>seen.includes(c)).concat(seen.filter(c=>!CAT_ORDER.includes(c)));   // same order as the Holdings chips
   if (lgFilt!=='All' && !cats.includes(lgFilt)) lgFilt = 'All';
@@ -5821,7 +5835,7 @@ function holdingBody(ticker){
 
   const buys = txns.filter(t=>t.order==='Buy').length, sells = txns.length - buys;
   const list = c.err ? `<div class="pg-load">${esc(c.err)}</div>`
-             : !c.txns ? '<div class="pg-load">Loading orders…</div>'
+             : !c.txns ? skel(4)
              : txns.length ? txns.map(t=>txnRow(t,true)).join('')
              : '<div class="pg-load">No orders found for this ticker</div>';
   const top = pageStack[pageStack.length-1] || {}, tab = top.tab || 'overview';
@@ -5915,7 +5929,7 @@ function platformBody(name){
   if (tab==='orders'){
     const buys = txns.filter(t=>t.order==='Buy').length, sells = txns.length - buys;
     const list = c.err ? `<div class="pg-load">${esc(c.err)}</div>`
-               : !c.txns ? '<div class="pg-load">Loading orders…</div>'
+               : !c.txns ? skel(4)
                : txns.length ? txns.map(t=>txnRow(t,true,true)).join('')
                : '<div class="pg-load">No orders found on this platform</div>';
     const srch = c.txns && txns.length > 1 ? `<div class="search pg-srch" id="pgSearch">${searchInner(top.q, 'Search orders')}</div>` : '';
@@ -6012,7 +6026,7 @@ function bucketBody(name){
   if (tab==='orders'){
     const buys = txns.filter(t=>t.order==='Buy').length, sells = txns.length - buys;
     const list = c.err ? `<div class="pg-load">${esc(c.err)}</div>`
-               : !c.txns ? '<div class="pg-load">Loading orders…</div>'
+               : !c.txns ? skel(4)
                : txns.length ? txns.map(t=>txnRow(t,true,true)).join('')
                : '<div class="pg-load">No orders in this bucket</div>';
     const srch = c.txns && txns.length > 1 ? `<div class="search pg-srch" id="pgSearch">${searchInner(top.q, 'Search orders')}</div>` : '';
@@ -6373,7 +6387,7 @@ function perPress(b){
 function renderSpend(){
   const el = $('#spBody'); if (!el) return;
   $$('#spSeg button').forEach(b=>b.classList.toggle('on', b.dataset.s===spSec));
-  if (!xd()){ el.innerHTML = '<div class="empty">Loading expenses…</div>'; loadExpenses(); return; }
+  if (!xd()){ el.innerHTML = skel(7); loadExpenses(); return; }
   const cur = ymNow(), P0 = spPeriod();
   const nextOff = P0.k==='year' ? +P0.y >= +cur.slice(0,4) : spMonth>=ymAdd(cur,12), prevOff = false;
   // the month / year pill in the title bar (short month name so it fits beside the avatar)
@@ -7125,7 +7139,7 @@ function spListHtml(){
    at the day's rate. Bars are the net per year; a year opens to its split by asset. */
 function invYrBody(p){
   const C = load('inv.txAll'), T = txnsExhausted ? ((D && D.data.transactions) || []) : C && C.rows ? C.rows : null;   // the copy kept on the phone, or every trade if loaded already
-  if (!T) return `<div class="card pg-card"><div class="pg-load">Loading every trade…</div></div>`;
+  if (!T) return skel(6, true);
   const inr = t => Math.abs(Number(t.inr != null ? t.inr : t.amount) || 0);   // the sheet signs a buy as money out (−): here both sides count as sizes
   const Y = {};
   T.forEach(t=>{ if (!t.date || !/^(Buy|Sell)$/i.test(t.order||'') || !inr(t)) return; const y = fyOf(t.date), o = (Y[y] = Y[y] || { y, b:0, s:0, n:0, cat:{} }), v = inr(t), buy = /^buy$/i.test(t.order);
@@ -7704,7 +7718,7 @@ function epfCalc(){
   return { E, C, I, W, emp, er, int, wd, bal, months, series, rate, selM: months[si], lastW: W[W.length-1] || null };
 }
 function epfBody(p){
-  const c = epfCalc(); if (!c) return '<div class="pg-load">Loading…</div>';
+  const c = epfCalc(); if (!c) return skel(5, true);
   const row = (t, m, v, cls, ed) => `<div class="row${ed ? ' tap' : ''}" ${ed ? `data-epfe="${ed}" role="button"` : ''}><div class="l"><div class="n">${t}</div>${m ? `<div class="m">${m}</div>` : ''}</div><div class="r"><div class="v num money ${cls||''}">${v}</div></div></div>`;
   const uan = c.E.uan ? 'UAN ••••' + String(c.E.uan).slice(-4) : '';
   const hero = `<div class="card pg-card pg-hero">
@@ -7751,7 +7765,7 @@ function npsCalc(){
   return { N, rows, C, funds, value, invested, pnl:value - invested, fees, taken, charges:fees + taken, months, vals };
 }
 function npsBody(p){
-  const c = npsCalc(); if (!c) return '<div class="pg-load">Loading…</div>';
+  const c = npsCalc(); if (!c) return skel(5, true);
   const pc = c.invested ? c.pnl / c.invested : null, N = c.N;
   const hero = `<div class="card pg-card pg-hero">
       <div class="pg-id">${mark('NPS')}<div class="grow"><div class="t">NPS</div><div class="s">${esc(N.manager || 'SBI Pension Fund')} · Tier I</div></div></div>
@@ -7895,7 +7909,7 @@ function taxUpdated(T){
   return 'Updated ' + day + ', ' + t;
 }
 function taxBody(p){
-  const T = taxD(); if (!T) return `<div class="pg-load">${D && D.data && D.data.tax && D.data.tax.error ? esc(D.data.tax.error) : 'Loading…'}</div>`;
+  const T = taxD(); if (!T) return `<div class="pg-load">${D && D.data && D.data.tax && D.data.tax.error ? esc(D.data.tax.error) : ''}</div>` + (D && D.data && D.data.tax && D.data.tax.error ? '' : skel(5, true));
   const Y = taxYear(p), R = Y.regimes[Y.chosen], o = Y.regimes[Y.chosen==='new' ? 'old' : 'new'], inc = Y.income, g = Y.gains, A = Y.advance;
   const years = Object.keys(T.years).sort().reverse();
   const yr = `<div class="tabsw taxyr"><div class="seg epseg">${years.map(k=>`<button data-taxy="${k}" class="${String(k)===String(Y.fy)?'on':''}">${esc(T.years[k].label)}</button>`).join('')}</div></div>`;
@@ -8784,7 +8798,7 @@ function ziBankHtml(a, p){ p = p || {};
 const ziAddQ = () => ziDue() || qNext(qOf(todayISO()));
 // the quarter's entry: every bank at once
 function ziQBody(p){
-  const b = ziBanks(); if (!b) return '<div class="pg-load">Loading…</div>';
+  const b = ziBanks(); if (!b) return skel(5, true);
   if (!p.vals) p.vals = {};
   const tot = b.cols.reduce((s,c)=>s + (Number(numPlain(p.vals[c]||''))||0), 0);
   const ic = c => nameMark(ziLabel(c));
@@ -8862,7 +8876,7 @@ function ziYearsHtml(p, n, pay){
 }
 // the Zakat page and the Interest page (one builder, p.kind picks which)
 function ziPageBody(p){
-  const z = ziD(); if (!z) return '<div class="pg-load">Loading…</div>';
+  const z = ziD(); if (!z) return skel(5, true);
   const n = ziZakatNow(), I = z.interest, row = (t, m, v, cls) => `<div class="row"><div class="l"><div class="n">${t}</div>${m ? `<div class="m">${m}</div>` : ''}</div><div class="r"><div class="v num money ${cls||''}">${v}</div></div></div>`;
   // each payment opens its expense (tap → the edit sheet, same as in Activity)
   ZI_OPEN.length = 0;
@@ -9967,15 +9981,19 @@ function svLabel(kind, r){
 // read them again a little after the last save, so a mismatch shows without a manual refresh
 let booksSoonT = null;
 const booksSoon = () => { clearTimeout(booksSoonT); booksSoonT = setTimeout(()=>{ if (!xPending) loadExpenses(true); }, 75000); };
+// no network: a save waits on the phone (kept there if the app closes) and goes as soon as the phone is back online
+const qOnline = () => navigator.onLine ? Promise.resolve() : new Promise(r=>{ const f = ()=>{ window.removeEventListener('online', f); r(); }; window.addEventListener('online', f); });
+window.addEventListener('offline', ()=>qPaint()); window.addEventListener('online', ()=>qPaint());
 async function qSend(op){
   delete op.checking; qOut = qOut.filter(o=>o.cid!==op.cid).concat([op]); qSave(); qPaint();
   const waits = op.once ? [0] : [0, 3000, 8000, 15000, 25000];    // a save takes up to ~30 s on the sheet's side; a delete is never resent blind
   let err;
   try{
     for (let i = 0; i < waits.length; i++){
+      if (!navigator.onLine){ await qOnline(); qPaint(); }                // offline: wait, without using up a try
       if (waits[i]){ op.checking = true; qPaint(); await new Promise(r=>setTimeout(r, waits[i])); }
       try{ const r = await apiPost(op.act, { ...op.payload, cid: op.cid }); booksSoon(); return r; }
-      catch(e){ err = e; if (!qLost(e)) throw e; }
+      catch(e){ err = e; if (!qLost(e)) throw e; if (!navigator.onLine && i > 0) i--; }   // lost because the network dropped: try again once it's back
     }
     throw err;
   } finally { qOut = qOut.filter(o=>o.cid!==op.cid); if (!qOut.length) qHide = false; qSave(); qPaint(); }
@@ -10014,9 +10032,9 @@ function qPaint(){
   }
   document.body.classList.toggle('qbg', !f && qOut.length > 0 && qHide);   // swiped away but still saving: a blinking dot by the title
   if (f){} else if (qOut.length && !qHide){
-    const ch = qOut.some(o=>o.checking);
-    b.className = 'qbar busy';
-    b.innerHTML = `<i class="qs"></i><span class="ql">${ch ? 'Checking it reached the sheet…' : qOut.length>1 ? `Saving ${qOut.length} entries` : (/^Delete/.test(qOut[0].label) ? 'Deleting · ' + esc(qOut[0].label.replace(/^Delete · /,'')) : 'Saving · ' + esc(qOut[0].label))}</span>`;
+    const ch = qOut.some(o=>o.checking), off = !navigator.onLine;
+    b.className = 'qbar busy' + (off ? ' off' : '');
+    b.innerHTML = `<i class="qs"></i><span class="ql">${off ? `Offline · ${qOut.length} waiting to save` : ch ? 'Checking it reached the sheet…' : qOut.length>1 ? `Saving ${qOut.length} entries` : (/^Delete/.test(qOut[0].label) ? 'Deleting · ' + esc(qOut[0].label.replace(/^Delete · /,'')) : 'Saving · ' + esc(qOut[0].label))}</span>`;
   } else b.className = 'qbar';
 }
 // on reopen: saves the app was closed in the middle of go again (same id: one that did arrive isn't added twice)

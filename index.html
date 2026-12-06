@@ -1170,6 +1170,8 @@ input[type=date]::-webkit-datetime-edit{padding:0}
 .qbar.busy{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:20px;background:var(--canvas);color:var(--ink-2);
   box-shadow:0 6px 18px rgba(0,0,0,.14),0 0 0 1px var(--hairline);white-space:nowrap;max-width:calc(100vw - 28px)}
 .qbar.busy .ql{overflow:hidden;text-overflow:ellipsis}
+.qbg #title::after,.qbg #page .pg-head .pg-title::after{content:"";display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--blue);vertical-align:.18em;animation:qblink 1.1s ease-in-out infinite}   /* still saving, pill swiped away */
+@keyframes qblink{50%{opacity:.2;transform:scale(.7)}}
 .qbar .qs{width:13px;height:13px;border-radius:50%;border:2px solid var(--hairline);border-top-color:var(--blue);animation:qspin .8s linear infinite;flex:none}
 @keyframes qspin{to{transform:rotate(360deg)}}
 .qbar.err{width:min(420px,calc(100vw - 28px));padding:12px 14px;border-radius:16px;background:var(--canvas);color:var(--ink);
@@ -2445,7 +2447,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-06dy';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-06dz';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5217,8 +5219,16 @@ if (load('inv.shake')){ if (window.DeviceMotionEvent && typeof DeviceMotionEvent
 
 let rt; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(!D) return;
   if(activeView==='trend') renderTrends(D.data.daily,D.data.monthly); if(activeView==='home') renderHome(D.data); },200); });
-let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show');
+let toastT; function toast(m){ if (document.hidden){ toastLater(m); return; }   // the app is in the background: shown when you come back
+  const t=$('#toast'); t.textContent=m; t.classList.add('show');
   clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
+// a result that finished while the app was away (or just before it closed) waits on the phone and shows on return, one after another
+const TQK = 'inv.toastq';
+function toastLater(m){ try{ const L = JSON.parse(localStorage.getItem(TQK) || '[]'); L.push(m); localStorage.setItem(TQK, JSON.stringify(L.slice(-4))); }catch(e){} }
+function toastFlush(){ if (document.hidden) return; let L = []; try{ L = JSON.parse(localStorage.getItem(TQK) || '[]'); localStorage.removeItem(TQK); }catch(e){}
+  L.forEach((m,i)=>setTimeout(()=>toast(m), 600 + i*2900)); }
+document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) toastFlush(); });
+setTimeout(toastFlush, 1500);
 
 // long-press (or double-tap) the title to disconnect
 let pressT;
@@ -9941,7 +9951,7 @@ async function delEntry(kind, e, cid){
    duplicate) or Discard.
    ========================================================================== */
 const QK = 'inv.outbox';
-let qOut = [], qFails = [];
+let qOut = [], qFails = [], qHide = false;   // qHide: the Saving… pill was swiped away; it still saves, and the result still shows
 try{ const o = JSON.parse(localStorage.getItem(QK) || '{}'); qOut = o.o || []; qFails = o.f || []; }catch(e){}
 const qSave = () => { try{ localStorage.setItem(QK, JSON.stringify({ o:qOut, f:qFails })); }catch(e){} };
 const qNewId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -9968,7 +9978,7 @@ async function qSend(op){
       catch(e){ err = e; if (!qLost(e)) throw e; }
     }
     throw err;
-  } finally { qOut = qOut.filter(o=>o.cid!==op.cid); qSave(); qPaint(); }
+  } finally { qOut = qOut.filter(o=>o.cid!==op.cid); if (!qOut.length) qHide = false; qSave(); qPaint(); }
 }
 function qFail(op, e, why){
   const msg = why || (e && e.server && !qLost(e) ? String(e.message || 'the sheet refused it').replace(/\.$/, '') : 'couldn’t reach the sheet — check your connection');
@@ -9986,7 +9996,13 @@ function qRetry(f){
   saveMove(f.kind, f.rec, e, { cid:f.cid, draftId: f.payload && f.payload.draftId });
 }
 function qPaint(){
-  let b = $('#qbar'); if (!b){ b = document.createElement('div'); b.id = 'qbar'; b.className = 'qbar'; b.setAttribute('role','status'); document.body.append(b); }
+  let b = $('#qbar'); if (!b){ b = document.createElement('div'); b.id = 'qbar'; b.className = 'qbar'; b.setAttribute('role','status'); document.body.append(b);
+    // slide the Saving… pill up to put it away: the save carries on, and Saved (or the Not saved banner) still shows at the end
+    let y0 = null, dy = 0;
+    b.addEventListener('touchstart', e=>{ y0 = b.classList.contains('busy') ? e.touches[0].clientY : null; dy = 0; }, { passive:true });
+    b.addEventListener('touchmove', e=>{ if (y0==null) return; dy = Math.min(0, e.touches[0].clientY - y0); b.style.transition = 'none'; b.style.transform = `translate(-50%,${dy}px)`; if (e.cancelable) e.preventDefault(); }, { passive:false });
+    const end = ()=>{ if (y0==null) return; y0 = null; b.style.transition = ''; b.style.transform = ''; if (dy < -20){ qHide = true; haptic(4); qPaint(); } };
+    b.addEventListener('touchend', end, { passive:true }); b.addEventListener('touchcancel', end, { passive:true }); }
   const f = qFails[0];
   if (f){
     b.className = 'qbar err';
@@ -9995,7 +10011,9 @@ function qPaint(){
       <div class="qb"><button data-qd>Discard</button><button data-qr class="pri">Retry</button></div>`;
     b.querySelector('[data-qd]').onclick = ()=>{ qFails.shift(); qSave(); qPaint(); };
     b.querySelector('[data-qr]').onclick = ()=>{ const x = qFails.shift(); qSave(); qPaint(); qRetry(x); };
-  } else if (qOut.length){
+  }
+  document.body.classList.toggle('qbg', !f && qOut.length > 0 && qHide);   // swiped away but still saving: a blinking dot by the title
+  if (f){} else if (qOut.length && !qHide){
     const ch = qOut.some(o=>o.checking);
     b.className = 'qbar busy';
     b.innerHTML = `<i class="qs"></i><span class="ql">${ch ? 'Checking it reached the sheet…' : qOut.length>1 ? `Saving ${qOut.length} entries` : (/^Delete/.test(qOut[0].label) ? 'Deleting · ' + esc(qOut[0].label.replace(/^Delete · /,'')) : 'Saving · ' + esc(qOut[0].label))}</span>`;

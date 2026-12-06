@@ -2445,7 +2445,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-06dx';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-06dy';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9518,11 +9518,12 @@ function xSugList(){
       const k = [t.from, t.to, String(t.note||'').trim().toLowerCase()].join('|'), o = g[k] || (g[k] = { n: String(t.note||'').trim() || `${t.from} → ${t.to}`, note: t.note||'', from: t.from, to: t.to, last: '' });
       o.n2 = (o.n2||0) + 1; if (t.date >= o.last) o.last = t.date; });
     return top(); }
-  // Income: your usual incomes (same type, company, account and note); refunds and money back from investments ask for more, so they're left out
+  // Income: your usual incomes, one per name (the company, else the note, else the type); a tap fills the type, company,
+  // account and note used the last time. Refunds and money back from investments ask for more, so they're left out
   if (xMode==='income'){
     (d.incomes||[]).forEach(i=>{ if (!(i.amount > 0) || !i.type || i.date < from || /^adjust/i.test(i.type) || ['refund','liquid'].includes(xtKey(i.type))) return;
-      const k = [i.type, i.source||'', i.account, String(i.note||'').trim().toLowerCase()].join('|'), o = g[k] || (g[k] = { n: i.source || String(i.note||'').trim() || i.type, note: i.note||'', type: i.type, src: i.source||'', acc: i.account, last: '' });
-      o.n2 = (o.n2||0) + 1; if (i.date >= o.last) o.last = i.date; });
+      const n = String(i.source || i.note || i.type).trim(), k = n.toLowerCase(), o = g[k] || (g[k] = { n, last: '' });
+      o.n2 = (o.n2||0) + 1; if (i.date >= o.last){ o.last = i.date; o.type = i.type; o.src = i.source||''; o.acc = i.account; o.note = i.note||''; } });
     return top(); }
   (d.entries||[]).forEach(e=>{ if (!(e.amount > 0) || !e.category || e.date < from) return;
     const n = String(e.note || e.sub || e.category).trim(); if (!n) return;

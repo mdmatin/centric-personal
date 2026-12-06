@@ -2445,7 +2445,7 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-06dw';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-06dx';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9168,7 +9168,7 @@ const liqSubs = () => { const L = xSubs(invCat()); return L.length ? L : ['India
 // the Kite wallet on Net Worth, when it holds something a liquidation could come out of
 const kiteWallet = () => { const w = ((D && D.data && D.data.netWorth && D.data.netWorth.wallets) || []).find(x=>x.key==='kite'); return w && !w.formula && w.amount > 0 ? w : null; };
 const xTitle = () => (xEditing ? 'Edit ' : 'New ') + (xMode==='expense' ? 'expense' : xMode==='transfer' ? 'transfer' : 'income');
-const xHint = () => xMode==='expense' ? 'Saved to the Expenses tab in your Money sheet.'
+const xHint = () => xMode==='expense' ? ''   // nothing under Save for an expense
   : xMode==='transfer' ? 'Moves money between your accounts — not counted as spending. Paying a card bill is a transfer from the bank to the card.'
   : xIsRefund() ? 'A refund is saved as a minus entry on the Expenses tab, so it lowers that category’s spend.'
   : xIsLiq() ? 'Money back from an investment — saved as a minus Investment entry, so it lowers what you’ve put in. Not income.'
@@ -9511,7 +9511,19 @@ function xCompanyGrid(on){
 function xSugList(){
   const d = xd(); if (!d) return [];
   const from = (()=>{ const t = new Date(); t.setMonth(t.getMonth()-6); return t.toISOString().slice(0,10); })();
-  const g = {};
+  const g = {}, top = () => Object.values(g).sort((a,b)=>b.n2-a.n2 || (a.last<b.last?1:-1)).slice(0, 8);
+  // Transfer: your usual moves (same from, to and note); a tap fills all three
+  if (xMode==='transfer'){
+    (d.transfers||[]).forEach(t=>{ if (!(t.amount > 0) || !t.from || !t.to || t.date < from) return;
+      const k = [t.from, t.to, String(t.note||'').trim().toLowerCase()].join('|'), o = g[k] || (g[k] = { n: String(t.note||'').trim() || `${t.from} → ${t.to}`, note: t.note||'', from: t.from, to: t.to, last: '' });
+      o.n2 = (o.n2||0) + 1; if (t.date >= o.last) o.last = t.date; });
+    return top(); }
+  // Income: your usual incomes (same type, company, account and note); refunds and money back from investments ask for more, so they're left out
+  if (xMode==='income'){
+    (d.incomes||[]).forEach(i=>{ if (!(i.amount > 0) || !i.type || i.date < from || /^adjust/i.test(i.type) || ['refund','liquid'].includes(xtKey(i.type))) return;
+      const k = [i.type, i.source||'', i.account, String(i.note||'').trim().toLowerCase()].join('|'), o = g[k] || (g[k] = { n: i.source || String(i.note||'').trim() || i.type, note: i.note||'', type: i.type, src: i.source||'', acc: i.account, last: '' });
+      o.n2 = (o.n2||0) + 1; if (i.date >= o.last) o.last = i.date; });
+    return top(); }
   (d.entries||[]).forEach(e=>{ if (!(e.amount > 0) || !e.category || e.date < from) return;
     const n = String(e.note || e.sub || e.category).trim(); if (!n) return;
     const k = n.toLowerCase() + '|' + e.category + '|' + (e.sub||''), o = g[k] || (g[k] = { n, note: e.note||'', cat: e.category, sub: e.sub||'', acc: e.account, last: '' });
@@ -9519,10 +9531,11 @@ function xSugList(){
   return Object.values(g).sort((a,b)=>b.n2-a.n2 || (a.last<b.last?1:-1)).slice(0, 8);
 }
 function xSugHtml(){
-  if (xEditing || xMode!=='expense') return '';
+  if (xEditing) return '';
   const L = xSugList(); if (!L.length) return '';
-  const ic = c => xTile(c).replace('<div class="tile ', '<span class="d tile ').replace(/<\/div>$/, '</span>');   // the category's own tile colours, as everywhere else
-  return `<div class="xpills">${L.map((o,i)=>`<button data-xsug="${i}">${ic(o.cat)}${esc(o.n)}</button>`).join('')}</div>`;
+  const sm = h => /^<div class="tile /.test(h) ? h.replace('<div class="tile ', '<span class="d tile ').replace(/<\/div>$/, '</span>') : `<span class="d">${h}</span>`;   // the same tiles as everywhere else, pill-sized
+  const ic = o => xMode==='transfer' ? sm(nameMark(o.from)) : xMode==='income' ? sm(xtTile(o.type)) : sm(xTile(o.cat));
+  return `<div class="xpills">${L.map((o,i)=>`<button data-xsug="${i}">${ic(o)}${esc(o.n)}</button>`).join('')}</div>`;
 }
 function flowPanel(){
   const f = xField; if (!f || !xGridField(f)) return '';
@@ -9664,14 +9677,17 @@ function paintFlow(){
   el.innerHTML = `<div class="grab"></div><div class="xhd"><h3>${esc(xTitle())}</h3><button data-close>Cancel</button></div>
     <div class="xscroll">${xModeSeg()}${xErrHtml()}${body}${xKiteToggle()}
       <div class="btnrow">${xEditing?`<button class="btn danger" data-del>Delete</button>`:''}<button class="btn" data-save ${xField==='amount'?'hidden':''}>Save</button></div>
-      <p class="hint" ${xField==='amount'?'hidden':''}>${esc(xHint())}</p></div>${flowPanel()}`;
+      </div>${flowPanel()}`;   // no note under the buttons
   wireCommon(el); xFunWire(el);
   xExtrasWire(el); xRfWire(el);
   $$('.xfr.tap', el).forEach(r=>r.onclick=()=>{ xField = xField===r.dataset.f ? null : r.dataset.f; xOpenCat=''; paintXSheet(); });
   $$('.xfr input', el).forEach(i=>i.addEventListener('focus', ()=>{ if (xField){ xField=null; const p=$('.xpanel', el); if (p) p.remove(); $$('.xfr.on', el).forEach(r=>r.classList.remove('on')); } }));
   const hide = $('[data-hide]', el); if (hide) hide.onclick = ()=>{ xField=null; paintXSheet(); };
   $$('[data-xsug]', el).forEach(b=>b.onclick=()=>{ const o = xSugList()[Number(b.dataset.xsug)]; if (!o) return;
-    xNoteV = o.note; xCat = o.cat; xSub = o.sub; if (accOk(o.acc)) xAcc = o.acc;
+    xNoteV = o.note;
+    if (xMode==='transfer'){ xFrom = o.from; xTo = o.to; }
+    else if (xMode==='income'){ xType = o.type; xSrcV = o.src; if (accOk(o.acc)) xAcc = o.acc; }
+    else { xCat = o.cat; xSub = o.sub; if (accOk(o.acc)) xAcc = o.acc; }
     xField = 'amount'; xErrMsg = ''; haptic(4); paintXSheet(); });   // the keypad stays for the amount
   // layout A: each text box has its own × whenever it holds text, focused or not
   { const tx = $('.xa-tag .xa-x', el); if (tx) tx.onclick = e=>{ e.stopPropagation(); xTagV = ''; if (xField==='tag') xField = null; paintXSheet(); }; }
@@ -10141,7 +10157,7 @@ const pgSlide = swipeTabs($('#page'), { on:()=>{ const p = pgTop(); return !!(p 
     go:d=>{ const c = chipAt(d); if (!c) return; c.click(); const on = $('#assetChips .chip.on'); if (on) on.scrollIntoView({ inline:'center', block:'nearest', behavior:'smooth' }); } }); }
 // New expense: Expense · Transfer · Income, and New transaction: Buy · Sell — swipe sideways to switch (down still closes)
 { const XM = ['expense','transfer','income'], xAt = d => XM[XM.indexOf(xMode) + d];
-  swipeTabs($('#xsheet'), { inScroll:true, on:()=>!xEditing && $('#xsheet').classList.contains('show') && !!$('#xsheet .xseg'),
+  swipeTabs($('#xsheet'), { inScroll:true, skip:t=>t.closest('.xpanel, .xpills'), on:()=>!xEditing && $('#xsheet').classList.contains('show') && !!$('#xsheet .xseg'),
     parts:()=>{ const sc = $('#xsheet .xscroll'); return sc ? [...sc.children].filter(e=>!e.classList.contains('xseg')) : []; },
     has:d=>!!xAt(d), go:d=>{ const b = $(`#xsheet .xseg [data-m="${xAt(d)}"]`); if (b) b.click(); } });
   const oAt = d => { const L = $$('#segOrder button'), i = L.findIndex(b=>b.classList.contains('on')); return i >= 0 ? L[i+d] : null; };

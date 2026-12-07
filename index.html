@@ -1411,6 +1411,8 @@ html[data-theme=dark] .bk-hero .pg-big.off{color:#ff9f0a}
 .lpills button{flex:1 1 auto;justify-content:center;display:flex;align-items:center;gap:4px;padding:6px 8px 6px 6px;border-radius:999px;background:var(--canvas);border:1px solid var(--card-edge);font-size:12px;letter-spacing:-.15px;color:var(--ink-2);white-space:nowrap}
 .lpills b{color:var(--ink);font-weight:600}
 .lpills.box{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px;overflow:visible}.lpills.box button{flex-direction:column;gap:5px;padding:10px 4px 9px;border-radius:16px}.lpills.box .tile,.lpills.box .zico{width:28px;height:28px;flex:0 0 28px}.lpills.box .tile svg,.lpills.box .zico svg{width:15px;height:15px}.lpills.box b{font-size:14px}.lpills.box .lb{font-size:11.5px;color:var(--ink-3)}
+.lpills.accter{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.lpills.drag{margin:0;padding:0 16px 4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.lpills.drag button{flex:0 0 auto;scroll-snap-align:start;scroll-margin-left:16px}.lpills.drag::after{content:'';flex:0 0 10px}.lpills.drag .lb{order:1}.lpills.drag b{order:2}
 .lpills .tile,.lpills .zico{flex:0 0 20px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center}.lpills .tile svg,.lpills .zico svg{width:12px;height:12px}
 .liq .ter,.liq.ter{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline)}
 .liq .ter button,.liq.ter button{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink-3);white-space:nowrap;padding:2px 0}
@@ -2490,7 +2492,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07es';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07et';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3381,6 +3383,16 @@ let assetQuery = '', capTab = 'All', capOpen = false, hSort = load('inv.hsort') 
   ['pointerup','pointercancel','scroll'].forEach(t=>document.addEventListener(t, stop, true));
   document.addEventListener('contextmenu', ev=>{ if (ev.target.closest && ev.target.closest('#assetList .hcard')) ev.preventDefault(); }, true);
   document.addEventListener('click', ev=>{ if (hEat){ hEat = false; if (ev.target.closest && ev.target.closest('#assetList')){ ev.preventDefault(); ev.stopPropagation(); } } }, true); }
+// a long-press on the Construction / Interest / Zakat / Tax row (Accounts) switches it between small boxes and pills you drag (remembered)
+{ let tp = null, tEat = false;
+  document.addEventListener('pointerdown', ev=>{ const r = ev.target.closest && ev.target.closest('#spBody .accter'); if (!r) return;
+    tp = { x:ev.clientX, y:ev.clientY, t:setTimeout(()=>{ tp = null; tEat = true; const v = load('inv.terv')==='drag' ? 'box' : 'drag'; save('inv.terv', v);
+      haptic(10); renderSpend(); toast(v==='drag' ? 'Pills · long-press for boxes' : 'Boxes · long-press for pills'); }, 450) }; }, true);
+  const stop = ()=>{ if (tp){ clearTimeout(tp.t); tp = null; } };
+  document.addEventListener('pointermove', ev=>{ if (tp && Math.hypot(ev.clientX-tp.x, ev.clientY-tp.y) > 10) stop(); }, true);
+  ['pointerup','pointercancel','scroll'].forEach(t=>document.addEventListener(t, stop, true));
+  document.addEventListener('contextmenu', ev=>{ if (ev.target.closest && ev.target.closest('#spBody .accter')) ev.preventDefault(); }, true);
+  document.addEventListener('click', ev=>{ if (tEat){ tEat = false; if (ev.target.closest && ev.target.closest('#spBody .accter')){ ev.preventDefault(); ev.stopPropagation(); } } }, true); }
 // switching tabs starts every search box empty again (Holdings, Trades, Activity)
 function clearSearches(){
   assetQuery = ''; xQuery = '';
@@ -7752,7 +7764,7 @@ function spAccountsHtml(){
       ${liqOpen ? `<div class="liqsel">${liqAcc.map(a=>{ const on = !lx.has(a.name), k = accKind(a);
         return `<div class="lr${on?'':' off'}"><span>${esc(a.name)}<small>${k==='card'?'Card':k==='wallet'?'Wallet':'Bank'}</small></span><b class="num money">${fINR2(accBalance(a.name))}</b><button class="sw${on?' on':''}" role="switch" aria-checked="${on}" data-liqx="${esc(a.name)}"></button></div>`; }).join('')}
         ${lx.size ? '<div class="lft"><button data-liqall>Show all</button></div>' : ''}</div>` : ''}
-</div>${ter ? `<div class="lpills box" style="--n:${(ter.match(/<button/g)||[]).length}">${ter}</div>` : ''}`;   // small boxes in one row, sharing it equally
+</div>${ter ? `<div class="lpills accter ${load('inv.terv')==='drag' ? 'drag' : 'box'}" style="--n:${(ter.match(/<button/g)||[]).length}">${ter}</div>` : ''}`;   // small boxes sharing one row, or (long-press) pills you drag sideways
   // the Accounts / Transfers / Income switch is gone: transfers and income are in Activity (filter)
   // which accounts each group lists: a display choice on this phone only (Liquid and the other totals still count them all)
   const ah = new Set(load('inv.accHide')||[]);

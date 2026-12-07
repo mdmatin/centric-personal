@@ -474,7 +474,10 @@ html[data-theme=dark] .mpick-g button,html[data-theme=dark] .mpick-h button{back
 .spsum .of{font-size:15px;color:var(--ink-2);margin-top:2px}
 .row .m.cardm{white-space:normal;overflow:visible}
 .ccl .pbar{height:5px;margin-top:5px}          /* card rows: name, bar, available · due — evenly spaced */
-.ccl .pbar + .cardm{margin-top:3px}
+.ccl .pbar + .ccb{margin-top:3px}
+.ccrow .cct,.ccrow .ccb{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.ccrow .cct .v{font-size:16px;letter-spacing:-.35px;font-weight:600;white-space:nowrap;flex:none}
+.ccrow .ccb .s{font-size:12.5px;color:var(--ink-2);white-space:nowrap;flex:none}.ccrow .ccb .cardm{min-width:0}
 .cbform.epform{margin:0 16px 14px}@media (max-width:400px){.cbform.epform{margin:0 12px 14px}}   /* same edges as the list cards */.epform .eph{font-size:12.5px;color:var(--ink-2);margin-top:6px}.epform select{position:absolute;inset:0;opacity:0;width:100%}
 .tabsw{display:flex;align-items:center;gap:10px;margin:18px 16px 14px}.tabsw .seg{flex:1;margin:0}.tabsw .seg button{font-size:14px;padding:8px 4px;letter-spacing:-.2px}
 .epaddrow .n{color:var(--blue);font-weight:500}.epai{width:32px;height:32px;border-radius:50%;background:rgba(0,102,204,.1);color:var(--blue);display:grid;place-items:center;flex:0 0 auto}.epai svg{width:16px;height:16px}html[data-theme=dark] .epai{background:rgba(41,151,255,.16)}
@@ -2494,7 +2497,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07fb';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07fc';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -8508,9 +8511,10 @@ function accGroupsHtml(acc, only, H){   // H: the Accounts tab's show/hide picke
       const bal = accBalance(a.name);
       if (k==='card'){
         const owed = Math.max(0,-bal), lim = a.limit||0;
-        return `<div class="row tap" data-acc="${esc(a.name)}">${accMark(a)}
-          <div class="l ccl"><div class="n">${esc(a.name)}</div>${lim?pbar(owed/lim):''}<div class="m cardm">${lim?`<span class="money">${fINR2(lim + bal)}</span>`:''}${a.dueDay?`${lim?' · ':''}<span style="white-space:nowrap">due ${ordinal(a.dueDay)}</span>`:''}</div></div>
-          <div class="r"><div class="v num money">${bal>0 ? '−'+fINR2(bal) : fINR2(owed)}</div><div class="s">${bal>0?'credit':'owed'}</div></div></div>`;
+        // name and amount on one line, the bar the full width (the same length on every card), then available · due and owed / credit
+        return `<div class="row tap ccrow" data-acc="${esc(a.name)}">${accMark(a)}
+          <div class="l ccl"><div class="cct"><div class="n">${esc(a.name)}</div><div class="v num money">${bal>0 ? '−'+fINR2(bal) : fINR2(owed)}</div></div>
+            ${lim?pbar(owed/lim):''}<div class="ccb"><div class="m cardm">${lim?`<span class="money">${fINR2(lim + bal)}</span>`:''}${a.dueDay?`${lim?' · ':''}<span style="white-space:nowrap">due ${ordinal(a.dueDay)}</span>`:''}</div><div class="s">${bal>0?'credit':'owed'}</div></div></div></div>`;
       }
       const last = accMoves(a.name).find(m=>m.date <= todayISO()), bc = k==='bank' ? bankCheck(a.name) : null;
       // differs from the bank: the line under the name says by how much (a match shows nothing)

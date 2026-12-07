@@ -95,7 +95,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .navbtns{display:flex;gap:18px;color:var(--blue);padding-bottom:4px;align-self:center}
 /* Spend: the month sits in the title bar as a small ‹ Dec 2026 › pill; the status line steps aside there */
 .hmsw{display:none;align-items:center;gap:4px;background:var(--sunken);border-radius:999px;padding:2px 4px}
-.pg-head .hmsw{display:flex;margin-left:auto}.nav[data-v=spend]{align-items:center}.nav[data-v=spend] .navbtns{padding-bottom:0}.nav[data-v=spend] .hmsw{display:flex;transform:scale(calc(1 - .08 * var(--p,0)));transform-origin:100% 50%}.nav[data-v=spend] .navbtns{gap:10px}.nav[data-v=spend] #navSub{display:none}
+.pg-head .hmsw{display:flex;margin-left:auto}.nav[data-v=spend]{align-items:center}.nav[data-v=spend] .navbtns{padding-bottom:0}.nav[data-v=spend] .hmsw{display:flex;transform:scale(calc(1 - .08 * var(--p,0)));transform-origin:100% 50%}.nav[data-v=spend] .navbtns{gap:10px}.nav[data-v=spend] #navSub{display:none}.nav[data-v=acc]{align-items:center}.nav[data-v=acc] .navbtns{padding-bottom:0}
 .hmsw button,.navbtns .hmsw button{width:30px;height:30px;display:grid;place-items:center;color:var(--blue);border-radius:999px}
 .hmsw button:disabled{color:var(--ink-3);opacity:.45}
 .hmsw button svg,.navbtns .hmsw button svg{width:17px;height:17px}
@@ -2461,7 +2461,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07ei';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07ej';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -2575,7 +2575,7 @@ async function refresh(manual, fresh){
   if (!cfg) return;
   if (loading){ if (fresh) wantFresh = true; return; }
   loading = true;
-  if (manual) ptrSpin(true); if (!fresh) setStatus('Refreshing…','');
+  if (manual) ptrSpin(true); else if (!fresh) setStatus('Refreshing…','');   // a pull shows the spinning arrow, so no second Refreshing… under the title
   const seq = editSeq;
   try{
     const t0 = Date.now();
@@ -2605,7 +2605,9 @@ function setStatus(t,k){ navState = { t, k }; paintSub(); }
 function paintSub(){
   const sub = $('#navSub'); if (!sub) return;
   const fresh = D && navState.k==='' && !/^Refreshing/.test(navState.t) && (Date.now()-D.at) < 5*60*1000;
-  if (fresh){ sub.innerHTML = marketLine(); return; }
+  const acc = ($('.nav')||{dataset:{}}).dataset.v==='acc';   // Accounts: no market line, but Refreshing / Offline still show
+  sub.style.display = fresh && acc ? 'none' : '';
+  if (fresh){ sub.innerHTML = acc ? '' : marketLine(); return; }
   sub.innerHTML = `<span class="dot ${navState.k}" id="dot"></span><span id="statusTxt">${esc(navState.t)}</span>`;
 }
 // minutes since midnight and weekday in a market's own time zone
@@ -5075,7 +5077,7 @@ function show(v, sec){
   $('#navBack').hidden = v!=='trend' && v!=='txn';
   { const nb = $('#navBack'); if (nb && nb.lastChild) nb.lastChild.textContent = v==='txn' ? 'Holdings' : 'Overview'; }
   $('.nav').classList.toggle('inner', v==='trend' || v==='txn');
-  $('.nav').dataset.v = isAcc ? 'acc' : v; requestAnimationFrame(navFold);      // Trends looks like an inner page: back, centred title
+  $('.nav').dataset.v = isAcc ? 'acc' : v; paintSub(); requestAnimationFrame(navFold);      // Trends looks like an inner page: back, centred title
   $$('.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
   $('#title').textContent=TITLES[isAcc ? 'acc' : v]; $('#spSeg').hidden = isAcc; paintDate(); $('#fab').hidden = (v!=='txn' && v!=='spend' && v!=='break') || isAcc; paintDfab();
   $('#fab').setAttribute('aria-label', v==='spend' ? 'Add expense' : 'Add transaction');

@@ -433,6 +433,7 @@ body.nosel,body.nosel *{-webkit-touch-callout:none!important;-webkit-user-select
 #lsheet.lsel .ltab .lr span:first-child::before{content:"";flex:0 0 22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.6px var(--ink-3);transition:background-color .15s,box-shadow .15s}
 #lsheet.lsel .ltab .lr.picked span:first-child::before{box-shadow:none;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat}
 #lsBar,#selBar{z-index:30}
+.sechead .hsbtn[data-pgq]{align-self:center;width:34px;height:34px}.sechead .hsbtn[data-pgq] svg{width:16px;height:16px}.search.pgq{margin:0 16px 12px}
 .cx-top .fbtn{width:36px;height:36px;align-self:flex-start}.cx-top .fbtn svg{width:18px;height:18px}
 .cx-tgf{margin:12px 0 2px;display:flex;gap:8px;flex-wrap:wrap}   /* above an open page, so picking rows on a category page shows the sum */#lsheet.lsel .xscroll{padding-bottom:110px}
 #lsheet .daygroup{margin-left:8px;margin-right:8px}
@@ -2460,7 +2461,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07ef';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07eg';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6733,6 +6734,22 @@ function xDayGroups(list, showCat){
   return Object.keys(by).sort().reverse().map(d=>`<div class="daygroup xday"><span>${esc(dayHd(d))}</span><span class="num money">${(()=>{ const t = by[d].reduce((a,e)=>a+(e._cn ? 0 : e.amount),0); return t<0 ? `<em class="up solo">+${fINR2(-t)}</em>` : fINR2(t); })()}</span></div>
     <div class="card tight">${by[d].map(e=>xRow(e, showCat)).join('')}</div>`).join('');
 }
+// a category / subcategory / tag page: Expenses with a search button (in place of the count); the box filters the list as you type
+const pgqHead = p => `<div class="sechead"><h2>Expenses</h2><button class="hsbtn" data-pgq aria-label="Search these expenses">${SRCH_ICON}</button></div>
+  <div class="search pgq ${p.q?'has':''}" ${p.q!=null?'':'hidden'}>${searchInner(p.q||'', 'Search these expenses')}</div>`;
+function pgqApply(q){ const w = String(q||'').trim().toLowerCase();
+  $$('#page .daygroup.xday').forEach(g=>{ const card = g.nextElementSibling; if (!card) return; let any = false;
+    card.querySelectorAll('.row[data-xrow]').forEach(r=>{ const ok = !w || r.textContent.toLowerCase().replace(/[,₹]/g,'').includes(w.replace(/[,₹]/g,'')); r.style.display = ok ? '' : 'none'; if (ok) any = true; });
+    g.style.display = card.style.display = any ? '' : 'none'; }); }
+function wirePgq(p){
+  const b = $('#page [data-pgq]'), box = $('#page .pgq'); if (!b || !box) return;
+  const i = box.querySelector('input'), x = box.querySelector('.sx');
+  b.onclick = ()=>{ if (box.hidden){ box.hidden = false; p.q = p.q || ''; i.focus(); } else { box.hidden = true; p.q = null; pgqApply(''); } };
+  i.oninput = ()=>{ p.q = i.value; box.classList.toggle('has', !!i.value); pgqApply(i.value); };
+  i.onkeydown = e=>{ if (e.key==='Enter') i.blur(); };
+  if (x) x.onclick = ()=>{ i.value = ''; p.q = ''; box.classList.remove('has'); pgqApply(''); i.focus(); };
+  if (p.q) pgqApply(p.q);
+}
 /* Transactions — expenses, transfers and money in for the month, newest first.
    A small badge says which: ↓ red money out, ↑ green money in, ⇄ blue transfer,
    ↑ amber refund. */
@@ -7247,7 +7264,7 @@ function expcatBody(p){
       <div class="cx-trend">${catMonthBars(months, vals, ym, m=>xBudget(cat,m), catCol(cat))}</div>
     </div>
     ${subRows ? `<div class="sechead"><h2>Subcategories</h2></div>${subRows}` : ''}
-    <div class="sechead"><h2>Expenses</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
+    ${pgqHead(p)}
     ${shown.length ? xDayGroups(shown.map(e=>constrMoney(e) ? { ...e, _cn:true } : e), false) : '<div class="card tight"><div class="empty">Nothing in this category this month</div></div>'}`;   // paid from a construction account: listed, not in the total
 }
 // a subcategory's own page: like its category's, for just this part of it (no budget of its own)
@@ -7268,7 +7285,7 @@ function expsubBody(p){
       <div class="cx-th"><span>Trend</span>${avg ? `<span class="num money">Usually ${fCmp(avg)} a month</span>` : ''}</div>
       <div class="cx-trend">${catMonthBars(months, vals, ym, null, catCol(cat))}</div>
     </div>
-    <div class="sechead"><h2>Expenses</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
+    ${pgqHead(p)}
     ${list.length ? xDayGroups(list.map(e=>constrMoney(e) ? { ...e, _cn:true } : e), false) : '<div class="card tight"><div class="empty">Nothing in this subcategory this month</div></div>'}`;
 }
 // a subcategory opened from a tag selection: only those tags' expenses, for that period
@@ -7282,7 +7299,7 @@ function expsubTagBody(p){
       <div class="cx-line"><span>${list.length} expense${list.length===1?'':'s'}</span>${catSpent > 0 ? `<span class="num money">${Math.round(spent/catSpent*100)}% of ${esc(cat)}</span>` : ''}</div>
       ${tf.yms.length>1 ? `<div class="cx-th"><span>By month</span></div><div class="cx-trend">${catMonthBars(tf.yms, vals, tf.focus || tf.yms[tf.yms.length-1], null, catCol(cat))}</div>` : ''}
     </div>
-    <div class="sechead"><h2>Expenses</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
+    ${pgqHead(p)}
     ${list.length ? xDayGroups(list, false) : '<div class="card tight"><div class="empty">Nothing for these tags in this period</div></div>'}`;
 }
 // a tag selection carried into a category page: { yms, mode, pick, label }
@@ -7301,7 +7318,7 @@ function expcatTagBody(p){
       ${tf.yms.length>1 ? `<div class="cx-th"><span>By month</span></div><div class="cx-trend">${catMonthBars(tf.yms, vals, tf.focus || tf.yms[tf.yms.length-1], null, catCol(cat))}</div>` : ''}
     </div>
     ${subRows ? `<div class="sechead"><h2>Subcategories</h2></div>${subRows}` : ''}
-    <div class="sechead"><h2>Expenses</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
+    ${pgqHead(p)}
     ${list.length ? xDayGroups(list, false) : '<div class="card tight"><div class="empty">Nothing for these tags in this period</div></div>'}`;
 }
 // Tags explorer: pick a period and tags (only these, or all except these); shows the total, each month, by category, then the expenses
@@ -7373,7 +7390,7 @@ function exptagBody(p){
       <div class="cx-trend">${catMonthBars(months, vals, ym, null, 'var(--blue)')}</div>
     </div>
     ${catRows ? `<div class="sechead"><h2>Categories</h2></div><div class="card tight mcbars">${catRows}</div>` : ''}
-    <div class="sechead"><h2>Expenses</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
+    ${pgqHead(p)}
     ${list.length ? xDayGroups(list, false) : '<div class="card tight"><div class="empty">Nothing with this tag this month</div></div>'}`;
 }
 // the picked parts as chips under the list's heading, like Activity's filter chips: tap one to drop it
@@ -7567,6 +7584,7 @@ function wireXPage(p){
     const catSlide = d => pgSlide(d);   // the whole page slides, as on a ticker's page
     $$('#page [data-cstep]').forEach(s=>s.onclick=()=>catSlide(Number(s.dataset.cstep)));
     // the tag filter: opens a row of tags; picking narrows the page to them (none picked = everything)
+    wirePgq(p);
     const fb = $('#page [data-tgfilt]'); if (fb) fb.onclick = ()=>{ p.tgo = !p.tgo; rerender(); };
     $$('#page [data-tgfc]').forEach(c=>c.onclick=()=>{ const t = c.dataset.tgfc, L = p.tf ? p.tf.pick : (p.tg || (p.tg = [])), i = L.indexOf(t);
       i<0 ? L.push(t) : L.splice(i,1); if (p.tf) p.tf.label = tagsLabel(L) + ' · ' + ymsLabel(p.tf.yms); haptic(4); rerender(); });

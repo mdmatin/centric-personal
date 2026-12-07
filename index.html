@@ -494,7 +494,7 @@ html[data-theme=dark] .mpick-g button,html[data-theme=dark] .mpick-h button{back
 .ccv .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}.ccv .bar i{display:block;height:100%;min-width:4px;border-radius:2px;background:#f6d94a}.ccv.icici .bar i{background:#f7a04a}.ccv .bar.warn i{background:#ffb340}.ccv .bar.over i{background:#ff6b61}
 .ccv .ft{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:rgba(255,255,255,.85);white-space:nowrap}
 .ccpg{container-type:inline-size}
-.ccv.big{width:100%;height:61.54cqw;padding:6.154cqw;border-radius:6.92cqw;gap:7.69cqw;box-shadow:0 10px 28px rgba(0,0,0,.35);background-size:44.615% 40%,auto,auto,100% 100%,auto,auto}   /* the small card scaled up: every size is the small card's px ÷ 2.6 */
+.ccv.big{width:100%;height:61.54cqw;padding:6.154cqw;border-radius:var(--r-card);gap:7.69cqw;box-shadow:0 10px 28px rgba(0,0,0,.35);background-size:44.615% 40%,auto,auto,100% 100%,auto,auto}   /* the small card scaled up: every size is the small card's px ÷ 2.6 */
 .ccv.big:not(.sbi){background-size:auto,auto,100% 100%,auto,auto}
 .ccv.big .nm{height:7.69cqw}.ccv.big .lg{height:7.69cqw}.ccv.big .lt{font-size:5cqw}.ccv.big .emv{width:9.23cqw;height:6.92cqw;right:6.154cqw;top:17.3cqw}
 .ccv.big .bd{gap:1.54cqw}.ccv.big .k{font-size:3.85cqw}.ccv.big .amt{font-size:6.92cqw;line-height:8.08cqw}.ccv.big .bar{height:1.54cqw;border-radius:.77cqw}.ccv.big .bar i{min-width:1.54cqw;border-radius:.77cqw}.ccv.big .ft{font-size:4.23cqw}
@@ -1501,7 +1501,7 @@ html[data-theme=dark] .bkpill .bk-ic.iq,html[data-theme=dark] .zqh .bk-ic.iq{bac
 .cbk .hd{display:flex;justify-content:space-between;align-items:baseline;padding:14px 24px 8px}   /* same insets as .sechead */
 .cbk .hd h2{font:600 20px/1.2 var(--font-disp);letter-spacing:-.45px;margin:0}.cbk .hd span{font-size:12.5px;color:var(--ink-2)}
 .cbk .hd .hadd{font-size:14px;color:var(--blue);letter-spacing:-.224px;padding:0}   /* same as a .sechead button */
-.cbk .cbx{margin:6px 16px 0;background:var(--canvas);border-radius:14px;overflow:hidden}   /* the figures, the graph and the list in one card */
+.cbk .cbx{margin:6px 16px 0;background:var(--canvas);border-radius:var(--r-card);overflow:hidden}   /* the figures, the graph and the list in one card */
 .cbk .st{display:flex;padding:12px 16px}
 .cbk .st div{flex:1;text-align:left}.cbk .st div:nth-child(2){text-align:center}.cbk .st div:last-child:not(:first-child){text-align:right}   /* left · centre · right, no dividers */
 .cbk .st span{display:block;font-size:12px;color:var(--ink-2);font-weight:400;letter-spacing:-.05px}.cbk .st b{font-size:16px;font-weight:600;letter-spacing:-.3px;display:block;margin-top:3px}.cbk .st b.up{color:var(--up)}
@@ -2521,7 +2521,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-08d';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-08e';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -8697,12 +8697,6 @@ function accBody(p){
       <div class="l"><div class="n">${esc(B.title)}</div><div class="m">${B.metaHtml}</div></div>
       <div class="r"><div class="v num money ${m.date > todayISO() ? 'pend' : m.amt>0?'up':''}">${m.amt>0?'+':'−'}${fINR2(Math.abs(m.amt)).replace('−','')}</div></div></button>`; }).join('')}</div>`).join('');
   if (card) return `<div class="pg-card pg-hero ccpg">${ccVisual(a, true)}
-      ${(()=>{ const spent = -mm.filter(m=>m.kind==='expense').reduce((t,m)=>t+m.amt,0), pay = moves.find(m=>m.amt>0 && m.kind==='transfer');
-        const kq = (v, cls) => `<b class="num money tipv ${cls||''}" data-full="${esc(fINR2(v))}">${esc(fKL(v))}</b>`;
-        const dn = due ? Math.round((due - new Date(new Date().toDateString()))/864e5) : 0;
-        return `<div class="spstats lcr ccst"><div><span>Due${due && owed>0 ? ' · ' + (dn<=0 ? 'today' : dn===1 ? 'tomorrow' : 'in ' + dn + ' days') : ''}</span><b>${due ? due.getDate()+' '+due.toLocaleString('en-US',{month:'short'}) : '—'}</b></div>
-        <div><span>${pay ? 'Paid · ' + esc(fDate(pay.date)) : 'Last payment'}</span>${pay ? kq(pay.amt, 'up') : '<b>—</b>'}</div>
-        <div><span>Spent · ${esc(ymShort(ym))}</span>${kq(spent)}</div></div>`; })()}
       ${p.accMenu ? accMenuHtml() : ''}
       ${ed}
     </div>

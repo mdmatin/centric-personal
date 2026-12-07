@@ -2330,7 +2330,6 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
       </div>
 
       <div id="logWarn"></div>
-      <div class="hentry" id="homeMonth"></div>
       <div class="hwrap" id="homeWrap"></div>
       <div class="sechead"><h2>Assets</h2><div class="shr"><div class="ccy vtg" id="assetView" role="group" aria-label="Layout"></div><button id="goPlatforms" hidden>Platforms</button></div></div>
       <div class="card tight" id="assets"></div>
@@ -2494,7 +2493,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07ex';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07ey';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

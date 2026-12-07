@@ -277,6 +277,7 @@ b.money,b.num,strong.money{font-weight:600}
 .loadend{text-align:center;padding:14px 16px 0;font-size:12.5px;color:var(--ink-3)}
 .htools{display:flex;align-items:center;justify-content:space-between;margin:0 16px 8px}.htools[hidden],#assetSearch[hidden]{display:none}
 #pgSearch[hidden]{display:none}
+.lpills.dues{margin:0 16px 4px}
 .sechead.pghd{align-items:center}.pgtl{display:flex;align-items:center;gap:10px;margin:-8px 0}.pgtl[hidden]{display:none}.pgtl .hsort{padding:6px 0}.sechead .pgtl .hsbtn{width:34px;height:34px;padding:0;margin:0;display:grid;place-items:center;flex:none;background:var(--canvas);border-color:transparent;color:var(--ink-2)}.pgtl .hsbtn svg{width:16px;height:16px}
 .hsort{position:relative;display:flex;align-items:center;gap:5px;font-size:14px;color:var(--ink-2);padding:6px 2px}
 .hsort b{color:var(--ink);font-weight:600}.hsort svg{width:13px;height:13px;color:var(--ink-3)}
@@ -2493,7 +2494,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07ew';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07ex';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7753,11 +7754,13 @@ function spAccountsHtml(){
   // quieter line for Construction (the fund's accounts), Zakat and Interest
   const hasC = acc.some(a=>accKind(a)==='construction'), cf = hasC ? constrFund(ymNow()) : null;
   const liquid = sum.bank + sum.wallet - cards.owed, n = ziZakatNow(), I = (ziD()||{}).interest, TY = taxYear();
-  // boxes under the Liquid card: Construction, Interest, Zakat, Tax, each wearing the same icon as its own page
-  const ter = [hasC ? `<button data-constr>${xTile('Construction')}<b class="num money">${fKL(cf.total)}</b><span class="lb">Construction</span></button>` : '',
-    I ? `<button data-zi="interest"><span class="zico iq">${PCT_IC}</span><b class="num money">${fKL(Math.max(0, I.left))}</b><span class="lb">Interest</span></button>` : '',
-    n ? `<button data-zi="zakat"><span class="zico">${MOON_IC}</span><b class="num money">${fKL(n.owing ? n.cur.left : n.cur.due)}</b><span class="lb">Zakat</span></button>` : '',
-    TY && TY.regimes && TY.regimes[TY.chosen] ? (tb => `<button data-zi="tax"><span class="tile cr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TAX_ICON}</svg></span><b class="num money">${fKL(Math.abs(tb))}</b><span class="lb">${tb < 0 ? 'Refund' : 'Tax'}</span></button>`)(TY.regimes[TY.chosen].balance || 0) : ''].filter(Boolean).join('');   // Construction · Interest · Zakat · Tax (balance to pay, or the refund due)
+  // Dues under the Liquid card: Tax, Interest, Zakat as pills, each opening its own page (a tax refund shows as Refund).
+  // Construction has its own section at the bottom.
+  const tb = TY && TY.regimes && TY.regimes[TY.chosen] ? (TY.regimes[TY.chosen].balance || 0) : null;
+  const iv = I ? Math.max(0, I.left) : null, zv = n ? (n.owing ? n.cur.left : n.cur.due) : null;
+  const ter = [tb!=null ? `<button data-zi="tax"><span class="tile cr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TAX_ICON}</svg></span>${tb < 0 ? 'Refund' : 'Tax'} <b class="num money">${fKL(Math.abs(tb))}</b></button>` : '',
+    iv!=null ? `<button data-zi="interest"><span class="zico iq">${PCT_IC}</span>Interest <b class="num money">${fKL(iv)}</b></button>` : '',
+    zv!=null ? `<button data-zi="zakat"><span class="zico">${MOON_IC}</span>Zakat <b class="num money">${fKL(zv)}</b></button>` : ''].filter(Boolean).join('');
   const head = `<div class="card liq"><div class="hd"><button class="k${liqOpen?' open':''}" data-liqpick aria-expanded="${liqOpen}">Liquid<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="okchip" id="books" hidden aria-label="Books"></button></div>
       <div class="big num money">${bigAmt(fINR2(liquid))}</div>
       <div class="g3"><div><span>Bank</span><b class="num money">${tipS(sum.bank, fCompact(sum.bank))}</b></div><div><span>Wallet</span><b class="num money">${tipS(sum.wallet, fCompact(sum.wallet))}</b></div>
@@ -7765,7 +7768,7 @@ function spAccountsHtml(){
       ${liqOpen ? `<div class="liqsel">${liqAcc.map(a=>{ const on = !lx.has(a.name), k = accKind(a);
         return `<div class="lr${on?'':' off'}"><span>${esc(a.name)}<small>${k==='card'?'Card':k==='wallet'?'Wallet':'Bank'}</small></span><b class="num money">${fINR2(accBalance(a.name))}</b><button class="sw${on?' on':''}" role="switch" aria-checked="${on}" data-liqx="${esc(a.name)}"></button></div>`; }).join('')}
         ${lx.size ? '<div class="lft"><button data-liqall>Show all</button></div>' : ''}</div>` : ''}
-</div>${ter ? `<div class="lpills accter ${load('inv.terv')==='drag' ? 'drag' : 'box'}" style="--n:${(ter.match(/<button/g)||[]).length}">${ter}</div>` : ''}`;   // small boxes sharing one row, or (long-press) pills you drag sideways
+</div>${ter ? `<div class="lpills dues">${ter}</div>` : ''}`;
   // the Accounts / Transfers / Income switch is gone: transfers and income are in Activity (filter)
   // which accounts each group lists: a display choice on this phone only (Liquid and the other totals still count them all)
   const ah = new Set(load('inv.accHide')||[]);
@@ -7774,7 +7777,12 @@ function spAccountsHtml(){
     return `<div class="shr"><button class="mgpk" data-accpk="${k}" aria-haspopup="menu" aria-expanded="${accMenu===k}">${nh ? `${all.length - nh} of ${all.length}` : 'All'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
     ${accMenu===k ? `<div class="menu" role="menu">${all.map(a=>`<button role="menuitemcheckbox" aria-checked="${!ah.has(a.name)}" data-acchx="${esc(a.name)}">${esc(a.name)}<i>${ah.has(a.name)?'':CK}</i></button>`).join('')}
       ${nh ? `<button class="acall" data-accall="${k}">Show all</button>` : ''}</div>` : ''}</div>`; };
-  return head + bankBannerHtml() + ziRemindHtml() + accGroupsHtml(acc, null, { ah, pick }) + `<button class="addacc" data-addacc>${PLUS_I}Add account</button>`;
+  // the construction fund: its own section at the bottom, kept apart from your money; opens its page
+  const nC = acc.filter(a=>accKind(a)==='construction').length;
+  const cfund = hasC ? `<div class="sechead"><h2>Construction fund</h2></div><div class="card tight"><div class="row tap" data-constr>${xTile('Construction')}
+      <div class="l"><div class="n">Construction</div><div class="m">${nC} account${nC===1?'':'s'} · kept apart</div></div>
+      <div class="r"><div class="v num money">${fINR2(cf.total)}</div></div></div></div>` : '';
+  return head + bankBannerHtml() + ziRemindHtml() + accGroupsHtml(acc, null, { ah, pick }) + cfund + `<button class="addacc" data-addacc>${PLUS_I}Add account</button>`;
 }
 // The construction fund: Net Worth's For Construction rows, with the rows that
 // have a Construction account taken live from it. The table's rows carry the account's

@@ -2461,7 +2461,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07eh';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07ei';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -10010,7 +10010,7 @@ async function delEntry(kind, e, cid){
    duplicate) or Discard.
    ========================================================================== */
 const QK = 'inv.outbox';
-let qOut = [], qFails = [], qHide = false;   // qHide: the Saving… pill was swiped away; it still saves, and the result still shows
+let qOut = [], qFails = [], qHide = false, qAutoT = null;   // qAutoT: the pill folds into the dot by itself after a few seconds   // qHide: the Saving… pill was swiped away; it still saves, and the result still shows
 try{ const o = JSON.parse(localStorage.getItem(QK) || '{}'); qOut = o.o || []; qFails = o.f || []; }catch(e){}
 const qSave = () => { try{ localStorage.setItem(QK, JSON.stringify({ o:qOut, f:qFails })); }catch(e){} };
 const qNewId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -10041,7 +10041,7 @@ async function qSend(op){
       catch(e){ err = e; if (!qLost(e)) throw e; if (!navigator.onLine && i > 0) i--; }   // lost because the network dropped: try again once it's back
     }
     throw err;
-  } finally { qOut = qOut.filter(o=>o.cid!==op.cid); if (!qOut.length) qHide = false; qSave(); qPaint(); }
+  } finally { qOut = qOut.filter(o=>o.cid!==op.cid); if (!qOut.length){ qHide = false; clearTimeout(qAutoT); qAutoT = null; } qSave(); qPaint(); }
 }
 function qFail(op, e, why){
   const msg = why || (e && e.server && !qLost(e) ? String(e.message || 'the sheet refused it').replace(/\.$/, '') : 'couldn’t reach the sheet — check your connection');
@@ -10076,6 +10076,7 @@ function qPaint(){
     b.querySelector('[data-qr]').onclick = ()=>{ const x = qFails.shift(); qSave(); qPaint(); qRetry(x); };
   }
   document.body.classList.toggle('qbg', !f && qOut.length > 0 && qHide);   // swiped away but still saving: a blinking dot by the title
+  if (!f && qOut.length && !qHide && !qAutoT) qAutoT = setTimeout(()=>{ qAutoT = null; if (qOut.length && !qFails.length){ qHide = true; qPaint(); } }, 3000);
   if (f){} else if (qOut.length && !qHide){
     const ch = qOut.some(o=>o.checking), off = !navigator.onLine;
     b.className = 'qbar busy' + (off ? ' off' : '');

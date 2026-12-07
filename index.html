@@ -1410,6 +1410,7 @@ html[data-theme=dark] .bk-hero .pg-big.off{color:#ff9f0a}
 .lpills{display:flex;justify-content:space-between;gap:6px;margin:0 16px 4px;overflow-x:auto;scrollbar-width:none}.lpills::-webkit-scrollbar{display:none}
 .lpills button{flex:1 1 auto;justify-content:center;display:flex;align-items:center;gap:4px;padding:6px 8px 6px 6px;border-radius:999px;background:var(--canvas);border:1px solid var(--card-edge);font-size:12px;letter-spacing:-.15px;color:var(--ink-2);white-space:nowrap}
 .lpills b{color:var(--ink);font-weight:600}
+.lpills.box{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px;overflow:visible}.lpills.box button{flex-direction:column;gap:5px;padding:10px 4px 9px;border-radius:16px}.lpills.box .tile,.lpills.box .zico{width:28px;height:28px;flex:0 0 28px}.lpills.box .tile svg,.lpills.box .zico svg{width:15px;height:15px}.lpills.box b{font-size:14px}.lpills.box .lb{font-size:11.5px;color:var(--ink-3)}
 .lpills .tile,.lpills .zico{flex:0 0 20px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center}.lpills .tile svg,.lpills .zico svg{width:12px;height:12px}
 .liq .ter,.liq.ter{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline)}
 .liq .ter button,.liq.ter button{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink-3);white-space:nowrap;padding:2px 0}
@@ -2489,7 +2490,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07er';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07es';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7738,11 +7739,12 @@ function spAccountsHtml(){
   // one card: Liquid (bank + wallet − what the cards owe), its three parts, the Books chip, and a
   // quieter line for Construction (the fund's accounts), Zakat and Interest
   const hasC = acc.some(a=>accKind(a)==='construction'), cf = hasC ? constrFund(ymNow()) : null;
-  const liquid = sum.bank + sum.wallet - cards.owed, n = ziZakatNow(), I = (ziD()||{}).interest;
-  // pills under the Liquid card: Construction, Zakat, Interest, each wearing the same icon as its own page
-  const ter = [hasC ? `<button data-constr>${xTile('Construction')}Constr. <b class="num money">${fKL(cf.total)}</b></button>` : '',
-    I ? `<button data-zi="interest"><span class="zico iq">${PCT_IC}</span>Int. <b class="num money">${fKL(Math.max(0, I.left))}</b></button>` : '',
-    n ? `<button data-zi="zakat"><span class="zico">${MOON_IC}</span>Zakat <b class="num money">${fKL(n.owing ? n.cur.left : n.cur.due)}</b></button>` : ''].filter(Boolean).join('');   // Construction · Interest · Zakat
+  const liquid = sum.bank + sum.wallet - cards.owed, n = ziZakatNow(), I = (ziD()||{}).interest, TY = taxYear();
+  // boxes under the Liquid card: Construction, Interest, Zakat, Tax, each wearing the same icon as its own page
+  const ter = [hasC ? `<button data-constr>${xTile('Construction')}<b class="num money">${fKL(cf.total)}</b><span class="lb">Construction</span></button>` : '',
+    I ? `<button data-zi="interest"><span class="zico iq">${PCT_IC}</span><b class="num money">${fKL(Math.max(0, I.left))}</b><span class="lb">Interest</span></button>` : '',
+    n ? `<button data-zi="zakat"><span class="zico">${MOON_IC}</span><b class="num money">${fKL(n.owing ? n.cur.left : n.cur.due)}</b><span class="lb">Zakat</span></button>` : '',
+    TY && TY.regimes && TY.regimes[TY.chosen] ? (tb => `<button data-zi="tax"><span class="tile cr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TAX_ICON}</svg></span><b class="num money">${fKL(Math.abs(tb))}</b><span class="lb">${tb < 0 ? 'Refund' : 'Tax'}</span></button>`)(TY.regimes[TY.chosen].balance || 0) : ''].filter(Boolean).join('');   // Construction · Interest · Zakat · Tax (balance to pay, or the refund due)
   const head = `<div class="card liq"><div class="hd"><button class="k${liqOpen?' open':''}" data-liqpick aria-expanded="${liqOpen}">Liquid<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="okchip" id="books" hidden aria-label="Books"></button></div>
       <div class="big num money">${bigAmt(fINR2(liquid))}</div>
       <div class="g3"><div><span>Bank</span><b class="num money">${tipS(sum.bank, fCompact(sum.bank))}</b></div><div><span>Wallet</span><b class="num money">${tipS(sum.wallet, fCompact(sum.wallet))}</b></div>
@@ -7750,7 +7752,7 @@ function spAccountsHtml(){
       ${liqOpen ? `<div class="liqsel">${liqAcc.map(a=>{ const on = !lx.has(a.name), k = accKind(a);
         return `<div class="lr${on?'':' off'}"><span>${esc(a.name)}<small>${k==='card'?'Card':k==='wallet'?'Wallet':'Bank'}</small></span><b class="num money">${fINR2(accBalance(a.name))}</b><button class="sw${on?' on':''}" role="switch" aria-checked="${on}" data-liqx="${esc(a.name)}"></button></div>`; }).join('')}
         ${lx.size ? '<div class="lft"><button data-liqall>Show all</button></div>' : ''}</div>` : ''}
-</div>${ter ? `<div class="lpills">${ter}</div>` : ''}`;
+</div>${ter ? `<div class="lpills box" style="--n:${(ter.match(/<button/g)||[]).length}">${ter}</div>` : ''}`;   // small boxes in one row, sharing it equally
   // the Accounts / Transfers / Income switch is gone: transfers and income are in Activity (filter)
   // which accounts each group lists: a display choice on this phone only (Liquid and the other totals still count them all)
   const ah = new Set(load('inv.accHide')||[]);

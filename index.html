@@ -2489,7 +2489,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07ep';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07eq';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6860,9 +6860,9 @@ const draftGone = new Set();
 const xDrafts = () => (((xd()||{}).drafts) || []).filter(d=>!draftGone.has(d.id));
 function paintDfab(){
   paintBadge();
-  // the Spend tab's dot (same as Accounts'): drafts waiting, or recurring entries that weren't posted
+  // the Spend tab's dot (same as Accounts'): drafts waiting, recurring entries that weren't posted, or expenses to check
   const sn = $('.tabs button[data-v="spend"]'), R = (xd()||{}).recErr;
-  if (sn) sn.classList.toggle('bkdot', !!xd() && (xDrafts().length > 0 || !!(R && R.items && R.items.length)));
+  if (sn) sn.classList.toggle('bkdot', !!xd() && (xDrafts().length > 0 || !!(R && R.items && R.items.length) || oddLive().length > 0));
   const b = $('#dfab'); if (!b) return;
   const n = xDrafts().length, on = activeView==='spend' && !$('#spSeg').hidden && n > 0;
   b.hidden = !on; $('#dfabN').textContent = n > 9 ? '9+' : String(n);
@@ -10086,7 +10086,7 @@ function oddHtml(){
 }
 function wireOdd(){
   $$('#spBody [data-oddtog]').forEach(b=>b.onclick=()=>{ oddOpen = !oddOpen; renderSpend(); });
-  $$('#spBody [data-oddok]').forEach(b=>b.onclick=()=>{ save('inv.odd', oddList().filter(o=>o.k!==b.dataset.oddok)); renderSpend(); });
+  $$('#spBody [data-oddok]').forEach(b=>b.onclick=()=>{ save('inv.odd', oddList().filter(o=>o.k!==b.dataset.oddok)); paintDfab(); renderSpend(); });
   $$('#spBody [data-oddedit]').forEach(b=>b.onclick=()=>{ const o = oddLive().find(x=>x.k===b.dataset.oddedit); if (o && o.e) openXSheet(o.e, 'expense'); });
 }
 async function saveMove(kind, rec, was, rq){   // rq: a retry from the banner { cid, draftId }
@@ -10118,7 +10118,7 @@ async function saveMove(kind, rec, was, rq){   // rq: a retry from the banner { 
     const us = reply && reply.us && !reply.us.existed ? ` · ${rec.amount<0?'withdrawal':'transfer'} added to US Stocks` : '';
     toast(`${was?'Updated':'Saved'} · ${what} ${fINR2(Math.abs(rec.amount))}` + (kind==='expense' ? budgetAlert(rec, was ? prev : null) : '') + us);
     if (recDone) recMarkDone(recDone.id, recDone.ym);
-    if (kind==='expense' && !rq){ const self = was || tmp; oddNote(rec, oddCheck(rec, self), was ? prev : null); if (activeView==='spend') renderSpend(); }
+    if (kind==='expense' && !rq){ const self = was || tmp; oddNote(rec, oddCheck(rec, self), was ? prev : null); paintDfab(); if (activeView==='spend') renderSpend(); }
     if (kiteDone && rec.amount < 0) setTimeout(()=>kiteWalletDown(Math.abs(rec.amount)), 1600);
     loadExpenses(true);                        // rows below an insert have moved; re-read them
   }catch(e){

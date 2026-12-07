@@ -1707,6 +1707,30 @@ body.fabmin .fab,body.fabmin .dfab{transform:translate3d(var(--gx),var(--gy),0) 
 /* recurring-run banner on Spend: the reason sits under the title */
 .recerr .bk-t{white-space:normal;text-align:left}
 .recerr .recerr-m{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--ink-3);white-space:normal}
+/* Expenses to check: a card on Spend › Activity that stays until each one is cleared */
+.oddc{padding:0;overflow:hidden}
+.oddc .oddh{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;text-align:left}
+.oddc .oddh .ic{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,159,10,.16);color:#c77700}
+.oddc .oddh .ic svg{width:13px;height:13px}
+.oddc .oddh .t{flex:1;min-width:0;font-size:15px;font-weight:600;letter-spacing:-.25px;color:#c77700}
+.oddc .oddh .t span{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--ink-3);letter-spacing:0}
+.oddc .oddh .cv{flex:none;width:14px;height:14px;color:var(--ink-3);transition:transform .2s}
+.oddc.open .oddh .cv{transform:rotate(90deg)}
+.oddi{border-top:1px solid var(--hairline);padding:12px 16px 14px}
+.oddi .odd-e{display:flex;align-items:center;gap:12px}
+.oddi .odd-e .tile{flex:none}
+.oddi .odd-e .t{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oddi .odd-e .s{font-size:12.5px;color:var(--ink-3);margin-top:1px}
+.oddi .odd-e .v{margin-left:auto;font-weight:600;font-size:15px;flex:none}
+.odd-r{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.odd-r li{display:flex;gap:10px;font-size:14px;line-height:1.35}
+.odd-r li i{width:7px;height:7px;border-radius:50%;background:#ff9f0a;margin-top:6px;flex:none}
+.odd-r li span{color:var(--ink-3);display:block;font-size:12.5px;margin-top:1px}
+.odd-f{display:flex;gap:10px;margin-top:12px}
+.odd-f .btn{flex:1 1 0;width:auto;padding:10px;font-size:15px;border-radius:12px}
+.odd-f .btn.ghost{background:var(--sunken);color:var(--ink)}
+html[data-theme=dark] .oddc .oddh .ic,html[data-theme=dark] .oddc .oddh .t{color:#ff9f0a}
+html[data-theme=dark] .odd-f .btn.ghost{background:#3a3a3c}
 /* tax hero: last-updated line with a small recompute button */
 .taxre{flex:none;width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--sunken);color:var(--ink-2);cursor:pointer}
 .taxre svg{width:17px;height:17px}
@@ -2461,7 +2485,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07ek';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07el';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6428,8 +6452,9 @@ function renderSpend(){
     if (nm) nm.innerHTML = `<button data-ym="-1" aria-label="Previous ${P0.k}" ${prevOff?'disabled':''}>${chev('M15 5l-7 7 7 7')}</button>
       <b data-mpick role="button">${esc(P0.k==='year' ? P0.label : ymShort(spMonth) + ' ' + spMonth.slice(0,4))}<svg class="mcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b>
       <button data-ym="1" aria-label="Next ${P0.k}" ${nextOff?'disabled':''}>${chev('M9 5l7 7-7 7')}</button>`; }
-  el.innerHTML = (spSec==='list' ? recErrHtml() : '') + (spSec==='budget' ? spBudgetHtml() : spSec==='monthly' ? spMonthlyHtml() : spSec==='accounts' ? spAccountsHtml() : spListHtml());
+  el.innerHTML = (spSec==='list' ? recErrHtml() + oddHtml() : '') + (spSec==='budget' ? spBudgetHtml() : spSec==='monthly' ? spMonthlyHtml() : spSec==='accounts' ? spAccountsHtml() : spListHtml());
   paintBooks();      // the Books pill lives on Accounts now; this also sets the orange dots
+  wireOdd();
   $$('#spBody [data-acc]').forEach(r=>r.onclick=()=>pushPage({ kind:'acct', acc:r.dataset.acc, list:accSibs(r) }));
   $$('#spBody [data-addacc]').forEach(b=>b.onclick=()=>pushPage({ kind:'accform' }));
   $$('#spBody [data-liqpick]').forEach(b=>b.onclick=()=>{ liqOpen = !liqOpen; renderSpend(); });
@@ -9939,6 +9964,101 @@ function budgetAlert(rec, prev){
   if (now >= .9*b && before < .9*b) return ` · ${Math.round(now/b*100)}% of budget`;
   return '';
 }
+/* Expenses to check: after an expense saves, compare it with the entries the phone holds. Anything
+   that looks off waits in a card on Spend › Activity (kept on the phone) until you tap Looks fine
+   or fix it — an edit re-checks it; a deleted entry drops out. */
+const oddKey = s => String(s||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const oddR = v => (v<0?'−':'') + '₹' + Math.round(Math.abs(v)).toLocaleString('en-IN');
+const ODD_STOP = new Set(['with','from','for','the','and','bill','paid','shop','home','misc','others','other','new']);
+const oddId = e => [e.date, e.account, e.category, e.sub||'', oddKey(e.note), e.amount].join('|');
+const oddLab = (c, s) => c + (s ? ' › ' + s : '');
+function oddCheck(rec, self){
+  const d = xd(); if (!d || !(rec.amount > 0) || isInvest(rec.category) || isConstr(rec.category) || constrMoney(rec)) return [];
+  const L = (d.entries||[]).filter(e=>e!==self && e.amount > 0 && !isInvest(e.category));
+  const cat = rec.category, sub = rec.sub || '', since = d.entriesFrom ? ymLabel(d.entriesFrom) : '', out = [];
+  const day = s => new Date(s+'T00:00:00').getTime()/864e5, today = todayISO();
+  // 1. far above the usual amount
+  const same = L.filter(e=>e.category===cat && (e.sub||'')===sub);
+  if (same.length >= 6){
+    const a = same.map(e=>e.amount).sort((x,y)=>x-y), q = p => a[Math.min(a.length-1, Math.floor(p*(a.length-1)))];
+    if (rec.amount > Math.max(3*q(.5), 1.5*q(.9)))
+      out.push({ t:`Higher than usual for ${oddLab(cat, sub)}`, s:`Usually ${oddR(q(.25))}–${oddR(q(.9))} · this is ${oddR(rec.amount)}` });
+  // 2. a category › subcategory hardly ever used
+  } else if (same.length < 3){
+    out.push({ t:`Rarely used: ${oddLab(cat, sub)}`, s: same.length ? `Only ${same.length} other time${same.length>1?'s':''}${since?' since '+since:''}` : `Not used${since?' since '+since:' before'}` });
+  }
+  // 3. a note that usually sits under another category
+  const n = oddKey(rec.note);
+  if (n.length >= 3){
+    let pool = L.filter(e=>oddKey(e.note)===n), by = `“${String(rec.note).trim()}”`;
+    if (pool.length < 3){ let best = [];
+      n.split(' ').filter(w=>w.length>=3 && !ODD_STOP.has(w)).forEach(w=>{ const p = L.filter(e=>oddKey(e.note).split(' ').includes(w)); if (p.length > best.length){ best = p; by = `“${w}”`; } });
+      if (best.length >= 3) pool = best; }
+    if (pool.length >= 3){
+      const c = {}; pool.forEach(e=>{ c[e.category] = (c[e.category]||0) + 1; });
+      const top = Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
+      if (top !== cat && c[top]/pool.length >= .7 && !(c[cat] > 1)){
+        const sc = {}; pool.filter(e=>e.category===top).forEach(e=>{ sc[e.sub||''] = (sc[e.sub||'']||0) + 1; });
+        const ts = Object.keys(sc).sort((x,y)=>sc[y]-sc[x])[0];
+        out.push({ t:`${by} is usually under ${oddLab(top, ts)}`, s:`${c[top]} of ${pool.length} times · saved under ${oddLab(cat, sub)}` });
+      }
+    }
+  }
+  // 4. possible duplicate: same amount, same category or note, within 2 days
+  const dup = L.find(e=>e.amount===rec.amount && Math.abs(day(e.date) - day(rec.date)) <= 2 && (e.category===cat || (n && oddKey(e.note)===n)));
+  if (dup) out.push({ t:'Possible duplicate', s:`${dup.note || oddLab(dup.category, dup.sub)} · ${oddR(dup.amount)} on ${fDate(dup.date)} from ${dup.account}` });
+  // 5. the account goes below zero (not a card: that's what you owe)
+  const acc = accByName(rec.account);
+  if (acc && !['card','construction'].includes(accKind(acc)) && rec.date <= today){ const b = accBalance(rec.account);
+    if (b < 0) out.push({ t:`${rec.account} goes below zero`, s:`Balance after this: ${oddR(b)}` }); }
+  // 6. a date that looks wrong
+  const gap = Math.round(day(today) - day(rec.date));
+  if (gap < 0) out.push({ t:'Date is in the future', s:`Dated ${fDate(rec.date)}, ${-gap} day${gap===-1?'':'s'} ahead` });
+  else if (gap > 60) out.push({ t:'Dated a while back', s:`${fDate(rec.date)} · ${gap} days ago — right month and year?` });
+  // 7. an account never used for this category
+  const byCat = L.filter(e=>e.category===cat);
+  if (byCat.length >= 8 && !byCat.some(e=>e.account===rec.account)){
+    const ac = {}; byCat.forEach(e=>{ ac[e.account] = (ac[e.account]||0) + 1; });
+    out.push({ t:`${rec.account} not used for ${cat} before`, s:`Usually ${Object.keys(ac).sort((x,y)=>ac[y]-ac[x]).slice(0,2).join(', ')}` });
+  }
+  // 8. the note names Mom or Dad but the tag doesn't
+  const who = /\b(mom|mother|ammi|mummy)\b/.test(n) ? 'Mom' : /\b(dad|father|abbu|papa)\b/.test(n) ? 'Dad' : '';
+  if (who && !new RegExp('\\b' + who + '\\b', 'i').test(rec.tag || '')) out.push({ t:`Note says ${who}, tag is ${rec.tag ? rec.tag : 'empty'}`, s:`Tag it ${who} so it shows under ${who}` });
+  return out;
+}
+const oddList = () => load('inv.odd') || [];
+function oddNote(rec, why, prev){
+  let L = oddList(); if (prev) L = L.filter(o=>o.k!==oddId(prev));
+  L = L.filter(o=>o.k!==oddId(rec));
+  if (why.length) L.unshift({ k:oddId(rec), rec:{ date:rec.date, account:rec.account, category:rec.category, sub:rec.sub||'', note:rec.note||'', amount:rec.amount, tag:rec.tag||'' }, why });
+  save('inv.odd', L);
+}
+// the flagged entries still on the phone; one that's gone (deleted, or edited elsewhere) drops out
+function oddLive(){
+  const d = xd(); if (!d) return [];
+  const all = oddList(), keep = [];
+  all.forEach(o=>{ const e = (d.entries||[]).find(x=>oddId(x)===o.k); if (e) keep.push({ ...o, e }); else if (o.rec.date < (d.entriesFrom||'')) keep.push({ ...o, e:null }); });
+  if (keep.length !== all.length) save('inv.odd', keep.map(({e, ...o})=>o));
+  return keep;
+}
+var oddOpen = false;
+function oddHtml(){
+  const L = oddLive(); if (!L.length) return '';
+  const head = L.length===1 ? '1 expense to check' : `${L.length} expenses to check`;
+  return `<div class="card oddc ${oddOpen?'open':''}"><button class="oddh" data-oddtog>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${BK_WARN}"/></svg></span>
+      <span class="t">${head}<span>${oddOpen ? 'Clear each one when you’ve checked it' : esc(L[0].why[0].t) + (L.length>1 || L[0].why.length>1 ? ' · tap to see all' : '')}</span></span>
+      <svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    ${oddOpen ? L.map(o=>{ const r = o.rec; return `<div class="oddi"><div class="odd-e">${xTile(r.category)}<div style="min-width:0"><div class="t">${esc(r.note || r.sub || r.category)}</div>
+        <div class="s">${esc(oddLab(r.category, r.sub))} · ${esc(fDate(r.date))} · ${esc(r.account)}</div></div><div class="v num">${fINR2(r.amount)}</div></div>
+      <ul class="odd-r">${o.why.map(w=>`<li><i></i><div>${esc(w.t)}<span>${esc(w.s)}</span></div></li>`).join('')}</ul>
+      <div class="odd-f">${o.e ? `<button class="btn ghost" data-oddedit="${esc(o.k)}">Edit</button>` : ''}<button class="btn" data-oddok="${esc(o.k)}">Looks fine</button></div></div>`; }).join('') : ''}</div>`;
+}
+function wireOdd(){
+  $$('#spBody [data-oddtog]').forEach(b=>b.onclick=()=>{ oddOpen = !oddOpen; renderSpend(); });
+  $$('#spBody [data-oddok]').forEach(b=>b.onclick=()=>{ save('inv.odd', oddList().filter(o=>o.k!==b.dataset.oddok)); renderSpend(); });
+  $$('#spBody [data-oddedit]').forEach(b=>b.onclick=()=>{ const o = oddLive().find(x=>x.k===b.dataset.oddedit); if (o && o.e) openXSheet(o.e, 'expense'); });
+}
 async function saveMove(kind, rec, was, rq){   // rq: a retry from the banner { cid, draftId }
   // a cashback entry carrying a running total ("Cashback · total ₹4,980"): a changed amount moves the total with it
   if (kind==='income' && was && isCashback(rec.type) && rec.amount !== was.amount){
@@ -9968,6 +10088,7 @@ async function saveMove(kind, rec, was, rq){   // rq: a retry from the banner { 
     const us = reply && reply.us && !reply.us.existed ? ` · ${rec.amount<0?'withdrawal':'transfer'} added to US Stocks` : '';
     toast(`${was?'Updated':'Saved'} · ${what} ${fINR2(Math.abs(rec.amount))}` + (kind==='expense' ? budgetAlert(rec, was ? prev : null) : '') + us);
     if (recDone) recMarkDone(recDone.id, recDone.ym);
+    if (kind==='expense' && !rq){ const self = was || tmp; oddNote(rec, oddCheck(rec, self), was ? prev : null); if (activeView==='spend') renderSpend(); }
     if (kiteDone && rec.amount < 0) setTimeout(()=>kiteWalletDown(Math.abs(rec.amount)), 1600);
     loadExpenses(true);                        // rows below an insert have moved; re-read them
   }catch(e){

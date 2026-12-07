@@ -646,6 +646,8 @@ html[data-theme=dark]{--pc0:#328aea;--pc1:#6c6ad8;--pc2:#6ac2e7;--pc3:#4ec26c;--
 .xchips button{padding:7px 13px;border-radius:999px;background:var(--canvas);border:1px solid var(--card-edge);font-size:14.5px;color:var(--ink);letter-spacing:-.2px}
 .xchips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .xchips[hidden],.xlbl[hidden]{display:none}
+svg.pl{width:1em;height:1em;vertical-align:-.14em;margin-right:5px;flex:none}
+.hadd svg.pl{width:.92em;height:.92em;margin-right:3px}
 .addacc{display:block;margin:14px 16px 0;width:calc(100% - 32px);padding:13px;border-radius:var(--r-mid);background:var(--canvas);color:var(--blue);font-weight:600;font-size:16px;box-shadow:0 0 0 1px var(--card-edge)}
 .accform .seg{margin-bottom:14px}
 /* adding / editing a card: titled sections, a one-line hint under each */
@@ -2485,7 +2487,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07el';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07em';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7731,7 +7733,7 @@ function spAccountsHtml(){
     return `<div class="shr"><button class="mgpk" data-accpk="${k}" aria-haspopup="menu" aria-expanded="${accMenu===k}">${nh ? `${all.length - nh} of ${all.length}` : 'All'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
     ${accMenu===k ? `<div class="menu" role="menu">${all.map(a=>`<button role="menuitemcheckbox" aria-checked="${!ah.has(a.name)}" data-acchx="${esc(a.name)}">${esc(a.name)}<i>${ah.has(a.name)?'':CK}</i></button>`).join('')}
       ${nh ? `<button class="acall" data-accall="${k}">Show all</button>` : ''}</div>` : ''}</div>`; };
-  return head + bankBannerHtml() + ziRemindHtml() + accGroupsHtml(acc, null, { ah, pick }) + `<button class="addacc" data-addacc>+ Add account</button>`;
+  return head + bankBannerHtml() + ziRemindHtml() + accGroupsHtml(acc, null, { ah, pick }) + `<button class="addacc" data-addacc>${PLUS_I}Add account</button>`;
 }
 // The construction fund: Net Worth's For Construction rows, with the rows that
 // have a Construction account taken live from it. The table's rows carry the account's
@@ -8277,6 +8279,8 @@ function wireConstr(p){
    every save and sends them back; a gap of a paisa or more is flagged. */
 const booksNow = () => (xd()||{}).books || null;
 const booksOff = b => !!b && Math.abs(b.diff||0) >= 0.01;
+// the + on Add buttons: an icon sized to the label's text, not a typed character
+const PLUS_I = '<svg class="pl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const BK_OK = 'M5 12.5l4.5 4.5L19 7.5', BK_WARN = 'M12 8v5M12 16.5h.01M10.3 3.9L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z';
 /* Bank check: SBI and Jupiter Bank texts carry the bank's own balance. The latest one per
    account (bankBal, from the script) is set against the app's figure. Cards are left out (their
@@ -8671,7 +8675,7 @@ function cashbackHtml(a, p){
         <div class="btns"><button class="cancel" data-cbx>Cancel</button><button class="save" data-cbsave>Save</button></div></div>`;
     }
   }
-  return `<div class="cbk"><div class="hd"><h2>Cashback</h2>${form ? '' : `<button class="hadd" data-cbadd>${mode==='total' ? 'Update total' : '+ Add'}</button>`}</div>
+  return `<div class="cbk"><div class="hd"><h2>Cashback</h2>${form ? '' : `<button class="hadd" data-cbadd>${mode==='total' ? 'Update total' : PLUS_I + 'Add'}</button>`}</div>
     <div class="cbx">${(()=>{ const lt = cbLastTotal(a.name), all = lt ? lt.total + lt.since : got.reduce((x,i)=>x+i.amount,0);
       return `<div class="st"><div><span>All time</span><b class="num money">${all > 0 ? fINR(all) : '—'}</b></div><div><span>${yr} so far</span><b class="num money">${fINR(yearSum)}</b></div>${bill ? `<div><span>Last bill · ${esc(fDate(cbDue(a, lastB)))}</span><b class="num money ${byM[lastB]?'up':''}">${byM[lastB] ? fINR(byM[lastB]) : '—'}</b></div>` : `<div><span>This month</span><b class="num money ${tm?'up':''}">${tm ? fINR(tm) : '—'}</b></div>`}</div>`; })()}
     ${L.length ? `<div class="bars">${vals.map((x,i)=>`<i class="${i===5?'cur':''}" style="height:${x ? Math.max(4, x/mx*100) : 2}%"></i>`).join('')}</div>
@@ -8720,9 +8724,9 @@ function potsHtml(a, p){
       ${f.err ? `<div class="err">${esc(f.err)}</div>` : ''}
       <div class="btns">${f.edit ? '<button class="cancel del" data-potdel>Remove</button>' : ''}<button class="cancel" data-potx>Cancel</button><button class="save" data-potsave>Save</button></div></div>`; }
   const rows = L.sort((x,y)=>y.amt-x.amt).map(x=>`<button class="lr" data-pote="${esc(x.name)}"><span>${esc(x.name)}</span><b class="num money">${fINR2(x.amt)}</b></button>`).join('');
-  const sum = L.length ? `<div class="sum">${pbar(bal>0 ? tot/bal : 1.01)}<div class="ln"><span>In pots <b class="num money">${fINR2(tot)}</b></span>
+  const sum = L.length ? `<div class="sum">${pbar(bal>0 ? tot/bal : 1.01)}<div class="ln"><span>Allocated <b class="num money">${fINR2(tot)}</b></span>
       ${free >= 0 ? `<span>Free to use <b class="num money">${fINR2(free)}</b></span>` : `<span><b class="num money down">${fINR2(-free)} short</b></span>`}</div></div>` : '';
-  return `<div class="cbk pots"><div class="hd"><h2>Pots</h2>${form ? '' : '<button class="hadd" data-potadd>+ Add</button>'}</div>
+  return `<div class="cbk pots"><div class="hd"><h2>Allocations</h2>${form ? '' : '<button class="hadd" data-potadd>' + PLUS_I + 'Add</button>'}</div>
     ${L.length ? `<div class="cbx">${sum}<div class="lst">${rows}</div></div>` : ''}${form}</div>`;
 }
 function wirePots(p){
@@ -8742,9 +8746,9 @@ function wirePots(p){
     const k = `pot:${a.name}:${n}`; again(); await setDef(k, ''); again(); };
   const sv = $('#page [data-potsave]'); if (sv) sv.onclick = async ()=>{ keep();
     const f = p.pot, n = String(f.name||'').trim().replace(/:/g,' ').slice(0,40), v = Math.round((Number(f.amt)||0)*100)/100;
-    if (!n){ f.err = 'Pick a pot or give it a name.'; again(); return; }
+    if (!n){ f.err = 'Pick an allocation or give it a name.'; again(); return; }
     if (!(v>0)){ f.err = 'Enter an amount.'; again(); return; }
-    if (!f.edit && potsOf(a.name).some(x=>x.name.toLowerCase()===n.toLowerCase())){ f.err = 'There’s already a pot with that name.'; again(); return; }
+    if (!f.edit && potsOf(a.name).some(x=>x.name.toLowerCase()===n.toLowerCase())){ f.err = 'There’s already an allocation with that name.'; again(); return; }
     const old = POT_LINK.includes(n) ? potsAll().find(x=>x.name===n && x.acc!==a.name) : null;   // Zakat, Interest, Taxes live in one account
     p.pot = null; haptic(6); again();
     if (old) await setDef(old.key, '');
@@ -8859,7 +8863,7 @@ function ziBankHtml(a, p){ p = p || {};
   const list = (pend ? `<div class="lr due"><span>${esc(qLabel(next))}<small>${next===due ? 'Due now' : 'From 25 ' + qMon(next)}</small></span><em>Pending</em></div>` : '')
     + rows.slice().reverse().slice(0, p.ziAll ? 99 : (pend ? 0 : 1)).map(r=>{ const inner = `<span>${esc(label(r))}<small>${meta(r)}</small></span><b class="num money ${r.v[col]>0?'':'nil'}">${r.v[col]>0 ? '+' + fINR2(r.v[col]) : fINR2(0)}</b>`;
       return mLink(r) ? `<button class="lr" data-zie="${r.date}">${inner}</button>` : `<div class="lr">${inner}</div>`; }).join('');   // a quarter saved from the app (its Money entry carries the quarter) opens to edit
-  return `<div class="cbk zint"><div class="hd"><h2>Interest</h2>${pend ? `<button class="hadd" data-ziq="${next}">+ Add ${esc(qLabel(next).replace(/ \d+$/,''))}</button>` : ''}</div>
+  return `<div class="cbk zint"><div class="hd"><h2>Interest</h2>${pend ? `<button class="hadd" data-ziq="${next}">${PLUS_I}Add ${esc(qLabel(next).replace(/ \d+$/,''))}</button>` : ''}</div>
     <div class="cbx"><div class="st"><div><span>All time</span><b class="num money">${fINR(all)}</b></div><div><span>${esc(fy)}</span><b class="num money">${fINR(fySum)}</b></div><div><span>Last quarter</span><b class="num money up">${lastQ && lastQ.v[col] ? fINR(lastQ.v[col]) : '—'}</b></div></div>
     <div class="bars">${sv.map((v,i)=>`<i class="${i===curI?'cur':''} ${v?'':'nil'}" style="height:${v ? Math.max(4, v/mx*100) : 2}%"></i>`).join('')}</div>
     <div class="bl">${slots.map(q=>`<span>${qMon(q)}</span>`).join('')}</div>
@@ -8977,13 +8981,13 @@ function ziPageBody(p){
       <div class="spstats lcr"><div><span>Earned</span>${kq(I.earned)}</div><div><span>Given</span>${kq(I.given, 'up')}</div></div></div>
     <div class="card tight zsrc">${row('Banks', b.cols.length + ' accounts · from the quarterly entries', fINR(I.sources.banks))}
       <div class="zbk">${per.map(([c,v])=>`<div class="hrow"><span>${esc(ziLabel(c))}</span><b class="num money">${fINR(v)}</b></div>`).join('')}</div>
-      <button class="zmore zadd" data-ziq="${esc(ziAddQ())}">+ Add ${esc(qLabel(ziAddQ()).replace(/ \d+$/,''))} interest</button>
+      <button class="zmore zadd" data-ziq="${esc(ziAddQ())}">${PLUS_I}Add ${esc(qLabel(ziAddQ()).replace(/ \d+$/,''))} interest</button>
       ${row('Indian Stocks', '', fINR(I.sources.stocks))}${row('Mutual Funds', '', fINR(I.sources.mf))}${row('Dividends', '', fINR(I.sources.dividends))}</div>
     <div class="sechead"><h2>Interest given</h2><span class="zsub">Donation · Interest</span></div>
     <div class="card tight">${I.pays.length ? I.pays.slice(0, p.allI ? 999 : 8).map(pay).join('') : '<div class="empty">Nothing given yet</div>'}
       ${I.pays.length > 8 && !p.allI ? `<button class="zmore" data-zall="I">Show all ${I.pays.length}</button>` : ''}</div>`;
   } else if (p.kind==='interest' && z.interestError) h += `<div class="card"><div class="empty">Interest: ${esc(z.interestError)}</div></div>`;
-  return h + (p.kind==='zakat' ? `<div class="zbtns"><button data-zgive="Jakat">+ Give zakat</button></div>` : `<div class="zbtns"><button data-zgive="Interest">+ Give interest</button></div>`);
+  return h + (p.kind==='zakat' ? `<div class="zbtns"><button data-zgive="Jakat">${PLUS_I}Give zakat</button></div>` : `<div class="zbtns"><button data-zgive="Interest">${PLUS_I}Give interest</button></div>`);
 }
 function wireZiPage(p){
   const again = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };

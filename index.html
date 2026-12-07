@@ -583,7 +583,7 @@ html[data-theme=dark] .mpick-g button,html[data-theme=dark] .mpick-h button{back
 .captabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--blue)}
 .capx[hidden]{display:none}
 .capmore2{display:flex;align-items:center;justify-content:center;gap:3px;margin:8px auto -8px;padding:4px 10px;font-size:13.5px;font-weight:500;color:var(--ink-2)}.capmore2 svg{width:15px;height:15px;transition:transform .2s}.capmore2.on svg{transform:rotate(180deg)}
-.asum .capx .hrow:first-child{margin-top:6px}
+.asum .capx .hrow:first-child,.pg-hero .capx .hrow:first-child{margin-top:6px}
 .tipv{cursor:pointer}.tipb{position:fixed;z-index:80;transform:translate(-50%,-100%);margin-top:-8px;background:var(--ink);color:var(--canvas);font-size:13px;font-weight:600;padding:6px 10px;border-radius:9px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .iotabs{display:grid;grid-template-columns:1fr 1fr;margin:0 16px 12px;border-bottom:1px solid var(--hairline)}
 .iotabs button{padding:10px 4px 11px;font-size:15px;color:var(--ink-2);border-bottom:3px solid transparent;margin-bottom:-1px}
@@ -2460,7 +2460,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-06ed';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07ef';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3440,6 +3440,7 @@ function renderAssets(holdings, usdInr){
       const mo = usdOut ? (v => usd.format(v)) : (v => fINR(v));
       const xr = capSel ? (catXirr['Indian Stocks|'+capSel] ?? null) : nwRow && nwRow.xirr!=null ? nwRow.xirr : null;
       el.hidden = false;
+      el._fig = { total, ret, invested, usdOut: native && !inrMode, inr: total * (native && !inrMode ? fx : 1), nwTot: (nwA.find(a=>a.isTotal)||{}).value };   // for More, below
       // short side figures: dollars in K / M, rupees in K / L / Cr
       const dp2 = (n, d) => String(+n.toFixed(d));
       const km = v => { const x=Math.abs(v);
@@ -3506,6 +3507,21 @@ function renderAssets(holdings, usdInr){
         <div class="hrow"><span>Share of portfolio</span><b>${st.alloc!=null ? fPct(st.alloc,false) : '—'}</b></div></div><button class="capmore2 ${capOpen?'on':''}" data-capmore aria-expanded="${capOpen}">${capOpen ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>`); }
     const cm = $('#assetSum [data-capmore]'); if (cm) cm.onclick = ()=>{ capOpen = !capOpen; renderAssets(all0, usdInr); };
   } else $('#capWrap').innerHTML = '';
+  // every other card (All, a category, Indian Stocks › All): the same More / Less figures at its foot
+  { const card = $('#assetSum'), F = card && card._fig;
+    if (F && !card.hidden && !(capOn && capTab!=='All')){
+      const us = F.usdOut, mny = v => us ? (v<0?'−':'') + usd2.format(Math.abs(v)) : fINR2(v), sp = v => `${v<0?'−':v>0?'+':''}${mny(Math.abs(v))}`;
+      const rz = rows.reduce((a,h)=>a + (h.realized||0) * (isUSD(h) && !us ? fx : 1), 0), tot = rz + F.ret, n = rows.filter(h=>(h.qty==null || Number(h.qty) > 0) && (h.value||0) > 0).length;
+      const pc = v => F.invested ? ` <em class="${cls(v)}">(${fPct(v/F.invested,false)})</em>` : '';
+      const share = assetCat!=='All' && F.nwTot ? F.inr / F.nwTot : null;
+      card.insertAdjacentHTML('beforeend', `
+        <div class="capx" ${capOpen ? '' : 'hidden'}>
+        <div class="hrow"><span>Realised</span><b class="${cls(rz)}">${sp(rz)}</b></div>
+        <div class="hrow"><span>Total P&amp;L${pc(tot)}</span><b class="${cls(tot)}">${sp(tot)}</b></div>
+        <div class="hrow"><span>Holdings</span><b>${n}</b></div>
+        ${share!=null ? `<div class="hrow"><span>Share of portfolio</span><b>${fPct(share,false)}</b></div>` : ''}</div><button class="capmore2 ${capOpen?'on':''}" data-capmore aria-expanded="${capOpen}">${capOpen ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>`);
+      const cm = $('#assetSum [data-capmore]'); if (cm) cm.onclick = ()=>{ capOpen = !capOpen; renderAssets(all0, usdInr); };
+    } }
   // Crypto: the card's total is the balance you type on the Crypto tab (Net Worth), the coins are units × price.
   // What's left over (rewards, staking, coins not traded through Transactions) gets its own line, so the list adds up.
   const crNW = assetCat==='Crypto' ? ((D && D.data && D.data.netWorth && D.data.netWorth.assets) || []).find(a=>!a.isTotal && assetCatFor(a.name, all)==='Crypto') : null;
@@ -5560,6 +5576,7 @@ function renderPage(){
     const usdRow = (h0 && h0.category==='US Stocks');
     if (p.showChart) drawHist(p.ticker, usdRow);
     $$('#page [data-div]').forEach(b=>b.onclick=()=>pushPage({ kind:'dividends', ticker:p.ticker }));
+    $$('#page [data-hmore]').forEach(b=>b.onclick=()=>{ p.more = !p.more; const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; });
     $$('#page [data-ht]').forEach(b=>b.onclick=()=>{ p.tab=b.dataset.ht; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
     $$('#page [data-hr]').forEach(b=>b.onclick=()=>{ histRange=b.dataset.hr; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
   }
@@ -5797,37 +5814,40 @@ function holdingBody(ticker){
     const pct = inrOn ? (inv ? ret/inv : null) : h.pnlPct!=null ? h.pnlPct : (h.invested ? ret/h.invested : null);
     // Master List keeps Day in rupees on US rows — same conversion as the Assets list
     const day = h.day==null ? null : isUS ? (fx ? h.day/fx : null) : h.day;   // in $; m() turns it back to ₹ when switched
-    // 1 · value, current returns under it, then the history chart — like the Overview hero
+    const mm = usdRow ? m : inrOn ? v => v==null ? '—' : '₹' + inr.format(Math.round(Math.abs(v*k))) : fINR;   // whole rupees so three fit across
+    const sgn = (v, f=m) => v==null ? '—' : `${v<0?'−':v>0?'+':''}${f(Math.abs(v))}`;
+    const toInr = x => (x.category==='US Stocks' ? (x.value||0)*(fx||1) : (x.value||0));
+    const allH = d.holdings || [], tot = allH.reduce((a,x)=>a+toInr(x),0);
+    const catTot = allH.filter(x=>x.category===cat).reduce((a,x)=>a+toInr(x),0);
+    const wAll = tot ? toInr(h)/tot : null, wCat = catTot ? toInr(h)/catTot : null;
+    // XIRR from this ticker's own orders (in rupees) and what it's worth today
+    // short figures in the top row (₹36k, $1.2k), as on a category's card; a tap shows the exact amount
+    const sk = v => { if (v==null) return '—'; const x = Math.abs(v*k); if (usdRow) return '$' + (x>=1e6 ? +(x/1e6).toFixed(2)+'M' : x>=1e3 ? +(x/1e3).toFixed(x>=1e4?1:2)+'k' : x.toFixed(0)); return fKL(x); };
+    const xr = c.txns && (!isUS || fx) ? platXirr(txns, toInr(h)) : null, top1 = pageStack[pageStack.length-1] || {};
+    // 1 · value, today, then Invested · P&L · XIRR, the chart, and the rest under More — like a category's card
     card = `<div class="card pg-card pg-hero">
       <div class="pg-id">${tickerTile({ticker, category:cat})}
         <div class="grow"><div class="t">${esc(ticker)}</div>${h.ltp!=null?`<div class="s"><span class="num money">${pm(h.ltp)}</span></div>`:''}</div>   <!-- just the price under the name -->
         ${chartToggle((pageStack[pageStack.length-1]||{}).showChart)}${ccy}</div>   <!-- as on the US Stocks card: chart button, then $ / ₹ at the edge -->
       <div class="pg-big num money">${bigAmt(m(h.value))}</div>
       ${day!=null?`<div class="pg-sub num money"><span class="grp">${dayPill(day*k, m0, h.dayPct)} <span class="k">today</span></span></div>`:''}
+      <div class="arow num">
+        <div><span>Invested</span><b class="money tipv" data-full="${esc(sgn(inv,m))}">${sk(inv)}</b></div>
+        <div><span>Current P&amp;L</span><b class="money tipv ${cls(ret)}" data-full="${esc((ret>0?'+':'') + sgn(ret,m))}">${ret>0?'+':ret<0?'−':''}${sk(Math.abs(ret||0))}${pct!=null?` <i>(${fPct(pct)})</i>`:''}</b></div>
+        <div><span>XIRR</span><b class="${xr!=null?cls(xr):''}">${xr!=null?fPct(xr,false):c.txns||c.err?'—':'…'}</b></div>
+      </div>
       ${histInner(ticker, (pageStack[pageStack.length-1]||{}).showChart)}
+      <div class="capx" ${top1.more ? '' : 'hidden'}>
+        <div class="hrow"><span>Avg cost</span><b>${pm(h.avg)}</b></div>
+        <div class="hrow"><span>Quantity</span><b>${qtyFmt(h.qty)}</b></div>
+        <div class="hrow"><span>Realised</span><b class="${cls(h.realized)}">${sgn(h.realized,mm)}</b></div>
+        <div class="hrow"><span>Total P&amp;L${inv && h.totalPnl!=null ? ` <em class="${cls(h.totalPnl)}">(${fPct(h.totalPnl/inv,false)})</em>` : ''}</span><b class="${cls(h.totalPnl)}">${sgn(h.totalPnl,mm)}</b></div>
+        ${wAll!=null?`<div class="hrow"><span>Share of portfolio</span><b>${fPct(wAll,false)}</b></div>`:''}
+        ${wCat!=null&&cat?`<div class="hrow"><span>Share of ${esc(CAT_LABEL[cat]||cat)}</span><b>${fPct(wCat,false)}</b></div>`:''}
+        ${divs.length?`<button class="hrow hlink" data-div><span>Dividends earned</span><b>${m(divTot)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></b></button>`:''}
+      </div><button class="capmore2 ${top1.more?'on':''}" data-hmore aria-expanded="${!!top1.more}">${top1.more ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>
     </div>
 `;
-    // Overview tiles — label over value, two per row
-    // Whole rupees in the tiles so three fit across; dollars keep their cents
-    const mm = usdRow ? m : inrOn ? v => v==null ? '—' : '₹' + inr.format(Math.round(Math.abs(v*k))) : fINR;   // whole rupees so three fit across
-    const sgn = (v, f=m) => v==null ? '—' : `${v<0?'−':v>0?'+':''}${f(Math.abs(v))}`;
-    // Share of the whole portfolio and of this category, both in rupees
-    const toInr = x => (x.category==='US Stocks' ? (x.value||0)*(fx||1) : (x.value||0));
-    const allH = d.holdings || [], tot = allH.reduce((a,x)=>a+toInr(x),0);
-    const catTot = allH.filter(x=>x.category===cat).reduce((a,x)=>a+toInr(x),0);
-    const wAll = tot ? toInr(h)/tot : null, wCat = catTot ? toInr(h)/catTot : null;
-    stats = `<div class="card hstats num"><div class="kgrid">
-      <div><span>Invested</span><b>${mm(inv)}</b></div>
-      <div><span>Avg cost</span><b>${pm(h.avg)}</b></div>
-      <div><span>Quantity</span><b>${qtyFmt(h.qty)}</b></div>
-      <div><span>Current P&amp;L${pct!=null?` <em class="${cls(pct)}">(${fPct(pct)})</em>`:''}</span><b class="${cls(ret)}">${sgn(ret,mm)}</b></div>
-      <div><span>Realised</span><b class="${cls(h.realized)}">${sgn(h.realized,mm)}</b></div>
-      <div><span>Total P&amp;L</span><b class="${cls(h.totalPnl)}">${sgn(h.totalPnl,mm)}</b></div>
-    </div>
-    ${wAll!=null?`<div class="hrow"><span>Share of portfolio</span><b>${fPct(wAll,false)}</b></div>`:''}
-    ${wCat!=null&&cat?`<div class="hrow"><span>Share of ${esc(CAT_LABEL[cat]||cat)}</span><b>${fPct(wCat,false)}</b></div>`:''}
-    ${divs.length?`<button class="hrow hlink" data-div><span>Dividends earned</span><b>${m(divTot)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></b></button>`:''}
-    </div>`;
   } else {
     card = `<div class="card pg-card">
       <div class="pg-id">${tickerTile({ticker, category:cat})}

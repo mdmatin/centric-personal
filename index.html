@@ -277,6 +277,7 @@ b.money,b.num,strong.money{font-weight:600}
 .loadend{text-align:center;padding:14px 16px 0;font-size:12.5px;color:var(--ink-3)}
 .htools{display:flex;align-items:center;justify-content:space-between;margin:0 16px 8px}.htools[hidden],#assetSearch[hidden]{display:none}
 #pgSearch[hidden]{display:none}
+.sechead.pghd{align-items:center}.pgtl{display:flex;align-items:center;gap:10px;margin:-8px 0}.pgtl[hidden]{display:none}.pgtl .hsort{padding:6px 0}.sechead .pgtl .hsbtn{width:34px;height:34px;padding:0;margin:0;display:grid;place-items:center;flex:none;background:var(--canvas);border-color:transparent;color:var(--ink-2)}.pgtl .hsbtn svg{width:16px;height:16px}
 .hsort{position:relative;display:flex;align-items:center;gap:5px;font-size:14px;color:var(--ink-2);padding:6px 2px}
 .hsort b{color:var(--ink);font-weight:600}.hsort svg{width:13px;height:13px;color:var(--ink-3)}
 .hsort select{position:absolute;inset:0;width:100%;opacity:0;font-size:16px;-webkit-appearance:none;appearance:none}
@@ -2488,7 +2489,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07eo';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07ep';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5937,11 +5938,12 @@ function pgHoldTools(top, rows){
   const pDay = r => { const h = mst.get(String(r.ticker).toUpperCase()); return h && h.day!=null && h.qty>0 ? h.day * Math.min(1, r.qty / h.qty) : -Infinity; };
   const PS = { value:(a,b)=>b.value-a.value, pnl:(a,b)=>(b.value-b.invested)-(a.value-a.invested), day:(a,b)=>pDay(b)-pDay(a), az:(a,b)=>String(a.ticker).localeCompare(String(b.ticker)) };
   const sorted = rows.slice().sort(PS[pS] || PS.value), sOpen = !!top.q || !!top.sopen;
-  const tools = rows.length > 1 ? `<div class="htools" id="pgTools" ${sOpen?'hidden':''}><label class="hsort"><span>Sort</span><b>${esc((HSORT.find(x=>x[0]===pS)||HSORT[0])[1])}</b>${chev('M6 9l6 6 6-6')}
+  // in the Holdings title row (as the search icon sits beside a title elsewhere), so it lines up with it
+  const tools = rows.length > 1 ? `<span class="pgtl" id="pgTools" ${sOpen?'hidden':''}><label class="hsort"><span>Sort</span><b>${esc((HSORT.find(x=>x[0]===pS)||HSORT[0])[1])}</b>${chev('M6 9l6 6 6-6')}
         <select data-psort aria-label="Sort holdings">${HSORT.map(([k,l])=>`<option value="${k}" ${k===pS?'selected':''}>${l}</option>`).join('')}</select></label>
-      <button class="hsbtn" data-psrch aria-label="Search holdings">${SRCH_ICON}</button></div>
-    <div class="search pg-srch" id="pgSearch" ${sOpen?'':'hidden'}>${searchInner(top.q, 'Search holdings')}</div>` : '';
-  return { sorted, tools };
+      <button class="hsbtn" data-psrch aria-label="Search holdings">${SRCH_ICON}</button></span>` : '';
+  const box = rows.length > 1 ? `<div class="search pg-srch" id="pgSearch" ${sOpen?'':'hidden'}>${searchInner(top.q, 'Search holdings')}</div>` : '';
+  return { sorted, tools, box };
 }
 function wirePgHoldTools(p){
   const tl = $('#pgTools'), sb = $('#pgSearch'), si = sb && sb.querySelector('input'); if (!tl || !si) return;
@@ -6028,9 +6030,9 @@ function platformBody(name){
     ${pdivs.length ? `<button class="hrow hlink" data-pdiv><span>Dividends earned</span><b class="money">${(()=>{ const dv = pdivs.reduce((a,x)=>a+x.amount,0); return hasUS && !usdOn ? fINR2(dv*fx) : nativeMoney(true)(dv); })()}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></b></button>` : ''}
     <div class="hrow tr2"><span>Total P&amp;L${tp!=null?` <em class="${cls(tp)}">(${arrowPct(tp)})</em>`:''}</span><b class="money">${(ret+rl)<0?'−':(ret+rl)>0?'+':''}${fM(Math.abs(ret+rl))}</b></div>
     </div>`;
-  const { sorted, tools } = pgHoldTools(top, rows);
-  const held = `<div class="sechead"><h2>Holdings</h2></div>
-    ${tools}
+  const { sorted, tools, box } = pgHoldTools(top, rows);
+  const held = `<div class="sechead pghd"><h2>Holdings</h2>${tools}</div>
+    ${box}
     <div class="card tight" id="pgList">${sorted.map(r=>{
       const g = r.value-r.invested, gp = r.invested ? g/r.invested : null;
       return `<div class="row tap" data-t="${esc(r.ticker)}" data-q="${esc(qWords(r.ticker, r.category, CAT_LABEL[r.category], r.buckets.join(' ')))}">${tickerTile(r)}
@@ -6119,9 +6121,9 @@ function bucketBody(name){
     <div class="hrow"><span>Realised</span><b class="money">${fINR(rl)}</b></div>
     <div class="hrow tr2"><span>Total P&amp;L${tp!=null?` <em class="${cls(tp)}">(${arrowPct(tp)})</em>`:''}</span><b class="money">${tot<0?'−':tot>0?'+':''}${fINR(Math.abs(tot))}</b></div>
     </div>`;
-  const { sorted, tools } = pgHoldTools(top, rows);
-  const held = `<div class="sechead"><h2>Holdings</h2></div>
-    ${tools}
+  const { sorted, tools, box } = pgHoldTools(top, rows);
+  const held = `<div class="sechead pghd"><h2>Holdings</h2>${tools}</div>
+    ${box}
     <div class="card tight" id="pgList">${sorted.map(r=>{
       const g = r.value-r.invested, gp = r.invested ? g/r.invested : null;
       return `<div class="row tap" data-t="${esc(r.ticker)}" data-q="${esc(qWords(r.ticker, r.category, CAT_LABEL[r.category], r.plats.join(' ')))}">${tickerTile(r)}

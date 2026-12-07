@@ -277,7 +277,8 @@ b.money,b.num,strong.money{font-weight:600}
 .loadend{text-align:center;padding:14px 16px 0;font-size:12.5px;color:var(--ink-3)}
 .htools{display:flex;align-items:center;justify-content:space-between;margin:0 16px 8px}.htools[hidden],#assetSearch[hidden]{display:none}
 #pgSearch[hidden]{display:none}
-.lpills.dues{margin:0 16px 4px}
+.lpills.dues{margin:-4px 16px 4px;gap:5px}   /* 10px under the Liquid card */
+.lpills.dues button{flex:0 1 auto;padding:7px 9px 7px 7px;gap:5px}   /* the icon sits concentric in the pill's round end */
 .sechead.pghd{align-items:center}.pgtl{display:flex;align-items:center;gap:10px;margin:-8px 0}.pgtl[hidden]{display:none}.pgtl .hsort{padding:6px 0}.sechead .pgtl .hsbtn{width:34px;height:34px;padding:0;margin:0;display:grid;place-items:center;flex:none;background:var(--canvas);border-color:transparent;color:var(--ink-2)}.pgtl .hsbtn svg{width:16px;height:16px}
 .hsort{position:relative;display:flex;align-items:center;gap:5px;font-size:14px;color:var(--ink-2);padding:6px 2px}
 .hsort b{color:var(--ink);font-weight:600}.hsort svg{width:13px;height:13px;color:var(--ink-3)}
@@ -2493,7 +2494,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07ey';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07ez';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -10393,7 +10394,7 @@ function swipeTabs(V, o){
   V.addEventListener('touchstart', e=>{ const t = e.touches[0]; on = null; dx = 0; t0 = Date.now();
     const skip = e.touches.length!==1 || document.body.classList.contains('selecting') || !V.classList.contains('active') && V.classList.contains('view')
       || (o.on && !o.on()) || t.clientX < 28
-      || e.target.closest('.mbscroll, .lscroll, .chart, .vbg-ch, .ranges, .chips, .captabs, .lpills.drag, input, textarea, select, .ed' + (o.inScroll ? '' : ', [class*="scroll"]')) || (o.skip && o.skip(e.target));   // inScroll: a sheet whose whole body scrolls up and down
+      || e.target.closest('.mbscroll, .lscroll, .chart, .vbg-ch, .ranges, .chips, .captabs, .lpills, input, textarea, select, .ed' + (o.inScroll ? '' : ', [class*="scroll"]')) || (o.skip && o.skip(e.target));   // inScroll: a sheet whose whole body scrolls up and down
     x0 = skip ? null : t.clientX; y0 = t.clientY; }, { passive:true });
   V.addEventListener('touchmove', e=>{ if (x0==null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
     if (on==null && Math.hypot(dx, dy) > 6) on = Math.abs(dx) > Math.abs(dy) * 1.2;

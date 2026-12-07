@@ -2520,7 +2520,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-08k';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-08l';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7011,6 +7011,7 @@ function openDraft(d){
   const tpl = { amount:d.amount, date:d.date, note:capsOff(d.note), draft:d.id };
   if (d.kind==='transfer') Object.assign(tpl, { from:d.from||'', to:d.to||'', desc:capsOff(d.desc) });
   else Object.assign(tpl, { account:d.account||'', category:d.category||'', sub:d.sub||'', type:d.type||'', source:capsOff(d.source), desc:capsOff(d.desc) });
+  if (!String(tpl.note||'').trim() && String(tpl.desc||'').trim()){ tpl.note = tpl.desc; tpl.desc = ''; }   // what the text says fills Note first; Description only when Note is taken
   openXSheet(null, d.kind==='transfer' ? 'transfer' : d.kind==='income' ? 'income' : 'expense', tpl);
   if (d.check) toast('From a card OTP — check the payment went through');
 }
@@ -7625,7 +7626,7 @@ function monthLineChart(months, vals, sel, budFn, bud, fit){
    every month, and that month's entries. No budget. */
 // an income type's groups: Salary by company, Interest by bank, Cashback by card (Amazon Pay and ICICI A-Pay are one card);
 // anything else by its Company column — blanks are Unspecified. Only how the app groups rows: the sheet isn't touched.
-const INC_BY = { Salary:'By company', Interest:'By bank', Cashback:'By card' };
+const INC_BY = { Salary:'Company', Interest:'Bank', Cashback:'Credit card' };
 function incKey(i){ const t = i.type||'Other', acc = String(i.account||'').trim(), src = String(i.source||'').trim();
   if (t==='Interest') return acc || 'Unspecified';
   if (t==='Cashback') return /amazon|a-?pay/i.test(acc) ? 'Amazon Pay' : acc || 'Unspecified';
@@ -7657,7 +7658,7 @@ function inccatBody(p){
       <div class="cx-th"><span>Trend</span>${yearTot ? `<span class="num money">Avg ${fCmp(yearTot/12)} a month</span>` : ''}</div>
       <div class="cx-trend">${chart}</div>
     </div>
-    ${srcRows ? `<div class="sechead"><h2>${INC_BY[t] || 'By source'}</h2></div>${srcRows}` : ''}
+    ${srcRows ? `<div class="sechead"><h2>${INC_BY[t] || 'Company'}</h2></div>${srcRows}` : ''}
     <div class="sechead"><h2>Entries</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
     ${rows ? `<div class="card tight">${rows}</div>` : '<div class="card tight"><div class="empty">Nothing of this type this month</div></div>'}`;
 }

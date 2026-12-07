@@ -2489,7 +2489,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-07eq';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-07er';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6162,7 +6162,7 @@ async function loadExpenses(fresh){
   try{
     const j = await api(fresh ? {action:'expenses', fresh:'1'} : {action:'expenses'});
     if (seq !== xSeq || xPending){ xAgain = true; return; }
-    X = { at: Date.now(), data: j.data }; recApplyMarks(); save('inv.exp', X); paintDfab(); autoClearDrafts();
+    X = { at: Date.now(), data: j.data }; recApplyMarks(); oddScan(); save('inv.exp', X); paintDfab(); autoClearDrafts();
     if (activeView==='spend') renderSpend();
     if (activeView==='home' && D) renderHome(D.data);
     if (activeView==='trend' && D) renderTrends(D.data.daily, D.data.monthly);   // cash in accounts is live
@@ -10061,7 +10061,22 @@ function oddNote(rec, why, prev){
   let L = oddList(); if (prev) L = L.filter(o=>o.k!==oddId(prev));
   L = L.filter(o=>o.k!==oddId(rec));
   if (why.length) L.unshift({ k:oddId(rec), rec:{ date:rec.date, account:rec.account, category:rec.category, sub:rec.sub||'', note:rec.note||'', amount:rec.amount, tag:rec.tag||'' }, why });
-  save('inv.odd', L);
+  save('inv.odd', L);  oddSeen([oddId(rec)]);
+}
+// entries already looked at (kept on the phone), so a refresh never flags one twice or brings back one you cleared
+function oddSeen(add){ const S = load('inv.oddSeen'); if (!add) return S ? new Set(S) : null;
+  const n = new Set(S || []); add.forEach(k=>n.add(k)); save('inv.oddSeen', [...n].slice(-800)); }
+// after every load: check the last fortnight's expenses that haven't been checked yet — ones added from
+// another phone, the Shortcut, or a save that was re-sent — so nothing skips the check. The first run
+// checks only the last two days and notes the rest as seen.
+function oddScan(){
+  const d = xd(); if (!d) return;
+  const t = new Date(todayISO()+'T00:00:00'); t.setDate(t.getDate() - 14); const from = t.toISOString().slice(0,10);
+  const recent = (d.entries||[]).filter(e=>e.date >= from && e.amount > 0 && !String(e.row||'').startsWith('new'));
+  let S = oddSeen();
+  if (!S){ const t2 = new Date(todayISO()+'T00:00:00'); t2.setDate(t2.getDate() - 2); const c2 = t2.toISOString().slice(0,10);   // first run: only the last two days
+    oddSeen(recent.filter(e=>e.date < c2).map(oddId)); S = oddSeen() || new Set(); }
+  recent.forEach(e=>{ if (S.has(oddId(e))) return; const why = oddCheck(e, e); oddNote(e, why); });
 }
 // the flagged entries still on the phone; one that's gone (deleted, or edited elsewhere) drops out
 function oddLive(){

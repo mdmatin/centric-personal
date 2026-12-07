@@ -439,7 +439,7 @@ body.nosel,body.nosel *{-webkit-touch-callout:none!important;-webkit-user-select
 #lsBar,#selBar{z-index:30}
 .sechead .hsbtn[data-pgq]{align-self:center;width:34px;height:34px;padding:0;margin:-6px 0;display:grid;place-items:center;flex:none;color:var(--ink-2)}.sechead .hsbtn[data-pgq] svg{width:16px;height:16px}.search.pgq{margin:0 16px 12px}
 .cx-top .fbtn{width:36px;height:36px;align-self:flex-start}.cx-top .fbtn svg{width:18px;height:18px}
-.cx-tgf{margin:12px 0 2px;display:flex;gap:8px;flex-wrap:wrap}   /* above an open page, so picking rows on a category page shows the sum */#lsheet.lsel .xscroll{padding-bottom:110px}
+.cx-tgf{margin:12px 0 2px;display:flex;gap:8px;flex-wrap:wrap}.cx-hero .fchip{margin:12px 0 0}   /* above an open page, so picking rows on a category page shows the sum */#lsheet.lsel .xscroll{padding-bottom:110px}
 #lsheet .daygroup{margin-left:8px;margin-right:8px}
 /* a category's year: its months as a table (Month · of budget · Expense), like List */
 .ctab .lh,.ctab .lr{display:grid;grid-template-columns:1fr 1.1fr 1.3fr;align-items:center;column-gap:8px}
@@ -2520,7 +2520,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-08i';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-08k';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5441,6 +5441,7 @@ function catList(p){
   if (p.kind==='expcat' && p.tf){ const o = {}; tfList(p.tf).forEach(e=>{ o[e.category] = (o[e.category]||0) + e.amount; }); const L = Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>o[b]-o[a]); if (!L.includes(p.cat)) L.push(p.cat); return L; }
   if (p.kind==='exptag'){ const o = tagSpend(p.ym), L = Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>(a==='') - (b==='') || o[b]-o[a]); if (!L.includes(p.tag)) L.push(p.tag); return L; }
   if (p.kind==='expsub' && p.tf){ const o = {}; tfList(p.tf).filter(e=>e.category===p.cat).forEach(e=>{ const k = e.sub||'Other'; o[k] = (o[k]||0) + e.amount; }); const L = Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>o[b]-o[a]); if (!L.includes(p.sub)) L.push(p.sub); return L; }
+  if (p.kind==='incsub'){ const o = {}; incAll(p.cat).filter(i=>i.date.slice(0,7)===p.ym).forEach(i=>{ const k = incKey(i); o[k] = (o[k]||0) + i.amount; }); const L = Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>o[b]-o[a]); if (!L.includes(p.sub)) L.push(p.sub); return L; }
   if (p.kind==='expsub'){ const o = subSpend(p.cat, p.ym), L = Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>o[b]-o[a]); if (!L.includes(p.sub)) L.push(p.sub); return L; }
   const src = p.kind==='inccat' ? monthIncome(p.ym) : personal(xMonth(p.ym));
   const L = Object.keys(src).filter(k=>src[k]>0).sort((a,b)=>src[b]-src[a]);
@@ -5458,17 +5459,49 @@ function catPill(p){
     <button data-pym="1" aria-label="Next month" ${ym>=ymNow()?'disabled':''}>${chv('M9 5l7 7-7 7')}</button></div>`;
 }
 function catStep(p){
-  const L = catList(p), i = L.indexOf(p.kind==='expsub' ? p.sub : p.kind==='exptag' ? p.tag : p.cat); if (L.length < 2) return '';
+  const L = catList(p), i = L.indexOf(p.kind==='expsub' || p.kind==='incsub' ? p.sub : p.kind==='exptag' ? p.tag : p.cat); if (L.length < 2) return '';
   const arrow = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   return `<div class="pg-step cstep"><button data-cstep="-1" aria-label="Previous category" ${i<=0?'disabled':''}>${arrow('M15 5l-7 7 7 7')}</button>
       <button data-cstep="1" aria-label="Next category" ${i>=L.length-1?'disabled':''}>${arrow('M9 5l7 7-7 7')}</button></div>`;
 }
 // a category or subcategory page: a filter button for tags, in place of the next / previous arrows
-function tagFiltOn(p){ return p.tf ? p.tf.pick.length > 0 : !!(p.tg && p.tg.length); }
-function tagFiltBtn(p){ return `<button class="fbtn ${tagFiltOn(p)||p.tgo?'on':''}" data-tgfilt aria-label="Filter by tag" aria-expanded="${p.tgo?'true':'false'}">${FILTER_IC}</button>`; }
-function tagFiltPanel(p){ if (!p.tgo) return '';
-  const pk = new Set(p.tf ? p.tf.pick : (p.tg||[])), tags = tagsAll().concat(['']); pk.forEach(t=>{ if (!tags.includes(t)) tags.unshift(t); });
-  return `<div class="cx-tgf">${tags.map(t=>`<button class="chip ${pk.has(t)?'on':''}" data-tgfc="${esc(t)}">${esc(t || 'No tag')}</button>`).join('')}</div>`; }
+function tagFiltOn(p){ return (p.tf ? p.tf.pick.length > 0 : !!(p.tg && p.tg.length)) || !!(p.acf && p.acf.length); }
+function tagFiltBtn(p){ return `<button class="fbtn ${tagFiltOn(p)?'on':''}" data-tgfilt aria-label="Filter by tag or account">${FILTER_IC}</button>`; }
+// what's filtered, as Activity shows it: one chip per filter, ✕ clears it
+function tagFiltPanel(p){ const pick = p.tf ? p.tf.pick : (p.tg||[]), ak = p.acf||[];
+  if (!pick.length && !ak.length) return '';
+  const whole = ak.length > 1 && txAccGroups().find(([, L])=>L.length===ak.length && L.every(n=>ak.includes(n)));
+  const al = !ak.length ? '' : ak.length===1 ? ak[0] : whole ? (TXA_LBL[whole[0]]||whole[0]) : ak.length + ' accounts';
+  return `<div class="fchip">${pick.length ? `<button data-tgclr>${esc(tagsLabel(pick))}<span aria-hidden="true">✕</span></button>` : ''}${al ? `<button data-acclr>${esc(al)}<span aria-hidden="true">✕</span></button>` : ''}</div>`; }
+// the filter menu: Tags, then Accounts (by type), laid out like Activity's
+function openCatMenu(btn, p, rer){
+  closeTxMenu();
+  const r = btn.getBoundingClientRect(), pick = p.tf ? p.tf.pick : (p.tg || (p.tg = [])), ak = p.acf || (p.acf = []);
+  const bd = document.createElement('div'); bd.className = 'fmenu-bd'; bd.onclick = closeTxMenu;
+  const m = document.createElement('div'); m.className = 'fmenu';
+  m.style.top = (r.bottom + 8) + 'px'; m.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
+  const it = (on, label, attrs, cls='') => `<button class="${cls}${on?' on':''}" ${attrs}><i>${on?'✓':''}</i><span>${label}</span><small></small></button>`;
+  const tags = tagsAll().concat(['']); pick.forEach(t=>{ if (!tags.includes(t)) tags.unshift(t); });
+  m.innerHTML = '<div class="fh">Tags</div>' + it(!pick.length, 'All tags', 'data-cmt=""') + tags.map(t=>it(pick.includes(t), esc(t || 'No tag'), `data-cmtg="${esc(t)}"`, 'fa')).join('')
+    + '<div class="fh">Accounts</div>' + it(!ak.length, 'All accounts', 'data-cma=""')
+    + txAccGroups().map(([t, L])=>it(L.every(n=>ak.includes(n)), esc(TXA_LBL[t]||t), `data-cma="${esc(t)}"`, 'ft') + L.map(n=>it(ak.includes(n), esc(n), `data-cmacc="${esc(n)}"`, 'fa')).join('')).join('');
+  const relabel = () => { if (p.tf) p.tf.label = tagsLabel(pick) + ' · ' + ymsLabel(p.tf.yms); };
+  const again = () => { const y = m.scrollTop; rer(); const nb = $('#page [data-tgfilt]'); if (nb){ openCatMenu(nb, p, rer); const m2 = $('.fmenu'); if (m2) m2.scrollTop = y; } };
+  m.querySelectorAll('[data-cmt]').forEach(b=>b.onclick=()=>{ pick.length = 0; relabel(); closeTxMenu(); rer(); });
+  m.querySelectorAll('[data-cmtg]').forEach(b=>b.onclick=()=>{ const t = b.dataset.cmtg, i = pick.indexOf(t); i<0 ? pick.push(t) : pick.splice(i,1); relabel(); haptic(4); again(); });
+  m.querySelectorAll('[data-cma]').forEach(b=>b.onclick=()=>{ const t = b.dataset.cma;
+    if (!t){ ak.length = 0; closeTxMenu(); rer(); return; }
+    const L = (txAccGroups().find(g=>g[0]===t)||[0,[]])[1], all = L.every(n=>ak.includes(n));
+    const next = all ? ak.filter(n=>!L.includes(n)) : [...new Set(ak.concat(L))]; ak.length = 0; ak.push(...next); again(); });
+  m.querySelectorAll('[data-cmacc]').forEach(b=>b.onclick=()=>{ const n = b.dataset.cmacc, i = ak.indexOf(n); i<0 ? ak.push(n) : ak.splice(i,1); haptic(4); again(); });
+  document.body.append(bd, m);
+  const cap = window.innerHeight - (r.bottom + 8) - 90; if (m.scrollHeight > cap) m.style.maxHeight = Math.max(240, cap) + 'px';
+}
+// a category / subcategory page narrowed to some accounts: it's drawn from only their entries (months before the entries start have no account, so they read ₹0)
+function withAcf(p, fn){ if (!p.acf || !p.acf.length || !X || !X.data) return fn();
+  const keep = X.data, ak = new Set(p.acf);
+  X.data = { ...keep, entries: (keep.entries||[]).filter(e=>ak.has(e.account)), monthly:{}, entriesFrom:'0000-00' };
+  try { return fn(); } finally { X.data = keep; } }
 const ymsLabel = yms => yms.length===1 ? ymLabel(yms[0]) : `${ymShort(yms[0]).slice(0,3)}${yms[0].slice(0,4)!==yms[yms.length-1].slice(0,4) ? ' ’' + yms[0].slice(2,4) : ''}–${ymShort(yms[yms.length-1]).slice(0,3)} ${yms[yms.length-1].slice(0,4)}`;
 const tagsLabel = pick => pick.length ? pick.map(t=>t||'No tag').join(' + ') : 'All tags';
 // the tag view a page is in: the one it was opened with (from Tags), or the tags picked on it (this month, with its history for the bars)
@@ -5493,7 +5526,7 @@ function stepper(p){
 // a ticker's page is titled by its asset type (US Stocks, Gold…); the ticker itself is on the card
 function holdTitle(t){ const h = ((D && D.data && D.data.holdings) || []).find(x=>String(x.ticker)===String(t)); const c = h && h.category; return c ? (CAT_LABEL[c] || c) : t; }
 function pageTitle(p){ return p.kind==='league' ? 'XIRR League' : p.kind==='xsearch' ? 'Search' : p.kind==='platlist' ? 'Platforms' : p.kind==='bklist' ? 'Buckets' : p.kind==='holding' ? holdTitle(p.ticker) : p.kind==='bucket' ? p.bucket : p.kind==='dividends' ? 'Dividends'
-  : p.kind==='invyr' ? 'Invested' : p.kind==='tags' ? 'Tags' : p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' ? '' : p.kind==='inccat' ? '' : p.kind==='budgets' ? 'Budgets' : p.kind==='acct' ? accPageTitle(p.acc) : p.kind==='zakat' ? 'Zakat' : p.kind==='interest' ? 'Interest' : p.kind==='intq' ? 'Interest' : p.kind==='constr' ? 'Construction' : p.kind==='epf' ? 'Assets' : p.kind==='nps' ? 'Assets' : p.kind==='tax' ? 'Tax' : p.kind==='books' ? 'Books' : p.kind==='bklog' ? 'Activity log'
+  : p.kind==='invyr' ? 'Invested' : p.kind==='tags' ? 'Tags' : p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' ? '' : p.kind==='inccat' || p.kind==='incsub' ? '' : p.kind==='budgets' ? 'Budgets' : p.kind==='acct' ? accPageTitle(p.acc) : p.kind==='zakat' ? 'Zakat' : p.kind==='interest' ? 'Interest' : p.kind==='intq' ? 'Interest' : p.kind==='constr' ? 'Construction' : p.kind==='epf' ? 'Assets' : p.kind==='nps' ? 'Assets' : p.kind==='tax' ? 'Tax' : p.kind==='books' ? 'Books' : p.kind==='bklog' ? 'Activity log'
   : p.kind==='accform' ? (p.acc ? 'Edit account' : 'New account') : p.kind==='profile' ? 'Profile' : p.kind==='defaults' ? 'Defaults' : p.kind==='recurring' ? 'Recurring' : p.kind==='recdetail' ? 'Details' : p.kind==='recform' ? (p.id ? 'Edit recurring' : 'New recurring') : p.platform; }
 // Payouts logged on the US Stocks tab for one ticker, newest first
 function divsFor(ticker){
@@ -5534,9 +5567,9 @@ function renderPage(){
   const p = pageStack[pageStack.length-1]; if(!p || (!D && !/^(profile|recurring|recform|xsearch)$/.test(p.kind))) return;
   $('#page').classList.remove('kbpad');
   const prev = pageStack[pageStack.length-2];
-  const back = prev ? (prev.kind==='expcat' && !pageTitle(prev) ? prev.cat : prev.kind==='exptag' ? (prev.tag || 'No tag') : pageTitle(prev)) : (TITLES[activeView==='spend' && spSec==='accounts' ? 'acc' : activeView] || 'Back');   // the Accounts tab is Spend's accounts section underneath
+  const back = prev ? ((prev.kind==='expcat' || prev.kind==='inccat') && !pageTitle(prev) ? prev.cat : prev.kind==='exptag' ? (prev.tag || 'No tag') : pageTitle(prev)) : (TITLES[activeView==='spend' && spSec==='accounts' ? 'acc' : activeView] || 'Back');   // the Accounts tab is Spend's accounts section underneath
   const body = p.kind==='league' ? leagueBody(p) : p.kind==='platlist' ? '<div class="card tight" id="pgPlatList"></div>' : p.kind==='bklist' ? '<div class="card tight" id="pgBkList"></div>' : p.kind==='holding' ? holdingBody(p.ticker) : p.kind==='dividends' ? dividendsBody(p.ticker, p.platform)
-    : p.kind==='invyr' ? invYrBody(p) : p.kind==='expcat' ? expcatBody(p) : p.kind==='expsub' ? expsubBody(p) : p.kind==='exptag' ? exptagBody(p) : p.kind==='tags' ? tagsBody(p) : p.kind==='inccat' ? inccatBody(p) : p.kind==='budgets' ? budgetsBody(p) : p.kind==='acct' ? accBody(p) : p.kind==='zakat' || p.kind==='interest' ? ziPageBody(p) : p.kind==='intq' ? ziQBody(p) : p.kind==='constr' ? constrBody(p) : p.kind==='epf' ? epfBody(p) : p.kind==='nps' ? npsBody(p) : p.kind==='tax' ? taxBody(p) : p.kind==='books' ? booksBody() : p.kind==='bklog' ? bkLogBody()
+    : p.kind==='invyr' ? invYrBody(p) : p.kind==='incsub' ? incsubBody(p) : p.kind==='expcat' ? withAcf(p, ()=>expcatBody(p)) : p.kind==='expsub' ? withAcf(p, ()=>expsubBody(p)) : p.kind==='exptag' ? exptagBody(p) : p.kind==='tags' ? tagsBody(p) : p.kind==='inccat' ? inccatBody(p) : p.kind==='budgets' ? budgetsBody(p) : p.kind==='acct' ? accBody(p) : p.kind==='zakat' || p.kind==='interest' ? ziPageBody(p) : p.kind==='intq' ? ziQBody(p) : p.kind==='constr' ? constrBody(p) : p.kind==='epf' ? epfBody(p) : p.kind==='nps' ? npsBody(p) : p.kind==='tax' ? taxBody(p) : p.kind==='books' ? booksBody() : p.kind==='bklog' ? bkLogBody()
     : p.kind==='accform' ? accFormBody(p) : p.kind==='profile' ? profileBody() : p.kind==='defaults' ? defaultsBody() : p.kind==='recurring' ? recurringBody()
     : p.kind==='recform' ? recFormBody(p) : p.kind==='xsearch' ? xSearchBody(p) : p.kind==='recdetail' ? recDetailBody(p) : p.kind==='bucket' ? bucketBody(p.bucket) : platformBody(p.platform);
   const asSheet = p.kind==='profile' && pageStack.length===1;
@@ -5544,14 +5577,14 @@ function renderPage(){
       <button class="pg-back" id="pgBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>${esc(back)}</span></button>
       <div class="pg-title">${esc(pageTitle(p))}</div>${p.kind==='recurring' ? '<button class="pg-add" id="pgAdd" aria-label="Add recurring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>'
         : p.kind==='recdetail' ? '<button class="pg-edit" id="pgEdit">Edit</button>'
-        : p.kind==='books' ? `<button class="pg-add ${booksBusy?'spin':''}" id="pgRefresh" aria-label="Check again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>` : ((p.kind==='expcat' || p.kind==='expsub') && p.tf) ? '' : p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' ? catPill(p) : stepper(p)}</div>` + body;
+        : p.kind==='books' ? `<button class="pg-add ${booksBusy?'spin':''}" id="pgRefresh" aria-label="Check again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>` : ((p.kind==='expcat' || p.kind==='expsub') && p.tf) ? '' : p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' || p.kind==='incsub' ? catPill(p) : stepper(p)}</div>` + body;
   $('#pgBack').onclick = popPage;
   if (p.kind==='league'){ wireLeague(p); return; }
   if (p.kind==='invyr'){ wireInvYr(p); return; }
   if (p.kind==='platlist'){ renderPlatforms(D.data.buckets, '#pgPlatList'); return; }
   if (p.kind==='bklist'){ renderBucketList(D.data.buckets, '#pgBkList'); return; }
   if (p.kind==='tags'){ wireXPage(p); wireTags(p); return; }
-  if (p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' || p.kind==='budgets'){ wireXPage(p); return; }
+  if (p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' || p.kind==='incsub' || p.kind==='budgets'){ wireXPage(p); return; }
   if (p.kind==='acct'){
     { const has = d => { const L = p.list||[], i = L.indexOf(p.acc); return i >= 0 && !!L[i+d]; };
       const go = d => { const L = p.list||[], n = L[L.indexOf(p.acc) + d]; if (!n) return false;
@@ -7590,6 +7623,17 @@ function monthLineChart(months, vals, sel, budFn, bud, fit){
 /* ---------- income type page (Monthly ▸ Income ▸ a type) ----------
    Same layout as a category page: the month, a sideways-scrolling graph of
    every month, and that month's entries. No budget. */
+// an income type's groups: Salary by company, Interest by bank, Cashback by card (Amazon Pay and ICICI A-Pay are one card);
+// anything else by its Company column — blanks are Unspecified. Only how the app groups rows: the sheet isn't touched.
+const INC_BY = { Salary:'By company', Interest:'By bank', Cashback:'By card' };
+function incKey(i){ const t = i.type||'Other', acc = String(i.account||'').trim(), src = String(i.source||'').trim();
+  if (t==='Interest') return acc || 'Unspecified';
+  if (t==='Cashback') return /amazon|a-?pay/i.test(acc) ? 'Amazon Pay' : acc || 'Unspecified';
+  return src || 'Unspecified'; }
+const incAll = t => ((xd()||{}).incomes||[]).filter(i=>(i.type||'Other')===t && i.type!=='Adjustment' && !constrAcc(i.account));
+function incRow(e){ return `<button class="row" data-mvi="${e.row}">${xtTile(e.type)}
+      <div class="l"><div class="n">${esc(e.source || e.type || 'Income')}</div><div class="m">${[e.account, e.remark, fDate(e.date)].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div class="r"><div class="v num money up">${fINR2(e.amount)}</div>${e.tax?`<div class="s num money">tax ${fINR2(e.tax)}</div>`:''}</div></button>`; }
 function inccatBody(p){
   const t = p.cat, ym = p.ym, all = ((xd()||{}).incomes||[]).filter(i=>(i.type||'Other')===t && i.type!=='Adjustment' && !constrAcc(i.account));
   const list = all.filter(i=>i.date.slice(0,7)===ym), total = list.reduce((a,i)=>a+i.amount,0);
@@ -7597,17 +7641,14 @@ function inccatBody(p){
   const months = []; for (let m=firstYm; m<=ymNow(); m=ymAdd(m,1)) months.push(m);
   const vals = months.map(m=>all.filter(i=>i.date.slice(0,7)===m).reduce((a,i)=>a+i.amount,0));
   const chart = catMonthBars(months, vals, ym, null, 'var(--up)');
-  const bySrc = {}; list.forEach(i=>{ const k=i.source||i.account||'Other'; bySrc[k]=(bySrc[k]||0)+i.amount; });
-  p.subs = (p.subs||[]).filter(k=>bySrc[k]);
-  const srcRows = shareRows(bySrc, total, 'var(--up)', p.subs);
+  const bySrc = {}; list.forEach(i=>{ const k = incKey(i); bySrc[k]=(bySrc[k]||0)+i.amount; });
+  const srcRows = shareRows(bySrc, total, 'var(--up)', null, true);   // each group opens its own page
   const yearTot = vals.slice(-12).reduce((a,v)=>a+v,0);
   const sw = `<div class="mswitch pg-mswitch">
       <button data-pym="-1" aria-label="Previous month">${chev('M15 5l-7 7 7 7')}</button>
       <b data-mpick role="button">${esc(ymLabel(ym))}<svg class="mcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b>
       <button data-pym="1" aria-label="Next month" ${ym>=ymNow()?'disabled':''}>${chev('M9 5l7 7-7 7')}</button></div>`;
-  const rows = list.filter(i=>!p.subs.length || p.subs.includes(i.source||i.account||'Other')).sort((a,b)=>a.date<b.date?1:-1).map(e=>`<button class="row" data-mvi="${e.row}">${xtTile(e.type)}
-      <div class="l"><div class="n">${esc(e.source || e.type || 'Income')}</div><div class="m">${[e.account, e.remark, fDate(e.date)].filter(Boolean).map(esc).join(' · ')}</div></div>
-      <div class="r"><div class="v num money up">${fINR2(e.amount)}</div>${e.tax?`<div class="s num money">tax ${fINR2(e.tax)}</div>`:''}</div></button>`).join('');
+  const rows = list.slice().sort((a,b)=>a.date<b.date?1:-1).map(incRow).join('');
   return `<div class="card pg-card cx-hero">
       <div class="cx-top">${xtTile(t)}<div class="grow"><div class="cx-name">${esc(t)}</div>
         <div class="cx-bud num money">Last 12 months ${fINR2(yearTot)}</div></div>${catStep(p)}</div>
@@ -7616,9 +7657,27 @@ function inccatBody(p){
       <div class="cx-th"><span>Trend</span>${yearTot ? `<span class="num money">Avg ${fCmp(yearTot/12)} a month</span>` : ''}</div>
       <div class="cx-trend">${chart}</div>
     </div>
-    ${srcRows ? `<div class="sechead"><h2>By company</h2></div>${srcRows}` : ''}
-    <div class="sechead"><h2>Entries</h2>${list.length ? `<span class="cnt">${p.subs.length ? `${list.filter(i=>p.subs.includes(i.source||i.account||'Other')).length} of ${list.length}` : list.length}</span>` : ''}</div>${subChips(p.subs)}
+    ${srcRows ? `<div class="sechead"><h2>${INC_BY[t] || 'By source'}</h2></div>${srcRows}` : ''}
+    <div class="sechead"><h2>Entries</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
     ${rows ? `<div class="card tight">${rows}</div>` : '<div class="card tight"><div class="empty">Nothing of this type this month</div></div>'}`;
+}
+// one group of an income type (a company, a bank, a card): like a subcategory's page
+function incsubBody(p){
+  const t = p.cat, k = p.sub, ym = p.ym, all = incAll(t), hist = all.filter(i=>incKey(i)===k);
+  const list = hist.filter(i=>i.date.slice(0,7)===ym).sort((a,b)=>a.date<b.date?1:-1), total = list.reduce((a,i)=>a+i.amount,0);
+  const typeTot = all.filter(i=>i.date.slice(0,7)===ym).reduce((a,i)=>a+i.amount,0);
+  const firstYm = [ym, ymAdd(ymNow(),-11)].concat(hist.map(i=>i.date.slice(0,7))).sort()[0];
+  const months = []; for (let m=firstYm; m<=ymNow(); m=ymAdd(m,1)) months.push(m);
+  const vals = months.map(m=>hist.filter(i=>i.date.slice(0,7)===m).reduce((a,i)=>a+i.amount,0)), yearTot = vals.slice(-12).reduce((a,v)=>a+v,0);
+  return `<div class="card pg-card cx-hero">
+      <div class="cx-top">${xtTile(t)}<div class="grow"><div class="cx-name">${esc(k)}</div><div class="cx-of">${esc(t)}</div></div>${catStep(p)}</div>
+      <div class="cx-amt num money up">${bigAmt(fINR2(total))}</div>
+      <div class="cx-line"><span>${list.length} entr${list.length===1?'y':'ies'}</span>${typeTot > 0 && total > 0 ? `<span class="num money">${Math.round(total/typeTot*100)}% of ${esc(t)}</span>` : ''}</div>
+      <div class="cx-th"><span>Trend</span>${yearTot ? `<span class="num money">Avg ${fCmp(yearTot/12)} a month</span>` : ''}</div>
+      <div class="cx-trend">${catMonthBars(months, vals, ym, null, 'var(--up)')}</div>
+    </div>
+    <div class="sechead"><h2>Entries</h2>${list.length ? `<span class="cnt">${list.length}</span>` : ''}</div>
+    ${list.length ? `<div class="card tight">${list.map(incRow).join('')}</div>` : '<div class="card tight"><div class="empty">Nothing from here this month</div></div>'}`;
 }
 
 /* ---------- budgets page ---------- */
@@ -7673,22 +7732,21 @@ function wireXPage(p){
   $$('#page [data-xrow]').forEach(r=>r.onclick=()=>openXSheet(((xd()||{}).entries||[]).find(e=>String(e.row)===r.dataset.xrow)));
   $$('#page [data-mvi]').forEach(r=>r.onclick=()=>openXSheet(((xd()||{}).incomes||[]).find(e=>String(e.row)===r.dataset.mvi), 'income'));
   const kp = $('#page [data-kitepay]'); if (kp) kp.onclick = ()=>openLiquidation(p.cat);
-  if (p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat'){
+  if (p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' || p.kind==='incsub'){
     // next / previous category: the shared card slide (cardSlide / cardSwipe)
-    const ck = p.kind==='expsub' ? 'sub' : p.kind==='exptag' ? 'tag' : 'cat';
+    const ck = p.kind==='expsub' || p.kind==='incsub' ? 'sub' : p.kind==='exptag' ? 'tag' : 'cat';
     const catGo = d => { const L = catList(p), n = L[L.indexOf(p[ck]) + d]; if (!n) return false; p[ck] = n; p.bEdit = false; p.subs = []; rerender(); return true; };
     const catHas = d => { const L = catList(p); return !!L[L.indexOf(p[ck]) + d]; };
     const catSlide = d => pgSlide(d);   // the whole page slides, as on a ticker's page
     $$('#page [data-cstep]').forEach(s=>s.onclick=()=>catSlide(Number(s.dataset.cstep)));
     // the tag filter: opens a row of tags; picking narrows the page to them (none picked = everything)
     wirePgq(p);
-    const fb = $('#page [data-tgfilt]'); if (fb) fb.onclick = ()=>{ p.tgo = !p.tgo; rerender(); };
-    $$('#page [data-tgfc]').forEach(c=>c.onclick=()=>{ const t = c.dataset.tgfc, L = p.tf ? p.tf.pick : (p.tg || (p.tg = [])), i = L.indexOf(t);
-      i<0 ? L.push(t) : L.splice(i,1); if (p.tf) p.tf.label = tagsLabel(L) + ' · ' + ymsLabel(p.tf.yms); haptic(4); rerender(); });
-    if (p.kind==='inccat'){   // an income type's sources still narrow the list below (they aren't expense subcategories)
-      $$('#page [data-xsub]').forEach(r=>r.onclick=()=>{ const k = r.dataset.xsub, L = p.subs || (p.subs = []); const i = L.indexOf(k); if (i<0) L.push(k); else L.splice(i,1); rerender(); });
-      $$('#page [data-xsubclr]').forEach(r=>r.onclick=()=>{ p.subs = []; rerender(); });
-    } else $$('#page [data-xsub]').forEach(r=>r.onclick=()=>pushPage({ kind:'expsub', cat:p.cat, sub:r.dataset.xsub, ym:p.ym, tf:p.tf, tg:p.tg && p.tg.slice() }));   // from a tag selection: the tag filter comes along   // an expense subcategory opens its own page
+    const fb = $('#page [data-tgfilt]'); if (fb) fb.onclick = e=>{ e.stopPropagation(); openCatMenu(fb, p, rerender); };
+    const tc = $('#page [data-tgclr]'); if (tc) tc.onclick = ()=>{ const L = p.tf ? p.tf.pick : (p.tg||[]); L.length = 0; if (p.tf) p.tf.label = tagsLabel(L) + ' · ' + ymsLabel(p.tf.yms); rerender(); };
+    const ac = $('#page [data-acclr]'); if (ac) ac.onclick = ()=>{ p.acf = []; rerender(); };
+    if (p.kind==='inccat' || p.kind==='incsub'){   // an income type's groups each open their own page
+      if (p.kind==='inccat') $$('#page [data-xsub]').forEach(r=>r.onclick=()=>pushPage({ kind:'incsub', cat:p.cat, sub:r.dataset.xsub, ym:p.ym }));
+    } else $$('#page [data-xsub]').forEach(r=>r.onclick=()=>pushPage({ kind:'expsub', cat:p.cat, sub:r.dataset.xsub, ym:p.ym, tf:p.tf, tg:p.tg && p.tg.slice(), acf:p.acf && p.acf.slice() }));   // from a tag selection: the tag filter comes along   // an expense subcategory opens its own page
     if (p.kind==='exptag') $$('#page .mcbars [data-xcat]').forEach(r=>r.onclick=()=>pushPage({ kind:'expcat', cat:r.dataset.xcat, ym:p.ym }));   // a subcategory opens its own page
     const b = $('#page [data-bedit]'); if (b) b.onclick = ()=>{ p.bEdit = !p.bEdit; rerender(); };
     const gs = $('#page .mbscroll');
@@ -9141,7 +9199,7 @@ function wireAccPage(p){
   $$('#page [data-ccs]').forEach(b=>b.onclick=()=>{ keepBox(); p.ccm = ymAdd(p.ccm || ymNow(), Number(b.dataset.ccs)); p.actN = 12; rerender(); });
   $$('#page [data-cct]').forEach(b=>b.onclick=()=>{ p.ccTab = b.dataset.cct; p.ccBoxH = 0; rerender(); });
   const cc = $('#page [data-cccat]'); if (cc) cc.onclick = ()=>{ p.ccCatAll = !p.ccCatAll; rerender(); };
-  $$('#page .cccats [data-xcat]').forEach(r=>r.onclick=()=>pushPage({ kind:'expcat', cat:r.dataset.xcat, ym:r.dataset.ymc }));
+  $$('#page .cccats [data-xcat]').forEach(r=>r.onclick=()=>pushPage({ kind:'expcat', cat:r.dataset.xcat, ym:r.dataset.ymc, acf:[p.acc] }));   // opens narrowed to this account
   const cba = $('#page [data-cball]'); if (cba) cba.onclick = ()=>{ p.cbAll = !p.cbAll; rerender(); };
   const zia = $('#page [data-ziall]'); if (zia) zia.onclick = ()=>{ p.ziAll = !p.ziAll; rerender(); };
   const wireMore = () => { const am2 = $('#page [data-actmore]'); if (am2) am2.onclick = ()=>{ p.actN = (p.actN||12) + 20; rerender(); }; };
@@ -10478,8 +10536,8 @@ function swipeTabs(V, o){
 }
 // A ticker's, platform's, bucket's, account's, category's or income type's page: swipe anywhere on it (or tap ‹ ›)
 // for the next / previous one; the whole page under the header slides
-const PG_STEP = { holding:'ticker', platform:'platform', bucket:'bucket', acct:'acc', expcat:'cat', inccat:'cat', expsub:'sub', exptag:'tag' };
-const pgList = p => (p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat') ? catList(p) : (p.list||[]);
+const PG_STEP = { holding:'ticker', platform:'platform', bucket:'bucket', acct:'acc', expcat:'cat', inccat:'cat', expsub:'sub', incsub:'sub', exptag:'tag' };
+const pgList = p => (p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' || p.kind==='incsub') ? catList(p) : (p.list||[]);
 const pgTop = () => (typeof pageStack!=='undefined' && pageStack[pageStack.length-1]) || null;
 function pgHas(d){ const p = pgTop(), k = p && PG_STEP[p.kind]; if (!k) return false; const L = pgList(p), i = L.indexOf(p[k]); return i >= 0 && !!L[i+d]; }
 function pgGo(d){ const p = pgTop(), k = p && PG_STEP[p.kind]; if (!k) return; const L = pgList(p), n = L[L.indexOf(p[k]) + d]; if (!n) return;

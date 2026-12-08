@@ -1433,7 +1433,7 @@ html[data-theme=dark] .bk-hero .pg-big.off{color:#ff9f0a}
 .okchip .bi{width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:currentColor;flex:none}.okchip .bi svg{width:10px;height:10px;color:var(--canvas)}.okchip:has(.bi){padding:3px 10px 3px 5px}   /* Reconciled ✓ / Mismatch ! */
 .okchip.bad{color:#c77700;background:rgba(255,159,10,.16)}.okchip.bad i{background:#ff9f0a}html[data-theme=dark] .okchip.bad{color:#ffb340}
 .liq .g3{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline)}
-.liq .g3>div:nth-child(2){text-align:center}.liq .g3>div:nth-child(3){text-align:right}
+.liq .g3>div:nth-child(2){text-align:center}.liq .g3>button{all:unset;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}.liq .g3>button:nth-child(2){text-align:center}.liq .g3>button:nth-child(3){text-align:right}.liq .g3>button:active{opacity:.6}.liq .g3>div:nth-child(3){text-align:right}
 /* Bank · Wallet · Cards: the same type as Invested · Current P&L · XIRR on the holdings card (.arow) */
 .liq .g3 span{display:block;font-size:12px;color:var(--ink-2);margin-bottom:1px}.liq .g3 b{font-size:15px;font-weight:600;letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:normal}
 .lpills{display:flex;justify-content:space-between;gap:6px;margin:0 16px 4px;overflow-x:auto;scrollbar-width:none}.lpills::-webkit-scrollbar{display:none}
@@ -2520,7 +2520,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-08m';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-08o';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7362,7 +7362,7 @@ function expcatBody(p){
   if (pageTf(p)) return expcatTagBody(p);
   if (p.yr) return expcatYearBody(p);
   const cat = p.cat, ym = p.ym, o = xMonth(ym), spent = o[cat]||0, bud = xBudget(cat, ym);
-  const list = xEntries(ym).filter(e=>e.category===cat);
+  const list = xEntriesAny(ym).filter(e=>e.category===cat);
   const d0 = xd()||{}, firstYm = [ym].concat(Object.keys(d0.monthly||{}), (d0.entries||[]).map(e=>e.date.slice(0,7))).filter(Boolean).sort()[0];
   const months = []; for (let m=firstYm; m<=ymNow(); m=ymAdd(m,1)) months.push(m);
   const vals = months.map(m=>xMonth(m)[cat]||0);
@@ -7396,17 +7396,28 @@ function expcatBody(p){
     </div>
     ${subRows ? `<div class="sechead"><h2>Subcategories</h2></div>${subRows}` : ''}
     ${pgqHead(p)}
-    ${shown.length ? xDayGroups(shown.map(e=>constrMoney(e) ? { ...e, _cn:true } : e), false) : '<div class="card tight"><div class="empty">Nothing in this category this month</div></div>'}`;   // paid from a construction account: listed, not in the total
+    ${shown.length ? xDayGroups(shown.map(e=>constrMoney(e) ? { ...e, _cn:true } : e), false) : `<div class="card tight"><div class="empty">${oldWaiting(ym) ? 'Loading older expenses…' : 'Nothing in this category this month'}</div></div>`}`;   // paid from a construction account: listed, not in the total
 }
 // a subcategory's own page: like its category's, for just this part of it (no budget of its own)
-function subSpend(cat, ym){ const o = {}; xEntries(ym).filter(e=>e.category===cat).forEach(e=>{ const k = e.sub||'Other'; o[k] = (o[k]||0) + e.amount; }); return subZeros(o, cat); }
+// months before the phone's one-by-one entries (entriesFrom): the rows Search keeps on the phone (xOld), read-only
+let xOldMemo = null;
+function oldAll(){ const d = xd() || {}, cut = d.entriesFrom || (xOld && xOld.from) || '';
+  if (!xOld || !xOld.rows) return [];
+  if (xOldMemo && xOldMemo.sig===xOld.sig && xOldMemo.cut===cut) return xOldMemo.all;
+  const all = []; xOld.rows.forEach((r,i)=>{ if (r[0].slice(0,7) >= cut) return;
+    all.push({ row:'o'+i, date:r[0], account:r[1], category:r[2], sub:r[3], note:r[4], desc:r[5], amount:r[6], tag:r[7]||'' }); });
+  xOldMemo = { sig:xOld.sig, cut, all }; return all; }
+const isOldYm = ym => ym < ((xd()||{}).entriesFrom || '');
+const xEntriesAny = ym => isOldYm(ym) ? oldAll().filter(e=>e.date.slice(0,7)===ym) : xEntries(ym);
+const oldWaiting = ym => isOldYm(ym) && !(xOld && xOld.rows);
+function subSpend(cat, ym){ const o = {}; xEntriesAny(ym).filter(e=>e.category===cat).forEach(e=>{ const k = e.sub||'Other'; o[k] = (o[k]||0) + e.amount; }); return subZeros(o, cat); }
 function expsubBody(p){
   if (pageTf(p)) return expsubTagBody(p);
   const cat = p.cat, sub = p.sub, ym = p.ym, isSub = e => e.category===cat && (e.sub||'Other')===sub;
-  const list = xEntries(ym).filter(isSub), spent = list.reduce((s,e)=>s+e.amount,0), catSpent = xMonth(ym)[cat]||0;
-  const d0 = xd()||{}, firstYm = [ym].concat((d0.entries||[]).filter(isSub).map(e=>e.date.slice(0,7))).filter(Boolean).sort()[0];
+  const list = xEntriesAny(ym).filter(isSub), spent = list.reduce((s,e)=>s+e.amount,0), catSpent = xMonth(ym)[cat]||0;
+  const d0 = xd()||{}, firstYm = [ym].concat((d0.entries||[]).concat(oldAll()).filter(isSub).map(e=>e.date.slice(0,7))).filter(Boolean).sort()[0];
   const months = []; for (let m=firstYm; m<=ymNow(); m=ymAdd(m,1)) months.push(m);
-  const by = {}; (d0.entries||[]).filter(isSub).forEach(e=>{ const m = e.date.slice(0,7); by[m] = (by[m]||0) + e.amount; });
+  const by = {}; (d0.entries||[]).concat(oldAll()).filter(isSub).forEach(e=>{ const m = e.date.slice(0,7); by[m] = (by[m]||0) + e.amount; });
   const vals = months.map(m=>by[m]||0);
   const done = months.map((m,i)=>[m,vals[i]]).filter(([m,v])=>m<ymNow() && v>0).map(([,v])=>v).sort((a,b)=>a-b), avg = done.length ? (done.length % 2 ? done[(done.length-1)/2] : (done[done.length/2-1] + done[done.length/2])/2) : 0;
   return `<div class="card pg-card cx-hero">
@@ -7417,7 +7428,7 @@ function expsubBody(p){
       <div class="cx-trend">${catMonthBars(months, vals, ym, null, catCol(cat))}</div>
     </div>
     ${pgqHead(p)}
-    ${list.length ? xDayGroups(list.map(e=>constrMoney(e) ? { ...e, _cn:true } : e), false) : '<div class="card tight"><div class="empty">Nothing in this subcategory this month</div></div>'}`;
+    ${list.length ? xDayGroups(list.map(e=>constrMoney(e) ? { ...e, _cn:true } : e), false) : `<div class="card tight"><div class="empty">${oldWaiting(ym) ? 'Loading older expenses…' : 'Nothing in this subcategory this month'}</div></div>`}`;
 }
 // a subcategory opened from a tag selection: only those tags' expenses, for that period
 function expsubTagBody(p){
@@ -7730,7 +7741,9 @@ function revealEd(ed){
 }
 function wireXPage(p){
   const rerender = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
-  $$('#page [data-xrow]').forEach(r=>r.onclick=()=>openXSheet(((xd()||{}).entries||[]).find(e=>String(e.row)===r.dataset.xrow)));
+  $$('#page [data-xrow]').forEach(r=>r.onclick=()=>{ if (/^o/.test(r.dataset.xrow)) return toast('Older entries are edited in the sheet'); openXSheet(((xd()||{}).entries||[]).find(e=>String(e.row)===r.dataset.xrow)); });
+  if ((p.kind==='expcat' || p.kind==='expsub') && isOldYm(p.ym) && !(xOld && xOld.rows) && !p.oldAsked){ p.oldAsked = true;
+    loadOldExpenses(()=>{ if (pageStack[pageStack.length-1]===p && xOld && xOld.rows && !p.oldShown){ p.oldShown = true; const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; } }); }
   $$('#page [data-mvi]').forEach(r=>r.onclick=()=>openXSheet(((xd()||{}).incomes||[]).find(e=>String(e.row)===r.dataset.mvi), 'income'));
   const kp = $('#page [data-kitepay]'); if (kp) kp.onclick = ()=>openLiquidation(p.cat);
   if (p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' || p.kind==='incsub'){
@@ -7849,12 +7862,13 @@ function spAccountsHtml(){
     zv!=null ? `<button data-zi="zakat"><span class="zico">${MOON_IC}</span>Zakat <b class="num money">${fKL(zv)}</b></button>` : ''].filter(Boolean).join('');
   const head = `<div class="card liq"><div class="hd"><button class="k${liqOpen?' open':''}" data-liqpick aria-expanded="${liqOpen}">Liquid<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="okchip" id="books" hidden aria-label="Books"></button></div>
       <div class="big num money">${bigAmt(fINR2(liquid))}</div>
-      <div class="g3"><div><span>Bank</span><b class="num money">${tipS(sum.bank, fCompact(sum.bank))}</b></div><div><span>Wallet</span><b class="num money">${tipS(sum.wallet, fCompact(sum.wallet))}</b></div>
-        <div><span>Cards</span><b class="num money">${cards.owed > 0 ? tipS(-cards.owed, '−' + fCompact(cards.owed)) : '₹0'}</b></div></div>
+      ${(tb!=null || iv!=null || zv!=null) ? `<div class="g3 dues3">${[tb!=null ? `<button data-zi="tax"><span>${tb < 0 ? 'Refund' : 'Tax'}</span><b class="num money">${fKL(Math.abs(tb))}</b></button>` : '<div></div>',
+        iv!=null ? `<button data-zi="interest"><span>Interest</span><b class="num money">${fKL(iv)}</b></button>` : '<div></div>',
+        zv!=null ? `<button data-zi="zakat"><span>Zakat</span><b class="num money">${fKL(zv)}</b></button>` : '<div></div>'].join('')}</div>` : ''}
       ${liqOpen ? `<div class="liqsel">${liqAcc.map(a=>{ const on = !lx.has(a.name), k = accKind(a);
         return `<div class="lr${on?'':' off'}"><span>${esc(a.name)}<small>${k==='card'?'Card':k==='wallet'?'Wallet':'Bank'}</small></span><b class="num money">${fINR2(accBalance(a.name))}</b><button class="sw${on?' on':''}" role="switch" aria-checked="${on}" data-liqx="${esc(a.name)}"></button></div>`; }).join('')}
         ${lx.size ? '<div class="lft"><button data-liqall>Show all</button></div>' : ''}</div>` : ''}
-</div>${ter ? `<div class="lpills dues">${ter}</div>` : ''}`;
+</div>`;   // Tax · Interest · Zakat sit at the card's foot (the Bank / Wallet / Cards split is in the lists below)
   // the Accounts / Transfers / Income switch is gone: transfers and income are in Activity (filter)
   // which accounts each group lists: a display choice on this phone only (Liquid and the other totals still count them all)
   const ah = new Set(load('inv.accHide')||[]);

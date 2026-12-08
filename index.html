@@ -2170,6 +2170,7 @@ html[data-theme=dark] .lg .lgh1{color:#ffd60a}
 .hpills{margin:0 16px 12px;overflow:visible}.hpills button{min-width:0}.hpills b{overflow:hidden;text-overflow:ellipsis}.hpills button{justify-content:space-between;padding-right:10px}.hpills .pg{display:flex;align-items:center;gap:5px}.hpills .pcv{width:11px;height:11px;color:var(--ink-3);flex:none}.hpills .zico.trz{background:rgba(255,149,0,.14);color:#c26a00}
 #assets .dpill{margin-top:3px}
 .hentry .ic.bk{background:var(--up-bg);color:var(--up)}
+.hentry.hw{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:auto;overflow:visible;gap:8px;margin:0 16px 12px;padding:0}.hentry.hw .t,.hentry.hw .m{display:block}.hentry.hw button{gap:7px;padding:10px 5px 10px 9px}.hentry.hw .ic{width:24px;height:24px;border-radius:7px}.hentry.hw .ic svg{width:14px;height:14px}.hentry.hw .t{font-size:14px;letter-spacing:-.3px}.hentry.hw .m{font-size:11.5px}.hentry.hw .cv{display:none}.hentry .ic.tr{background:rgba(255,149,0,.14);color:#ff9f0a}   /* Holdings' Platforms · Buckets · Trades */
 
 /* category page */
 .cx-hero{padding:16px 18px 12px}
@@ -2520,7 +2521,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-08o';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-08p';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3789,10 +3790,16 @@ const IC_TRADES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const IC_BASKET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 12.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
 function holdEntry(bk){
   const el = $('#holdEntry'); if (!el) return;
-  const cv = '<svg class="pcv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
-  const pill = (k, ic, cls, name) => `<button data-hl="${k}"><span class="pg"><span class="zico ${cls}">${ic}</span><b>${name}</b></span>${cv}</button>`;
-  el.className = 'lpills hpills';
-  el.innerHTML = pill('platlist', IC_LAYERS, 'iq', 'Platforms') + pill('bklist', IC_BASKET, '', 'Buckets') + pill('txn', IC_TRADES, 'trz', 'Trades');
+  // Platforms · Buckets · Trades as widget cards in a sideways row (the old Overview quick-action look, a bit larger)
+  const hs = ((bk&&bk.holdings)||[]).filter(h=>h.qty>1e-7), bks = (bk&&bk.buckets)||[];
+  const plats = new Set(hs.map(h=>h.platform).filter(Boolean)); ((D && D.data && D.data.cryptoApps) || []).forEach(c=>c && c.name && plats.add(c.name));
+  const bkTot = bks.reduce((s,b)=>s+(b.value||0),0);
+  const cv = '<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  const w = (k, ic, cls, name, meta) => `<button data-hl="${k}"><span class="ic ${cls}">${ic}</span><span class="tx"><span class="t">${name}</span></span>${cv}</button>`;
+  el.className = 'hentry hw';
+  el.innerHTML = w('platlist', IC_LAYERS, 'pl', 'Platforms', plats.size ? `${plats.size} apps` : 'Where it’s held')
+    + w('bklist', IC_BASKET, 'bk', 'Buckets', bks.length ? `${bks.length} · ${esc(fKL(bkTot))}` : 'Goals and pots')
+    + w('txn', IC_TRADES, 'tr', 'Trades', 'History');
   $$('#holdEntry [data-hl]').forEach(b=>b.onclick=()=> b.dataset.hl==='txn' ? show('txn') : pushPage({ kind:b.dataset.hl }));
 }
 // each bucket opens its own page

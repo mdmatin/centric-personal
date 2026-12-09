@@ -2487,9 +2487,9 @@ html[data-ui=black][data-theme=light] .tabs button{color:#77746d!important}html[
 html[data-ui=black][data-theme=light] .tabs button.on svg{filter:drop-shadow(0 0 7px rgba(255,255,255,.5))}
 html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6px repeat,color-mix(in srgb,var(--c) 45%,#fff)}
 /* destructive actions are always red */
-html[data-ui=black] .btn.danger{background:#d64535!important;color:#fff!important;box-shadow:0 8px 20px rgba(214,69,53,.3)!important}
+html[data-ui=black] .btn.danger{background:rgba(229,83,70,.18)!important;color:#f26a5c!important;box-shadow:none!important;border:0!important}
 html[data-ui=black] .grp.danger .lb,html[data-ui=black] .grp.danger button{color:#f0705f!important}
-html[data-ui=black] .epform .btns .del{background:#d64535!important;color:#fff!important}
+html[data-ui=black] .epform .btns .del{background:rgba(229,83,70,.18)!important;color:#f26a5c!important}
 html[data-ui=black] .cbform .btns .del{color:#f0705f!important}
 html[data-ui=black] .xa-chip.on{border:1.5px solid var(--blue)!important;color:var(--blue)!important}
 /* Home: a shorter chart */
@@ -2518,6 +2518,55 @@ html[data-ui=black] .nw2bar i,html[data-ui=black] .nw2lg i{background:#e4d6b6}ht
 html[data-ui=black] .nw2lg{font:700 10px/1.3 var(--font);letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-3)}
 html[data-ui=black] .nw2lg b{font-size:13px;letter-spacing:-.2px;text-transform:none;font-weight:800}
 html[data-ui=black][data-theme=light] .nw2bar i,html[data-ui=black][data-theme=light] .nw2lg i{background:#111}html[data-ui=black][data-theme=light] .nw2bar,html[data-ui=black][data-theme=light] .nw2lg i.c{background:#cfcbc2}
+/* Home card, compact: smaller amount, a month's glance on the right; the big chart and ranges are off */
+.card.hero #homeChart,.card.hero #homeRanges{display:none}
+.card.hero{padding-bottom:18px}
+.card.hero #nw{font-size:30px!important;letter-spacing:-.8px!important;margin-top:2px}
+.card.hero #nwSub,.card.hero .nwgo,.card.hero #nw{position:relative;z-index:1;max-width:calc(100% - 128px)}
+.nwspark{position:absolute;right:16px;top:50%;transform:translateY(-46%);width:120px;text-align:right;pointer-events:none;z-index:1}
+.nwspark svg{display:block}
+.nwspark span{display:block;margin-top:2px;font-size:10.5px;color:var(--ink-3)}
+html[data-ui=black] .nwspark span{font:700 9px/1.2 var(--font);letter-spacing:1.6px;text-transform:uppercase}
+html[data-ui=black] .card.hero{padding-top:20px}
+.card.hero #nwSub{white-space:nowrap;max-width:none}
+.card.hero #nwSub .pill{font-size:13px;padding:3px 9px}
+.card.hero::after{display:none!important}   /* the glance sits where the orbits were */
+/* Net worth top card: same type as Home's card */
+.nw2h .nw2k .k{font-size:13px;color:var(--ink-2);letter-spacing:-.08px;font-weight:400}
+.nw2h .pg-big{font-size:40px;font-weight:600;letter-spacing:-1.1px;line-height:1.07;margin:4px 0 9px}
+.nw2h .nw2p .today{font-size:14px;color:var(--ink-2)}
+.nw2h #nwChart{margin-top:16px}
+html[data-ui=black] .nw2h .pg-big{font-size:42px}
+/* Black · Net worth: Daily moves and Monthly gains in the same voice */
+html[data-ui=black] .nw2big,html[data-ui=black] .mgbig{font-family:var(--font-serif)!important;font-weight:400!important;letter-spacing:-.5px;font-size:34px}
+html[data-ui=black] .nw2big small{font-family:var(--font);font-weight:700;font-size:13px}
+html[data-ui=black] .nw2add{font:700 10px/1.4 var(--font);letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-3);margin-top:4px}
+html[data-ui=black] .nw2b .zl{border-top:1px solid rgba(255,255,255,.08)}
+html[data-ui=black] .nw2b span i{left:18%;right:18%;border-radius:2px;background:var(--wave) 0 0/10px 6px repeat,var(--bc)!important;box-shadow:0 3px 0 var(--bd)}
+html[data-ui=black] .nw2b span i.u{--bc:color-mix(in srgb,var(--up) 70%,#fff);--bd:color-mix(in srgb,var(--up) 50%,#000)}
+html[data-ui=black] .nw2b span i.d{--bc:color-mix(in srgb,var(--down) 75%,#fff);--bd:color-mix(in srgb,var(--down) 50%,#000)}
+html[data-ui=black] .nw2b span:not(.on) i{opacity:.55}
+html[data-ui=black] .nw2b span.on i{box-shadow:0 3px 0 var(--bd),0 0 0 2px #e4d6b6}
+html[data-ui=black] .nw2b em{font-weight:700;font-size:10px}
+html[data-ui=black] .nw2l span{font:700 9.5px/1.35 var(--font);letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .nw2l span.on{color:var(--ink)}
+html[data-ui=black] .nw2r{background:#0a0a0b;box-shadow:var(--press);border-radius:999px;padding:4px}
+html[data-ui=black] .nw2r button{font-weight:700;font-size:12.5px;color:var(--ink-3);border-radius:999px}
+html[data-ui=black] .nw2r button.on{background:var(--cream)!important;color:#111!important}
+html[data-ui=black] .nw2d .row2 .a{font-weight:600}
+html[data-ui=black] .nw2d .row2 .a small{font:700 9.5px/1.5 var(--font);letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .nw2d .row2 .z{font-weight:800}
+html[data-ui=black] .nw2d .row2.cur{background:rgba(228,214,182,.06)}
+html[data-ui=black] .mgtop .k{font:700 10px/1.3 var(--font);letter-spacing:1.8px;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .mgb path{opacity:.5;stroke:rgba(0,0,0,.35);stroke-width:1}
+html[data-ui=black] .mgb.on path{opacity:1}
+html[data-ui=black] .mgb text{font-family:var(--font);font-weight:700;letter-spacing:1px}
+html[data-ui=black] .mgh{font:700 10px/1.3 var(--font);letter-spacing:1.8px;color:var(--ink-3)}
+html[data-ui=black] .mglist .mgr{font-weight:600}
+html[data-ui=black] .mglist .mgr span:first-child{font-weight:700}
+html[data-ui=black] .nw2note{color:var(--ink-3);font-size:12px}
+html[data-ui=black] .nw2hint{font:700 10px/1.3 var(--font);letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .nw2h .nw2k .mgpk{font:700 11px/1 var(--font);letter-spacing:1.6px;text-transform:uppercase}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;text=That%27s%20everything%20for%20today.&amp;display=swap">
 </head>
@@ -2562,6 +2611,7 @@ html[data-ui=black][data-theme=light] .nw2bar i,html[data-ui=black][data-theme=l
         <button class="cap nwgo" data-go="trend" aria-label="Net worth details">Net worth<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="big num money" id="nw">—</div>
         <div id="nwSub"></div>
+        <div class="nwspark" id="nwSpark" aria-hidden="true"></div>
         <div class="chart" id="homeChart"><svg></svg><div class="tip"></div></div>
         <div class="ranges" id="homeRanges"></div>
       </div>
@@ -2729,7 +2779,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-09d';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-09e';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3049,6 +3099,19 @@ function paintKpis(tot){
   { const kx = $('#kpis [data-league]'); if (kx) kx.onclick = () => pushPage({ kind:'league', tab:'assets' }); }
   { const ki = $('#kpis [data-invyr]'); if (ki) ki.onclick = () => pushPage({ kind:'invyr' }); }
 }
+// Home: a glance at the last month, 10 snapshots, no axes or filters
+function nwSpark(daily){
+  const el = $('#nwSpark'); if (!el) return;
+  const a = inRange(daily, '1M'); if (a.length < 2){ el.innerHTML = ''; return; }
+  const n = Math.min(10, a.length), pts = Array.from({length:n}, (_,i)=>a[Math.round(i*(a.length-1)/(n-1))].netWorth);
+  const W = 120, H = 56, P = 5, lo = Math.min(...pts), hi = Math.max(...pts), sp = (hi-lo) || 1;
+  const xy = pts.map((v,i)=>[P + i*(W-2*P)/(n-1), H-P - (v-lo)/sp*(H-2*P)]);
+  const line = xy.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const up = pts[n-1] >= pts[0], c = up ? 'var(--up)' : 'var(--down)';
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><linearGradient id="nwsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".28"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line} L${xy[n-1][0].toFixed(1)} ${H} L${xy[0][0].toFixed(1)} ${H} Z" fill="url(#nwsg)"/><path d="${line}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${xy[n-1][0].toFixed(1)}" cy="${xy[n-1][1].toFixed(1)}" r="3" fill="${c}"/></svg><span>1 month</span>`;
+}
 function renderHome(d){
   const nw = d.netWorth, h = nw.head||{}, cash = liveCash();
   if (!cash && cfg && !xLoading) loadExpenses();
@@ -3062,6 +3125,7 @@ function renderHome(d){
   $('#homeRanges').innerHTML = Object.keys(RANGES).map(r=>`<button class="${r===range?'on':''}" data-r="${r}">${r}</button>`).join('');
   $$('#homeRanges button').forEach(b=>b.onclick=()=>{ range=b.dataset.r; save(LS.range,range); renderHome(d); renderTrends(d.daily,d.monthly); });
   areaChart($('#homeChart'), inRange(d.daily, range));
+  nwSpark(d.daily);
 
   const tot = (nw.assets||[]).find(a=>a.isTotal) || {};
   paintKpis(tot);
@@ -4124,7 +4188,7 @@ function renderNw2(daily, monthly){
       <div class="nw2k"><div class="k">${part ? 'Value' : 'Net worth'}</div>${pick}</div><div class="pg-big num money">${bigAmt(fINR2(total))}</div>
       ${!part && h.netWorthDay!=null ? `<div class="nw2p"><span class="pill ${cls(h.netWorthDay)} num money">${fChg(h.netWorthDay)} · ${upDn(h.netWorthDayPct??0, h.netWorthDay)}${fPct(Math.abs(h.netWorthDayPct??0),false)}</span> <span class="today">today</span></div>`
         : last ? `<div class="nw2p"><span class="pill ${cls(last.mkt)} num money">${fChg(last.mkt)} · ${fPct(last.base ? last.mkt/last.base : 0)}</span> <span>market on ${esc(lab(last.date))}</span></div>` : ''}
-      ${part ? `<div class="nw2s">${sub}</div>` : mix + '<div class="kpirow lcr" id="kpis"></div>'}</div>`;
+      ${part ? `<div class="nw2s">${sub}</div>` : '<div class="chart" id="nwChart"><svg></svg><div class="tip"></div></div><div class="ranges" id="nwRanges"></div>' + mix + '<div class="kpirow lcr" id="kpis"></div>'}</div>`;
   // the period: days for 1W/1M, weeks for 3M, months beyond
   const R = nw2R, M = nw2Months();
   let items = [], sum = 0, add = 0, base = 0;
@@ -4162,6 +4226,11 @@ function renderNw2(daily, monthly){
   el.innerHTML = hero + card + list + `<div id="nw2mg"></div>` + `<p class="nw2note">Daily from 7 Sep 2026, weekly before that — worked out from your trades and the price log.</p>`;
   { const s2 = $('#nw2mg'); if (s2 && mgw) s2.appendChild(mgw); }
   paintKpis();
+  // the detailed chart lives here now (Home shows a one-month glance)
+  { const nc = $('#nwChart'), dd = D && D.data;
+    if (nc && dd){ $('#nwRanges').innerHTML = Object.keys(RANGES).map(r=>`<button class="${r===range?'on':''}" data-r="${r}">${r}</button>`).join('');
+      $$('#nwRanges button').forEach(b=>b.onclick=()=>{ range = b.dataset.r; save(LS.range, range); const y = scrollY; renderNw2(daily, monthly); scrollTo(0, y); });
+      areaChart(nc, inRange(dd.daily, range)); } }
   const re = () => renderNw2(daily, monthly);
   $$('#nw2 [data-nw2r]').forEach(b=>b.onclick=()=>{ nw2R = b.dataset.nw2r; save('inv.nw2R', nw2R); nw2Sel = null; nw2All = false; re(); });
   $$('#nw2 [data-nw2b]').forEach(b=>b.onclick=()=>{ nw2Sel = b.dataset.nw2b; haptic(4); const y = scrollY; re(); scrollTo(0, y); });

@@ -2599,6 +2599,9 @@ html[data-ui=black] .daygroup span:first-child{font-size:11px!important;font-wei
 html[data-ui=black] :is(.row .m, .row .s){letter-spacing:-.2px!important}
 /* Black credit cards: due date in capitals (list and detail page) */
 html[data-ui=black] .ccv .bd>.k{display:none}html[data-ui=black] .ccv .du{text-transform:uppercase;letter-spacing:.14em;font-weight:700;font-size:9.5px}
+body.ccfly .page:not(.show){opacity:0;transition:opacity .28s ease!important}
+html[data-ui=black] #page .ccpg .ccv{touch-action:pan-x}
+html[data-ui=black] #page:has(.ccpg){background:color-mix(in srgb,var(--parchment) calc(100% - var(--pull,0)*35%),transparent)}
 body.ccfly .page{transform:none!important;opacity:0;transition:opacity .32s ease .12s!important}
 body.ccfly .page.show{opacity:1}
 html[data-ui=black][data-theme=light] .bkc{background:linear-gradient(160deg,#fff,#efede8)!important;border-color:rgba(0,0,0,.06)!important;box-shadow:0 6px 16px rgba(0,0,0,.08)!important}
@@ -2826,7 +2829,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-09u';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-09v';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5455,6 +5458,56 @@ function flyCard(src, go){
   a.onfinish = ()=>{ dst.style.visibility = ''; fly.animate([{ opacity:1 },{ opacity:0 }], { duration:180, easing:'ease-out', fill:'forwards' }).onfinish = ()=>fly.remove();
     setTimeout(()=>{ src.style.visibility = ''; document.body.classList.remove('ccfly'); }, 160); };
 }
+// Black: pull the card down on its page and it drops back into its slot in the Accounts wallet
+(()=>{ let st=null;
+  const card = ()=>document.querySelector('#page .ccpg .ccv');
+  document.addEventListener('touchstart', e=>{
+    if (document.documentElement.dataset.ui!=='black' || !motionOK()) return;
+    const c = card(); if (!c || !c.contains(e.target) || e.target.closest('button:not(.ccv), [data-ccedit], .pg-edit') && e.target.closest('button')!==c) return;
+    const pg = $('#page'); if (pg.scrollTop > 2) return;
+    st = { c, y:e.touches[0].clientY, x:e.touches[0].clientX, dy:0, on:false };
+  }, { passive:true });
+  document.addEventListener('touchmove', e=>{
+    if (!st) return; const dy = e.touches[0].clientY - st.y, dx = e.touches[0].clientX - st.x;
+    if (!st.on){ if (Math.abs(dx) > Math.abs(dy) || dy < 8){ if (Math.abs(dx) > 10 || dy < -8) st = null; return; } st.on = true; st.c.style.transition = 'none'; }
+    e.preventDefault(); st.dy = dy;
+    const d = Math.max(0, dy), k = d < 160 ? d : 160 + (d-160)*.35;   // follows the finger, then resists
+    st.c.style.transform = `translateY(${k*.8}px) scale(${1 - Math.min(d,300)/1600})`;
+    st.c.style.boxShadow = `0 ${14 + k/6}px ${30 + k/4}px rgba(0,0,0,.75)`;
+    $('#page').style.setProperty('--pull', Math.min(1, d/220));
+  }, { passive:false });
+  const end = ()=>{ if (!st) return; const s = st; st = null; if (!s.on) return;
+    if (s.dy > 90){ cardBack(s.c); return; }
+    s.c.style.transition = 'transform .35s cubic-bezier(.32,.72,0,1), box-shadow .35s'; s.c.style.transform = ''; s.c.style.boxShadow = '';
+    $('#page').style.removeProperty('--pull');
+  };
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+})();
+function cardBack(c){
+  const acc = (pageStack[pageStack.length-1]||{}).acc;
+  const src = acc && [...document.querySelectorAll('.cccar .ccv[data-acc]')].find(x=>x.dataset.acc===acc && !x.closest('#page'));
+  const r0 = c.getBoundingClientRect(), r1 = src && src.getBoundingClientRect();
+  const page = $('#page');
+  if (!src || !r1.width || r1.bottom < 0 || r1.top > innerHeight){ page.style.removeProperty('--pull'); popPage(); return; }
+  if (src.parentElement) { const car = src.parentElement, l = src.offsetLeft - 16; if (Math.abs(car.scrollLeft - l) > 4) car.scrollLeft = l; }   // its slot in view
+  const r1b = src.getBoundingClientRect();
+  const fly = c.cloneNode(true);
+  Object.assign(fly.style, { position:'fixed', left:r0.left+'px', top:r0.top+'px', width:r0.width+'px', height:r0.height+'px', margin:0, zIndex:60, pointerEvents:'none', transformOrigin:'0 0', transform:'none', transition:'none' });
+  fly.querySelectorAll('[data-ccedit], .pg-edit, .ccedit').forEach(x=>x.style.opacity = 0);
+  document.body.appendChild(fly); c.style.visibility = 'hidden'; src.style.visibility = 'hidden';
+  document.body.classList.add('ccfly'); page.style.removeProperty('--pull');
+  popPage();                                            // the page fades; Accounts stays exactly where it was
+  const sx = r1b.width / r0.width, sy = r1b.height / r0.height, dx = r1b.left - r0.left, dy = r1b.top - r0.top;
+  const R = parseFloat(getComputedStyle(src).borderTopLeftRadius) || 20, rad = (x,y)=>`${(R/x).toFixed(2)}px / ${(R/y).toFixed(2)}px`;
+  haptic && haptic(6);
+  fly.animate([
+    { transform:'none', borderRadius:rad(1,1), boxShadow:'0 24px 50px rgba(0,0,0,.8)' },
+    { transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, borderRadius:rad(sx,sy), boxShadow:'0 10px 24px rgba(0,0,0,.6)' }
+  ], { duration:480, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards' }).onfinish = ()=>{
+    src.style.visibility = ''; fly.animate([{ opacity:1 },{ opacity:0 }], { duration:160, fill:'forwards' }).onfinish = ()=>fly.remove();
+    setTimeout(()=>document.body.classList.remove('ccfly'), 200);
+  };
+}
 function motionPage(dir){
   try{ const el = $('#page'); if (!el || el.hidden || !motionOK()) return;
     motionRise([...el.children], { x:dir * 26, y:0, ms:340, step:0 });
@@ -5611,7 +5664,8 @@ function ptrBlocked(e){
   // not while a sheet, menu or lock screen is up, or when the drag starts in an input
   // (nor on the Profile card: dragging that down closes it)
   return document.body.classList.contains('pmodal') || !!(document.querySelector('#sheet.show, #xsheet.show, .sheet.open, .sheet:not([hidden]) .panel, #lock:not([hidden])')
-         || ($('#moreMenu') && !$('#moreMenu').hidden) || (e.target.closest && e.target.closest('input,textarea,select,.chart')));
+         || ($('#moreMenu') && !$('#moreMenu').hidden) || (e.target.closest && e.target.closest('input,textarea,select,.chart')))
+         || (document.documentElement.dataset.ui==='black' && e.target.closest && !!e.target.closest('#page .ccpg .ccv'));   // Black: pulling the card down takes it back to Accounts
 }
 function ptrPaint(px, armed){
   const el = ptrEl(); if (!el) return;

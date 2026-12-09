@@ -2833,7 +2833,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-10a';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-10b';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5447,36 +5447,45 @@ function ccSpring(v0){   // v0: starting speed, in card-distances per second (a 
   const n = 50, pts = []; for (let i = 0; i <= n; i++) pts.push((Math.round(x(T*i/n)*1000)/1000).toString()); pts[n] = '1';
   return CC_LINEAR ? { easing:`linear(${pts.join(',')})`, duration:Math.round(T*1000) } : { easing:'cubic-bezier(.32,.72,0,1)', duration:520 };
 }
-// one flight from rect a to rect b: uniform scale (no squashed text), centred, corners held at the landing card's size
-function ccFlight(fly, a, b, R, v0, shadow){
-  const s = b.width / a.width, dx = b.left - a.left, dy = (b.top + b.height/2) - (a.top + a.height*s/2);
-  const sp = ccSpring(v0);
-  const anim = fly.animate([
-    { transform:'none', borderRadius:(R*s>0 ? (R/1) : R)+'px', boxShadow:shadow[0] },
-    { transform:`translate(${dx}px,${dy}px) scale(${s})`, borderRadius:(R/s).toFixed(2)+'px', boxShadow:shadow[1] }
-  ], { duration:sp.duration, easing:sp.easing, fill:'forwards' });
-  return { anim, dur:sp.duration };
-}
-function ccClone(el, r){
-  const f = el.cloneNode(true);
-  Object.assign(f.style, { position:'fixed', left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px', margin:0, zIndex:60, pointerEvents:'none', transformOrigin:'0 0', transform:'none', transition:'none', filter:'none', visibility:'visible' });
-  document.body.appendChild(f); return f;
+// A card morph without a swap: the big card (rendered at full size, so it stays sharp) and the
+// small card fly together through the same rectangles; one fades over the other. At the end each
+// clone sits exactly on its real card, so nothing jumps.
+function ccMorph(bigEl, smallEl, rFrom, rTo, open, v0){
+  const W = bigEl.offsetWidth, H = bigEl.offsetHeight, w0 = smallEl.offsetWidth;
+  const R = parseFloat(getComputedStyle(smallEl).borderTopLeftRadius) || 20;
+  const T = (r, base) => `translate(${r.left.toFixed(2)}px,${r.top.toFixed(2)}px) scale(${(r.width/base).toFixed(5)})`;
+  const wrap = document.createElement('div');
+  Object.assign(wrap.style, { position:'fixed', left:0, top:0, width:W+'px', height:H+'px', zIndex:60, pointerEvents:'none', transformOrigin:'0 0', containerType:'inline-size' });
+  const big = bigEl.cloneNode(true);
+  Object.assign(big.style, { position:'absolute', inset:0, width:'100%', height:'100%', margin:0, transform:'none', transition:'none', visibility:'visible', boxShadow:'0 14px 30px rgba(0,0,0,.7)' });
+  wrap.appendChild(big);
+  const sm = smallEl.cloneNode(true);
+  Object.assign(sm.style, { position:'fixed', left:0, top:0, width:w0+'px', height:smallEl.offsetHeight+'px', margin:0, zIndex:61, pointerEvents:'none', transformOrigin:'0 0', transition:'none', visibility:'visible', filter:'none' });
+  document.body.append(wrap, sm);
+  const sp = ccSpring(v0), o = { duration:sp.duration, easing:sp.easing, fill:'forwards' };
+  const anims = [
+    wrap.animate([{ transform:T(rFrom, W) }, { transform:T(rTo, W) }], o),
+    big.animate([{ borderRadius:(R*W/rFrom.width).toFixed(2)+'px' }, { borderRadius:(R*W/rTo.width).toFixed(2)+'px' }], o),
+    sm.animate([{ transform:T(rFrom, w0), borderRadius:(R*w0/rFrom.width).toFixed(2)+'px' }, { transform:T(rTo, w0), borderRadius:(R*w0/rTo.width).toFixed(2)+'px' }], o),
+    // the small card only carries its own little details (the due date) in or out
+    sm.animate(open ? [{ opacity:1 }, { opacity:0 }] : [{ opacity:0 }, { opacity:0, offset:.45 }, { opacity:1 }], { duration:open ? Math.round(sp.duration*.3) : Math.round(sp.duration*.7), easing:'ease-out', fill:'forwards' })
+  ];
+  return { done:anims[0].finished.catch(()=>{}), dur:sp.duration, remove:()=>{ wrap.remove(); sm.remove(); } };
 }
 // Black: a tapped credit card lifts off the wallet and settles into the top of its own page
 function flyCard(src, go){
   if (document.documentElement.dataset.ui!=='black' || !motionOK()) return go();
-  const r0 = src.getBoundingClientRect(), fly = ccClone(src, r0);
+  const r0 = src.getBoundingClientRect();
   document.body.classList.add('ccfly'); src.style.visibility = 'hidden';
   go();
   const dst = document.querySelector('#page .ccpg .ccv');
-  if (!dst){ fly.remove(); src.style.visibility = ''; document.body.classList.remove('ccfly'); return; }
+  if (!dst){ src.style.visibility = ''; document.body.classList.remove('ccfly'); return; }
   dst.style.visibility = 'hidden';
-  const R = parseFloat(getComputedStyle(dst).borderTopLeftRadius) || 20;
   haptic && haptic(6);
-  const { anim, dur } = ccFlight(fly, r0, dst.getBoundingClientRect(), R, 0, ['0 10px 24px rgba(0,0,0,.6)', '0 14px 30px rgba(0,0,0,.7)']);
-  document.body.style.setProperty('--ccfd', Math.round(dur*.75)+'ms');            // the page fades in at the card's pace
-  anim.onfinish = ()=>{ dst.style.visibility = ''; fly.animate([{ opacity:1 },{ opacity:0 }], { duration:200, easing:'ease-out', fill:'forwards' }).onfinish = ()=>fly.remove();
-    setTimeout(()=>{ src.style.visibility = ''; document.body.classList.remove('ccfly'); document.body.style.removeProperty('--ccfd'); }, 200); };
+  const m = ccMorph(dst, src, r0, dst.getBoundingClientRect(), true, 0);
+  document.body.style.setProperty('--ccfd', Math.round(m.dur*.75)+'ms');            // the page fades in at the card's pace
+  m.done.then(()=>{ dst.style.visibility = ''; m.remove();
+    setTimeout(()=>{ src.style.visibility = ''; document.body.classList.remove('ccfly'); document.body.style.removeProperty('--ccfd'); }, 60); });
 }
 // Black: pull the card down on its page and it drops back into its slot in the Accounts wallet
 (()=>{ let st=null;
@@ -5516,22 +5525,18 @@ function cardBack(c, vy){
   let r1 = src.getBoundingClientRect();
   if (!r1.width || r1.bottom < 0 || r1.top > innerHeight){ document.body.classList.remove('ccfly'); page.style.removeProperty('--pull'); popPage(); return; }
   if (r1.left < 0 || r1.right > innerWidth){ const car = src.parentElement; car.scrollTo({ left:car.scrollLeft + r1.left - 16, behavior:'instant' }); r1 = src.getBoundingClientRect(); }   // only if the slot is off-screen
-  const fly = ccClone(c, r0);
-  fly.querySelectorAll('[data-ccedit], .pg-edit, .ccedit').forEach(x=>x.style.opacity = 0);
   c.style.visibility = 'hidden'; src.style.visibility = 'hidden';
   // carry the flick: finger speed towards the slot, as card-distances per second
   const dist = Math.hypot(r1.left - r0.left, r1.top - r0.top) || 1, dirY = (r1.top - r0.top)/dist;
   const v0 = Math.max(0, Math.min(6, ((vy||0)*1000*dirY) / dist));
-  const R = parseFloat(getComputedStyle(src).borderTopLeftRadius) || 20;
-  const { anim, dur } = ccFlight(fly, r0, r1, R, v0, ['0 24px 50px rgba(0,0,0,.8)', '0 10px 24px rgba(0,0,0,.6)']);
+  c.style.transform = ''; c.style.boxShadow = '';
+  const m = ccMorph(c, src, r0, r1, false, v0), dur = m.dur;
   document.body.style.setProperty('--ccfd', Math.min(280, Math.round(dur*.5))+'ms');   // Accounts shows through as the card travels
   document.body.classList.add('ccfly'); page.style.removeProperty('--pull');
   popPage();                                            // the page fades; Accounts stays exactly where it was
   haptic && haptic(6);
-  anim.onfinish = ()=>{
-    src.style.visibility = ''; fly.animate([{ opacity:1 },{ opacity:0 }], { duration:200, easing:'ease-out', fill:'forwards' }).onfinish = ()=>fly.remove();
-    setTimeout(()=>{ document.body.classList.remove('ccfly'); document.body.style.removeProperty('--ccfd'); }, 220);
-  };
+  m.done.then(()=>{ src.style.visibility = ''; m.remove();
+    setTimeout(()=>{ document.body.classList.remove('ccfly'); document.body.style.removeProperty('--ccfd'); }, 60); });
 }
 function motionPage(dir){
   try{ const el = $('#page'); if (!el || el.hidden || !motionOK()) return;

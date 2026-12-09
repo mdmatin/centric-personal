@@ -11,7 +11,7 @@
 <script>
 // UI theme (OG or a concept), before first paint
 try{ if (JSON.parse(localStorage.getItem('inv.prefs')||'{}').anim===false) document.documentElement.classList.add('noanim'); }catch(e){}
-try{ var u = JSON.parse(localStorage.getItem('inv.prefs')||'{}').uiTheme; document.documentElement.setAttribute('data-ui', u==='river' || u==='zoom' || u==='dial' ? u : 'og'); }catch(e){}
+try{ var u = JSON.parse(localStorage.getItem('inv.prefs')||'{}').uiTheme; document.documentElement.setAttribute('data-ui', u==='river' || u==='zoom' || u==='dial' || u==='black' ? u : 'og'); }catch(e){}
 // Appearance, before first paint: 'light' | 'dark' | 'auto' (follows the phone)
 (function(){
   var pick = 'auto'; try{ pick = JSON.parse(localStorage.getItem('inv.theme')) || 'auto'; }catch(e){}
@@ -2312,6 +2312,180 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
 }
 /* Orbits on the top cards (Overview, Holdings, Accounts); hidden when Card orbits is off */
 .card.hero,.card.liq,.card.asum{position:relative;isolation:isolate}.card.hero::after,.card.liq::after,.card.asum::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='190'%3E%3Cdefs%3E%3Cfilter id='gl' x='-2' y='-2' width='5' height='5'%3E%3CfeGaussianBlur stdDeviation='4'/%3E%3C/filter%3E%3ClinearGradient id='fg' gradientUnits='userSpaceOnUse' x1='360' y1='0' x2='170' y2='120'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.4' stop-color='%23fff' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cmask id='fm'%3E%3Crect width='360' height='190' fill='url%28%23fg%29'/%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url%28%23fm%29'%3E%3Ccircle cx='360' cy='0' r='50' fill='none' stroke='rgba%28255%2C255%2C255%2C0.110%29'/%3E%3Ccircle cx='360' cy='0' r='95' fill='none' stroke='rgba%28255%2C255%2C255%2C0.094%29'/%3E%3Ccircle cx='360' cy='0' r='140' fill='none' stroke='rgba%28255%2C255%2C255%2C0.078%29'/%3E%3Ccircle cx='360' cy='0' r='185' fill='none' stroke='rgba%28255%2C255%2C255%2C0.062%29'/%3E%3Ccircle cx='360' cy='0' r='230' fill='none' stroke='rgba%28255%2C255%2C255%2C0.046%29'/%3E%3Cg%3E%3Ccircle cx='0.0' cy='0.0' r='14.4' fill='rgba%2848%2C209%2C88%2C.75%29' opacity='.25' filter='url%28%23gl%29'/%3E%3Ccircle cx='0.0' cy='0.0' r='4.5' fill='rgba%2848%2C209%2C88%2C.75%29'/%3E%3CanimateMotion path='M308.3 79.7 A95 95 0 0 1 267.4 21.4' dur='18s' repeatCount='indefinite' keyPoints='0%3B1%3B0' calcMode='spline' keyTimes='0%3B.5%3B1' keySplines='.45 0 .55 1%3B.45 0 .55 1'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='0.0' cy='0.0' r='11.200000000000001' fill='rgba%2810%2C132%2C255%2C.85%29' opacity='.25' filter='url%28%23gl%29'/%3E%3Ccircle cx='0.0' cy='0.0' r='3.5' fill='rgba%2810%2C132%2C255%2C.85%29'/%3E%3CanimateMotion path='M243.9 78.3 A140 140 0 0 1 220.8 14.6' dur='24s' repeatCount='indefinite' keyPoints='0%3B1%3B0' calcMode='spline' keyTimes='0%3B.5%3B1' keySplines='.45 0 .55 1%3B.45 0 .55 1'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='0.0' cy='0.0' r='2.5' fill='rgba%28255%2C255%2C255%2C.45%29'/%3E%3CanimateMotion path='M342.9 47.0 A50 50 0 0 1 321.7 32.1' dur='30s' repeatCount='indefinite' keyPoints='0%3B1%3B0' calcMode='spline' keyTimes='0%3B.5%3B1' keySplines='.45 0 .55 1%3B.45 0 .55 1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") right 0 top 0/360px 190px no-repeat}.noanim .card.hero::after,.noanim .card.liq::after,.noanim .card.asum::after{display:none}
+/* ===== Black: a CRED-style skin over OG. Pure black, raised and pressed surfaces, mono labels, cream accent ===== */
+html[data-ui=black]{
+  color-scheme:dark;
+  --font:Manrope,-apple-system,"SF Pro Text",system-ui,sans-serif;
+  --font-disp:Manrope,-apple-system,"SF Pro Display",system-ui,sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --canvas:#131315; --parchment:#000; --sunken:#0a0a0b; --hairline:rgba(255,255,255,.06); --card-edge:rgba(255,255,255,.045);
+  --ink:#f3f1ec; --ink-2:#9b978f; --ink-3:#66635c;
+  --blue:#e4d6b6; --blue-focus:#e4d6b6; --up:#7fd39a; --up-bg:rgba(127,211,154,.12); --down:#f08a7e; --down-bg:rgba(240,138,126,.12); --over:#f08a7e;
+  --cream:linear-gradient(180deg,#f6f1e4,#d9d1bd);
+  --raise:-5px -5px 12px rgba(255,255,255,.028),8px 10px 22px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.05);
+  --press:inset 3px 3px 8px rgba(0,0,0,.85),inset -2px -2px 6px rgba(255,255,255,.035);
+}
+html[data-ui=black],html[data-ui=black] body{background:#000;letter-spacing:-.2px}
+/* surfaces */
+html[data-ui=black] .card,html[data-ui=black] .prof .grp,html[data-ui=black] .ccrow,html[data-ui=black] .hentry button,html[data-ui=black] .lpills button{background:linear-gradient(150deg,#17171a,#0f0f11);border:1px solid rgba(255,255,255,.04);box-shadow:var(--raise)}
+html[data-ui=black] .pill,html[data-ui=black] .seg,html[data-ui=black] .prof .seg2,html[data-ui=black] .ranges,html[data-ui=black] .chips button:not(.on),html[data-ui=black] .vtg{background:#0a0a0b!important;box-shadow:var(--press);border-color:transparent}
+html[data-ui=black] .ranges button.on,html[data-ui=black] .seg button.on,html[data-ui=black] .prof .seg2 button.on,html[data-ui=black] .chips button.on{background:var(--cream)!important;color:#111!important;box-shadow:0 4px 12px rgba(0,0,0,.6)}
+/* type */
+html[data-ui=black] .sechead h2,html[data-ui=black] .prof h3{font:700 11px/1.2 var(--font);letter-spacing:2.6px;text-transform:uppercase;color:var(--ink-2)}
+html[data-ui=black] .sechead{padding:22px 24px 10px;align-items:center}
+html[data-ui=black] .sechead button,html[data-ui=black] .sechead .shr button{font-family:var(--font);font-weight:700;font-size:11px;letter-spacing:1.6px;text-transform:uppercase}
+html[data-ui=black] .liq .big,html[data-ui=black] #nw,html[data-ui=black] .pg-big,html[data-ui=black] .asum .big{font-family:var(--font-disp)!important;font-weight:800!important;letter-spacing:-1.4px!important}
+html[data-ui=black] #nw{font-size:42px}
+html[data-ui=black] .liq .big{font-size:34px}
+html[data-ui=black] .nav h1,html[data-ui=black] .pg-head h1{font-weight:800;letter-spacing:-.8px}
+html[data-ui=black] .kpirow .k,html[data-ui=black] .liq .k,html[data-ui=black] .liq .g3 span,html[data-ui=black] .cap,html[data-ui=black] .albl,html[data-ui=black] .st span,html[data-ui=black] .tline span,html[data-ui=black] .ccv .k{font-family:var(--font);font-weight:700;font-size:10px!important;letter-spacing:1.8px;text-transform:uppercase}
+html[data-ui=black] .liq .g3{border-top:0;background:#0a0a0b;box-shadow:var(--press);border-radius:14px;padding:11px 14px;margin-top:16px}
+html[data-ui=black] .num{font-variant-numeric:tabular-nums}
+/* actions */
+html[data-ui=black] .btn,html[data-ui=black] .fab{background:var(--cream)!important;color:#111!important;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;font-size:14px;box-shadow:0 10px 24px rgba(0,0,0,.7),inset 0 1px 0 #fff}
+html[data-ui=black] .fab svg{color:#111;stroke:#111}
+html[data-ui=black] .nav,html[data-ui=black] .pg-head{background:rgba(0,0,0,.82)!important}
+html[data-ui=black] .sheet{background:#0e0e10}
+html[data-ui=black] .fields,html[data-ui=black] .cbform{background:#0a0a0b;box-shadow:var(--press);border:0}
+html[data-ui=black] .cbk .hd h2{font:700 11px/1.2 var(--font);letter-spacing:2.6px;text-transform:uppercase;color:var(--ink-2)}
+/* icon tiles go monochrome: pressed-in squares, the icon keeps a hint of its colour */
+html[data-ui=black] .tile{background:#0a0a0b!important;box-shadow:var(--press)!important;border-radius:12px!important}
+html[data-ui=black] .prof .ic{background:#0a0a0b!important;box-shadow:var(--press);color:var(--ink)}
+/* switches */
+html[data-ui=black] .sw{background:#0a0a0b;box-shadow:var(--press)}
+html[data-ui=black] .sw.on,html[data-ui=black] .prof .sw.on{background:var(--cream)}
+html[data-ui=black] .sw.on::after{background:#111}
+/* polish 1: header + Overview hero */
+html[data-ui=black] .wbub .wbbg{fill:#111113}html[data-ui=black] .wbub .wbc{stroke:#e4d6b6}html[data-ui=black] .wbub .wbd{fill:#7fd39a}
+html[data-ui=black] .wbub{border-radius:50%;box-shadow:var(--raise)}
+html[data-ui=black] .navbtns .avatar{box-shadow:var(--raise),0 0 0 1.5px rgba(228,214,182,.35)!important}
+html[data-ui=black] .nav .sub,html[data-ui=black] .today{font:700 10px/1.3 var(--font)!important;letter-spacing:1.6px!important;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] #nwSub .pill{font-weight:700;padding:5px 12px;font-size:13px}
+html[data-ui=black] .ranges{padding:4px;border-radius:999px;gap:2px}
+html[data-ui=black] .ranges button{font-weight:700;font-size:12.5px;color:var(--ink-3)}
+html[data-ui=black] .kpirow .v{font-weight:800;letter-spacing:-.4px}
+html[data-ui=black] .card.hero{padding-top:22px}
+/* list rows */
+html[data-ui=black] .row{border-top-color:rgba(255,255,255,.05);padding:14px 0}
+html[data-ui=black] .row .n{font-weight:700;letter-spacing:-.3px}
+html[data-ui=black] .row .m{color:var(--ink-3)}
+html[data-ui=black] .row .r .v{font-weight:800;letter-spacing:-.3px}
+
+/* polish 3: CRED's editorial serif for big money and page titles, dashed dividers, spaced bank names */
+html[data-ui=black]{--font-serif:Gloock,"Instrument Serif",Georgia,serif}
+html[data-ui=black] #nw,html[data-ui=black] .liq .big,html[data-ui=black] .asum .big,html[data-ui=black] .pg-big{font-family:var(--font-serif)!important;font-weight:400!important;letter-spacing:-.6px!important}
+html[data-ui=black] #nw .bcs,html[data-ui=black] .big .bcs,html[data-ui=black] .pg-big .bcs{font-family:var(--font-disp);font-weight:700;margin-right:2px}
+html[data-ui=black] #nw .bdc,html[data-ui=black] .big .bdc,html[data-ui=black] .pg-big .bdc{font-family:var(--font-serif);color:var(--ink-3)}
+html[data-ui=black] .nav h1,html[data-ui=black] .pg-head h1{font-family:var(--font-serif);font-weight:400;letter-spacing:-.4px;text-transform:lowercase;font-size:26px}
+html[data-ui=black] .row{border-top:1px solid rgba(255,255,255,.06)}
+html[data-ui=black] #spBody .row.tap .n{font-size:12.5px;letter-spacing:2.2px;text-transform:uppercase;font-weight:800}
+html[data-ui=black] #spBody .row.tap .m{letter-spacing:.6px;margin-top:3px}
+html[data-ui=black] .card > .row:first-child,html[data-ui=black] .card > :first-child > .row:first-child{border-top-color:transparent}
+/* polish 4: CRED bills/UPI details: icons in dashed rings, spaced caps toggles, square outlined buttons, keypad-style tiles */
+html[data-ui=black] .tile{background:transparent!important;box-shadow:none!important;border:1px solid rgba(255,255,255,.12);border-radius:50%!important}
+html[data-ui=black] .prof .ic{background:transparent!important;box-shadow:none;border:1px solid rgba(255,255,255,.12);border-radius:50%}
+html[data-ui=black] .seg,html[data-ui=black] .tabsw .seg{border-radius:999px;padding:4px}
+html[data-ui=black] .seg button,html[data-ui=black] .tabsw .seg button{border-radius:999px;font:700 11.5px/1.2 var(--font)!important;letter-spacing:2px!important;text-transform:uppercase;padding:11px 4px!important}
+html[data-ui=black] .btn2{background:transparent!important;border:1px solid rgba(243,241,236,.85);border-radius:6px;color:var(--ink);font-weight:700}
+html[data-ui=black] .btn{border-radius:8px}
+html[data-ui=black] .hentry button{border-radius:14px;background:#0f0f11!important;box-shadow:none!important;border:1px solid rgba(255,255,255,.06)}
+html[data-ui=black] .hentry .ic{background:transparent!important;border:1px solid rgba(255,255,255,.12);border-radius:50%!important}
+/* polish 5: Holdings summary in the same voice */
+html[data-ui=black] .asum .arow > div > span,html[data-ui=black] .asum .hrow > span,html[data-ui=black] .asum .dd .k{font:700 10px/1.3 var(--font)!important;letter-spacing:1.8px!important;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .asum .arow b{font-weight:800;letter-spacing:-.3px}
+html[data-ui=black] .asum .arow b i{font-style:normal;font-weight:600;opacity:.75}
+html[data-ui=black] .asum .ccy,html[data-ui=black] .asum .chart-tg{background:#0a0a0b!important;box-shadow:var(--press)!important;border:0}
+html[data-ui=black] .asum .ccy button.on{background:var(--cream)!important;color:#111!important}
+html[data-ui=black] .asum .capmore2{font:700 11px/1 var(--font);letter-spacing:2px;text-transform:uppercase;color:var(--ink-2)}
+html[data-ui=black] .asum .dpill{font-weight:700}
+/* floating dock: the current tab just lights up in cream */
+html[data-ui=black] .tabs{background:linear-gradient(150deg,#18181b,#0c0c0e)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:var(--raise),0 20px 40px rgba(0,0,0,.9)!important;border:1px solid rgba(255,255,255,.05)}
+html[data-ui=black] .tabblob{display:none}
+html[data-ui=black] .tabs button{background:none!important;box-shadow:none!important;color:#5d5a54!important;font:700 9px/1 var(--font)!important;letter-spacing:1.4px!important;text-transform:uppercase;gap:5px}
+html[data-ui=black] .tabs button.on{color:#e4d6b6!important}
+html[data-ui=black] .tabs button.on svg{filter:drop-shadow(0 0 7px rgba(228,214,182,.45))}
+/* polish 6: footer sign-off, sort row and filter chips */
+html[data-ui=black] .ft1 .hi{font-family:var(--font-serif);font-size:26px;transform:none;color:rgba(228,214,182,.55);text-transform:lowercase;letter-spacing:-.3px}
+html[data-ui=black] .ft1 .big{font-family:var(--font-serif);font-weight:400;letter-spacing:-3px;color:rgba(243,241,236,.07)}
+html[data-ui=black] .ft1 .big b{color:rgba(228,214,182,.16);font-weight:400}
+html[data-ui=black] .ft1 .tag{font:700 10.5px/1.4 var(--font);letter-spacing:2.2px;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .ft1 svg.c{display:none}
+html[data-ui=black] .chips button{font:700 11px/1 var(--font)!important;letter-spacing:1.8px;text-transform:uppercase;padding:11px 16px}
+html[data-ui=black] .hsort span,html[data-ui=black] .hsort b{font:700 11px/1 var(--font)!important;letter-spacing:1.8px;text-transform:uppercase}
+html[data-ui=black] .hsort span{color:var(--ink-3)}html[data-ui=black] .hsort b{color:var(--ink)}
+/* polish 7: add sheet keypad like CRED's pay screen, inner pages in the same voice */
+html[data-ui=black] .xkp button{background:#111113!important;color:var(--ink)!important;border-radius:10px!important;box-shadow:none!important;border:1px solid rgba(255,255,255,.04);font-weight:600}
+html[data-ui=black] .xkp button.op,html[data-ui=black] .xkp button.fn{color:#e4d6b6!important;background:#0b0b0c!important}
+html[data-ui=black] .xkp button.ok{background:var(--cream)!important;color:#111!important;font:800 13px/1 var(--font)!important;letter-spacing:2px;text-transform:uppercase}
+html[data-ui=black] .xa-amt .v,html[data-ui=black] .xa-amt{font-family:var(--font-serif)!important;font-weight:400!important}
+html[data-ui=black] .xa-chip{background:transparent!important;border:1px solid rgba(243,241,236,.22)!important;box-shadow:none!important;font-weight:600}
+html[data-ui=black] .xph > span:first-child{font:700 10.5px/1 var(--font);letter-spacing:2px;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .sheet h3 #sheetTitle,html[data-ui=black] .xsheet h3,html[data-ui=black] .xhd h3{font-family:var(--font-serif);font-weight:400;text-transform:lowercase}
+html[data-ui=black] .cx-amt{font-family:var(--font-serif)!important;font-weight:400!important;letter-spacing:-.6px}
+html[data-ui=black] .cx-amt .bcs{font-family:var(--font-disp);font-weight:700}
+html[data-ui=black] .cx-amt .bdc{color:var(--ink-3)}
+html[data-ui=black] .cx-name{font-family:var(--font-serif);font-weight:400;text-transform:lowercase;font-size:24px}
+html[data-ui=black] .cx-th span{font:700 10.5px/1 var(--font);letter-spacing:2px;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .cx-sb i{background:var(--cream)!important}
+html[data-ui=black] .pg-head .ttl,html[data-ui=black] .pg-head h2{font-family:var(--font-serif);font-weight:400;text-transform:lowercase}
+/* polish 8: sheet titles, page titles, stats and budget */
+html[data-ui=black] .xhd h3,html[data-ui=black] .sheet h3{font-family:var(--font-serif)!important;font-weight:400!important;text-transform:lowercase;letter-spacing:-.3px!important}
+html[data-ui=black] .xhd button,html[data-ui=black] .sheet h3 button{font-family:var(--font)!important;text-transform:none}
+/* Stats: solid slim bars in the category colour, spaced-caps income/expense tabs, a black wrapped banner */
+html[data-ui=black] .tbar{height:6px;background:#0a0a0b;box-shadow:var(--press);border-radius:3px}
+html[data-ui=black] .tbar i{background:var(--c);box-shadow:none;border-radius:3px;opacity:.9}
+html[data-ui=black] .iotabs button{font:700 11px/1.3 var(--font)!important;letter-spacing:1.6px;text-transform:uppercase}
+html[data-ui=black] .iotabs button b{font-weight:800;letter-spacing:.4px}
+html[data-ui=black] .iotabs button.on{border-bottom-width:2px}
+html[data-ui=black] .spwrap{background:linear-gradient(150deg,#17171a,#0f0f11)!important;box-shadow:var(--raise)!important;border:1px solid rgba(228,214,182,.18)!important;color:#e4d6b6!important;font-family:var(--font-serif)!important;font-weight:400!important;text-transform:lowercase;font-size:19px!important}
+/* Budget */
+html[data-ui=black] .vb-sum .k,html[data-ui=black] .spstats span{font:700 10px/1.3 var(--font)!important;letter-spacing:1.8px;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .vb-sum .big{font-family:var(--font-serif)!important;font-weight:400!important;font-size:34px}
+html[data-ui=black] .vb-sum .big .bcs{font-family:var(--font-disp);font-weight:700}
+html[data-ui=black] .vb-sum .big .bdc{color:var(--ink-3)}
+html[data-ui=black] .spstats b{font-weight:800;font-size:13px}
+/* polish 9: one serif for every title, CRED-style patterned bars */
+html[data-ui=black] .pg-title,html[data-ui=black] .nav h1,html[data-ui=black] .xhd h3,html[data-ui=black] .sheet h3,html[data-ui=black] .cx-name{font-family:var(--font-serif)!important;font-weight:400!important;letter-spacing:-.3px!important;text-transform:lowercase}
+html[data-ui=black] .pg-title{font-size:21px!important}
+html[data-ui=black]{--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 3 Q2.5 0 5 3 T10 3' fill='none' stroke='white' stroke-opacity='.45' stroke-width='1.1'/%3E%3C/svg%3E")}
+html[data-ui=black] .tbar{height:12px;border-radius:2px;background:transparent;box-shadow:none;margin:8px 0 6px}
+html[data-ui=black] .tbar i{background:var(--wave) 0 0/10px 6px repeat,color-mix(in srgb,var(--c) 75%,#fff);border-radius:1px;opacity:1;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000),inset 0 0 0 1px color-mix(in srgb,var(--c) 60%,#000)}
+
+/* ===== Black, light version: CRED's paper white with black ink. The dock stays black, like CRED ===== */
+html[data-ui=black][data-theme=light]{
+  color-scheme:light;
+  --canvas:#fff; --parchment:#f3f2ef; --sunken:#ebe9e4; --hairline:rgba(0,0,0,.07); --card-edge:rgba(0,0,0,.06);
+  --ink:#111; --ink-2:#67645e; --ink-3:#9c988f;
+  --blue:#111; --blue-focus:#111; --up:#1f8a4c; --up-bg:rgba(31,138,76,.1); --down:#c8432f; --down-bg:rgba(200,67,47,.09); --over:#c8432f;
+  --cream:linear-gradient(180deg,#26262a,#0b0b0c);
+  --raise:0 1px 0 rgba(0,0,0,.03),0 10px 26px rgba(0,0,0,.06);
+  --press:inset 0 1px 3px rgba(0,0,0,.09);
+}
+html[data-ui=black][data-theme=light],html[data-ui=black][data-theme=light] body{background:var(--parchment)}
+html[data-ui=black][data-theme=light] .card,html[data-ui=black][data-theme=light] .prof .grp,html[data-ui=black][data-theme=light] .ccrow,html[data-ui=black][data-theme=light] .lpills button{background:#fff;border:1px solid rgba(0,0,0,.06)}
+html[data-ui=black][data-theme=light] .hentry button{background:#fff!important;border:1px solid rgba(0,0,0,.07)}
+html[data-ui=black][data-theme=light] .pill,html[data-ui=black][data-theme=light] .seg,html[data-ui=black][data-theme=light] .prof .seg2,html[data-ui=black][data-theme=light] .ranges,html[data-ui=black][data-theme=light] .chips button:not(.on),html[data-ui=black][data-theme=light] .vtg,html[data-ui=black][data-theme=light] .liq .g3,html[data-ui=black][data-theme=light] .asum .ccy,html[data-ui=black][data-theme=light] .asum .chart-tg,html[data-ui=black][data-theme=light] .fields,html[data-ui=black][data-theme=light] .cbform{background:#ebe9e4!important}
+html[data-ui=black][data-theme=light] .ranges button.on,html[data-ui=black][data-theme=light] .seg button.on,html[data-ui=black][data-theme=light] .prof .seg2 button.on,html[data-ui=black][data-theme=light] .chips button.on,html[data-ui=black][data-theme=light] .asum .ccy button.on,html[data-ui=black][data-theme=light] .btn,html[data-ui=black][data-theme=light] .fab,html[data-ui=black][data-theme=light] .xkp button.ok{color:#fff!important;box-shadow:0 6px 16px rgba(0,0,0,.18)!important}
+html[data-ui=black][data-theme=light] .fab svg{color:#fff;stroke:#fff}
+html[data-ui=black][data-theme=light] .tile,html[data-ui=black][data-theme=light] .prof .ic,html[data-ui=black][data-theme=light] .hentry .ic{border-color:rgba(0,0,0,.12)!important}
+html[data-ui=black][data-theme=light] .prof .ic{color:#111}
+html[data-ui=black][data-theme=light] .sw{background:#e2e0da}html[data-ui=black][data-theme=light] .sw.on,html[data-ui=black][data-theme=light] .prof .sw.on{background:#111}html[data-ui=black][data-theme=light] .sw.on::after{background:#fff}
+html[data-ui=black][data-theme=light] .row{border-top-color:rgba(0,0,0,.07)}
+html[data-ui=black][data-theme=light] .nav,html[data-ui=black][data-theme=light] .pg-head{background:rgba(243,242,239,.88)!important}
+html[data-ui=black][data-theme=light] .sheet{background:var(--parchment)}
+html[data-ui=black][data-theme=light] .xkp button{background:#fff!important;border-color:rgba(0,0,0,.06)}
+html[data-ui=black][data-theme=light] .xkp button.op,html[data-ui=black][data-theme=light] .xkp button.fn{background:#ebe9e4!important;color:#111!important}
+html[data-ui=black][data-theme=light] .xa-chip{border-color:rgba(0,0,0,.2)!important}
+html[data-ui=black][data-theme=light] .btn2{border-color:#111}
+html[data-ui=black][data-theme=light] .spwrap{background:#fff!important;color:#111!important;border-color:rgba(0,0,0,.1)!important}
+html[data-ui=black][data-theme=light] .wbub .wbbg{fill:#fff}html[data-ui=black][data-theme=light] .wbub .wbc{stroke:#111}
+html[data-ui=black][data-theme=light] .navbtns .avatar{box-shadow:0 0 0 1.5px rgba(0,0,0,.2)!important}
+html[data-ui=black][data-theme=light] .ft1 .hi{color:var(--ink-3)}html[data-ui=black][data-theme=light] .ft1 .big{color:rgba(0,0,0,.06)}html[data-ui=black][data-theme=light] .ft1 .big b{color:rgba(0,0,0,.12)}
+html[data-ui=black][data-theme=light] .card.hero::after,html[data-ui=black][data-theme=light] .card.liq::after,html[data-ui=black][data-theme=light] .card.asum::after{filter:invert(1) hue-rotate(180deg)}
+html[data-ui=black][data-theme=light] .tabs{background:#0b0b0c!important;box-shadow:0 14px 30px rgba(0,0,0,.25)!important}
+html[data-ui=black][data-theme=light] .tabs button{color:#77746d!important}html[data-ui=black][data-theme=light] .tabs button.on{color:#fff!important}
+html[data-ui=black][data-theme=light] .tabs button.on svg{filter:drop-shadow(0 0 7px rgba(255,255,255,.5))}
+html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6px repeat,color-mix(in srgb,var(--c) 45%,#fff)}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;text=That%27s%20everything%20for%20today.&amp;display=swap">
 </head>
@@ -2524,7 +2698,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-08x';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-09a';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -10752,7 +10926,7 @@ const PI = {
 };
 const LOCK_OPTS = [[0,'Immediately'],[60000,'After 1 minute'],[300000,'After 5 minutes'],[900000,'After 15 minutes']];
 // The app's look. OG is build 2026-11-01d as it stands; concepts join this list once built
-const UI_THEMES = [['og','OG'],['river','River'],['zoom','Zoom'],['dial','Dial']];
+const UI_THEMES = [['og','OG'],['black','Black'],['river','River'],['zoom','Zoom'],['dial','Dial']];
 function profileBody(){
   const pic = (k,c)=>`<span class="ic" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PI[k]}</svg></span>`;
   const chv = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
@@ -11218,6 +11392,8 @@ const rvR = v => fINR(v);
 const rvPlus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 function applyUi(){
   const on = isRiver(), zm = isZoom(), dlo = isDial();
+  if (document.documentElement.getAttribute('data-ui')==='black' && !window.bkFontIn){ window.bkFontIn = true; const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Gloock&display=swap'; document.head.appendChild(l); }
   if (on && !rvFontIn){ rvFontIn = true; const l = document.createElement('link'); l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Instrument+Serif:ital@0;1&display=swap'; document.head.appendChild(l); }
   if (zm && !window.zmFontIn){ window.zmFontIn = true; const l = document.createElement('link'); l.rel = 'stylesheet';

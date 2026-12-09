@@ -1782,6 +1782,7 @@ html[data-theme=dark] .odd-f .btn.ghost{background:#3a3a3c}
 .taxre.spin svg{animation:spin .9s linear infinite}
 /* recurring detail: Edit in the header, a schedule table */
 .pg-edit{margin-left:auto;flex:none;font-size:17px;color:var(--blue);padding:4px 2px;letter-spacing:-.4px}
+.pg-big.pg-edit{margin:16px 0 4px;font-size:34px;color:inherit;padding:0;letter-spacing:-1px;gap:0;align-items:baseline}.pg-big.pg-edit svg{margin-left:8px;align-self:center}   /* an editable value (Binance) is the same size as every other platform's
 .rdhero .pg-id .t{font-variant-numeric:tabular-nums}
 .rdt{width:100%;border-collapse:collapse;font-size:14.5px}
 .rdt th{font-size:12px;font-weight:600;color:var(--ink-3);text-align:left;padding:10px 14px 6px;letter-spacing:.2px;text-transform:uppercase}
@@ -2596,6 +2597,14 @@ html[data-ui=black] .bkc .bkc-m{font-size:12.5px!important;letter-spacing:-.2px!
 html[data-ui=black] .bkc .tile{width:40px!important;height:40px!important;flex:0 0 40px!important}html[data-ui=black] .bkc .tile svg{width:18px!important;height:18px!important}
 html[data-ui=black] .daygroup span:first-child{font-size:11px!important;font-weight:700!important;letter-spacing:2.6px!important;text-transform:uppercase!important}
 html[data-ui=black] :is(.row .m, .row .s){letter-spacing:-.2px!important}
+/* Black credit cards: a stacked wallet; due date in capitals, amount in the normal font */
+html[data-ui=black] .cccar{display:flex!important;flex-direction:column;overflow:visible!important;padding:0 16px!important;gap:0!important}
+html[data-ui=black] .cccar .ccv{flex:none!important;width:100%!important;height:190px!important;scroll-snap-align:none}
+html[data-ui=black] .cccar .ccv+.ccv{margin-top:-128px}
+html[data-ui=black] .cccar .ccv:not(:last-child){transform:scale(.94);transform-origin:top center;filter:brightness(.8)}
+html[data-ui=black] .ccv .du{text-transform:uppercase;letter-spacing:.14em;font-weight:700;font-size:9.5px}
+body.ccfly .page{transform:none!important;opacity:0;transition:opacity .32s ease .12s!important}
+body.ccfly .page.show{opacity:1}
 html[data-ui=black][data-theme=light] .bkc{background:linear-gradient(160deg,#fff,#efede8)!important;border-color:rgba(0,0,0,.06)!important;box-shadow:0 6px 16px rgba(0,0,0,.08)!important}
 html[data-ui=black][data-theme=light] .bkc-n,html[data-ui=black][data-theme=light] .bkc-v,html[data-ui=black][data-theme=light] .bktot span:last-child{color:#34322f}
 html[data-ui=black][data-theme=light] .bkc-k,html[data-ui=black][data-theme=light] .bkc-m,html[data-ui=black][data-theme=light] .bktot{color:rgba(0,0,0,.45)}
@@ -2821,7 +2830,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-09q';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-09s';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5426,6 +5435,27 @@ function cardSwipe(h, has, slide){
     if (Math.abs(dx) > h.offsetWidth * .28 || (fast && Math.abs(dx) > 30)){ haptic(6); slide(dx < 0 ? 1 : -1, h); } else back(); });
   h.addEventListener('touchcancel', ()=>{ x0 = null; back(); });
 }
+// Black: a tapped credit card lifts off the wallet and settles into the top of its own page
+function flyCard(src, go){
+  if (document.documentElement.dataset.ui!=='black' || !motionOK()) return go();
+  const r0 = src.getBoundingClientRect(), fly = src.cloneNode(true);
+  Object.assign(fly.style, { position:'fixed', left:r0.left+'px', top:r0.top+'px', width:r0.width+'px', height:r0.height+'px', margin:0, zIndex:60, pointerEvents:'none', transformOrigin:'0 0', transform:'none', filter:'none' });
+  fly.classList.add('ccfly-c'); document.body.appendChild(fly);
+  document.body.classList.add('ccfly'); src.style.visibility = 'hidden';
+  go();
+  const dst = document.querySelector('#page .ccpg .ccv');
+  if (!dst){ fly.remove(); src.style.visibility = ''; document.body.classList.remove('ccfly'); return; }
+  dst.style.visibility = 'hidden';
+  const r1 = dst.getBoundingClientRect(), dx = r1.left - r0.left, dy = r1.top - r0.top, sx = r1.width / r0.width, sy = r1.height / r0.height;
+  haptic && haptic(6);
+  const a = fly.animate([
+    { transform:'none', boxShadow:'0 10px 24px rgba(0,0,0,.6)' },
+    { transform:`translate(${dx*.45}px,${dy*.45 - 26}px) scale(${1+(sx-1)*.5 + .03},${1+(sy-1)*.5 + .03}) rotate(-1.5deg)`, boxShadow:'0 34px 60px rgba(0,0,0,.85)', offset:.45 },
+    { transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, boxShadow:'0 14px 30px rgba(0,0,0,.7)' }
+  ], { duration:560, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards' });
+  a.onfinish = ()=>{ dst.style.visibility = ''; fly.animate([{ opacity:1 },{ opacity:0 }], { duration:140, fill:'forwards' }).onfinish = ()=>fly.remove();
+    setTimeout(()=>{ src.style.visibility = ''; document.body.classList.remove('ccfly'); }, 160); };
+}
 function motionPage(dir){
   try{ const el = $('#page'); if (!el || el.hidden || !motionOK()) return;
     motionRise([...el.children], { x:dir * 26, y:0, ms:340, step:0 });
@@ -6898,7 +6928,7 @@ function renderSpend(){
   el.innerHTML = (spSec==='list' ? recErrHtml() + oddHtml() : '') + (spSec==='budget' ? spBudgetHtml() : spSec==='monthly' ? spMonthlyHtml() : spSec==='accounts' ? spAccountsHtml() : spListHtml());
   paintBooks();      // the Books pill lives on Accounts now; this also sets the orange dots
   wireOdd();
-  $$('#spBody [data-acc]').forEach(r=>r.onclick=()=>pushPage({ kind:'acct', acc:r.dataset.acc, list:accSibs(r) }));
+  $$('#spBody [data-acc]').forEach(r=>r.onclick=()=>{ const go = ()=>pushPage({ kind:'acct', acc:r.dataset.acc, list:accSibs(r) }); r.classList.contains('ccv') ? flyCard(r, go) : go(); });
   $$('#spBody [data-addacc]').forEach(b=>b.onclick=()=>pushPage({ kind:'accform' }));
   $$('#spBody [data-liqpick]').forEach(b=>b.onclick=()=>{ liqOpen = !liqOpen; renderSpend(); });
   $$('#spBody [data-liqx]').forEach(b=>b.onclick=()=>{ const lx = new Set(load('inv.liqEx')||[]), n = b.dataset.liqx;

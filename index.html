@@ -2571,7 +2571,8 @@ html[data-ui=black] .bkc-v{font-family:var(--font-serif);font-size:18px;color:#f
 html[data-ui=black] .bkc-m{font-size:11px;color:rgba(255,255,255,.45);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-ui=black] .bktot{display:flex;justify-content:space-between;padding:4px 22px 18px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)}
 html[data-ui=black] .bktot span:last-child{color:#f3f1ec;letter-spacing:0;font-size:15px;font-weight:600}
-html[data-ui=black] .bkg{grid-template-columns:1fr!important;gap:10px!important}html[data-ui=black] .bkc{flex-direction:row!important;align-items:center!important;padding:12px 16px!important;border-radius:999px!important;min-height:0}html[data-ui=black] .bkc-t{flex:1}html[data-ui=black] .bkc>div:last-child{text-align:right;display:flex;flex-direction:column;align-items:flex-end;flex:none}html[data-ui=black] .bkc-k{display:none}html[data-ui=black] .bkc-m{font-size:10px!important}html[data-ui=black] .bkc::before{display:none}
+html[data-ui=black] .bkg{grid-template-columns:1fr!important;gap:10px!important}html[data-ui=black] .bkc{flex-direction:row!important;align-items:center!important;padding:12px 16px!important;border-radius:999px!important;min-height:0}html[data-ui=black] .bkc-t{flex:1}html[data-ui=black] .bkc>div:last-child{text-align:right;display:flex;flex-direction:column;align-items:flex-end;flex:none}html[data-ui=black] .bkc-k{display:none}html[data-ui=black] .bkc-m{font-size:10px!important;margin-top:3px!important;line-height:1.2}html[data-ui=black] .bkc-v{letter-spacing:.6px!important;line-height:1.05!important;font-size:19px!important}html[data-ui=black] .bkc{padding:14px 20px 14px 14px!important}html[data-ui=black] .bkc::before{display:none}
+html[data-ui=black] #assets .row.platrow .n{font-size:11px!important;letter-spacing:.16em;text-transform:uppercase;font-weight:700!important}
 html[data-ui=black][data-theme=light] .bkc{background:linear-gradient(160deg,#fff,#efede8)!important;border-color:rgba(0,0,0,.06)!important;box-shadow:0 6px 16px rgba(0,0,0,.08)!important}
 html[data-ui=black][data-theme=light] .bkc-n,html[data-ui=black][data-theme=light] .bkc-v,html[data-ui=black][data-theme=light] .bktot span:last-child{color:#34322f}
 html[data-ui=black][data-theme=light] .bkc-k,html[data-ui=black][data-theme=light] .bkc-m,html[data-ui=black][data-theme=light] .bktot{color:rgba(0,0,0,.45)}
@@ -2797,7 +2798,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-09j';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-09k';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -8194,7 +8195,9 @@ function spAccountsHtml(){
       ${nh ? `<button class="acall" data-accall="${k}">Show all</button>` : ''}</div>` : ''}</div>`; };
   // the construction fund: its own section at the bottom, kept apart from your money; opens its page
   const nC = acc.filter(a=>accKind(a)==='construction').length;
-  const cfund = hasC ? `<div class="sechead"><h2>Construction fund</h2></div><div class="card tight"><div class="row tap" data-constr>${xTile('Construction')}
+  const cfund = hasC && document.documentElement.dataset.ui==='black'   // Black: the same pill as banks and wallets
+    ? `<div class="sechead"><h2>Construction fund</h2></div><div class="bkg"><div class="row tap bkc" data-constr><div class="bkc-t">${xTile('Construction')}<span class="bkc-n">Construction</span></div><div><div class="bkc-v num money">${fINR2(cf.total)}</div><div class="bkc-m">${(()=>{ const last = acc.filter(a=>accKind(a)==='construction').map(a=>accMoves(a.name).find(m=>m.date <= todayISO())).filter(Boolean).sort((x,y)=>x.date<y.date?1:-1)[0]; return last ? `<span class="money">${fChg(last.amt)}</span> · ${agoDay(last.date)}` : 'No activity yet'; })()}</div></div></div></div>`
+    : hasC ? `<div class="sechead"><h2>Construction fund</h2></div><div class="card tight"><div class="row tap" data-constr>${xTile('Construction')}
       <div class="l"><div class="n">Construction</div><div class="m">${nC} account${nC===1?'':'s'} · kept apart</div></div>
       <div class="r"><div class="v num money">${fINR2(cf.total)}</div></div></div></div>` : '';
   return head + bankBannerHtml() + ziRemindHtml() + accGroupsHtml(acc, null, { ah, pick }) + cfund + `<button class="addacc" data-addacc>${PLUS_I}Add account</button>`;

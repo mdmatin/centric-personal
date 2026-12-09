@@ -2270,8 +2270,8 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
 
 /* menus open like the iPhone's: they grow out of the corner they hang from with a slight overshoot.
    A menu put back by a re-render (a tick toggled) appears in place, marked .still by the watcher in the script */
-@keyframes menuPop{0%{opacity:0;transform:scale(.6)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
-.menu,.fmenu{transform-origin:top right;animation:menuPop .34s cubic-bezier(.2,.95,.25,1.12) both}
+@keyframes menuPop{from{opacity:0;transform:scale(.95)}}
+.menu,.fmenu{transform-origin:top right;animation:menuPop .18s cubic-bezier(.23,1,.32,1) both}
 .fmenu[style*="left"]{transform-origin:top center}
 .menu.still,.fmenu.still{animation:none}
 @media (prefers-reduced-motion:reduce){.menu,.fmenu{animation-duration:.01s}}
@@ -2308,9 +2308,9 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
 .sliding>button{position:relative;z-index:1}
 .sliding>button.on{background:transparent!important;box-shadow:none!important}
 @media (prefers-reduced-motion:no-preference){
-  .fab:not([hidden]),.dfab:not([hidden]){animation:fabIn .34s cubic-bezier(.3,1.35,.5,1) backwards}
+  .fab:not([hidden]),.dfab:not([hidden]){animation:fabIn .2s cubic-bezier(.23,1,.32,1) backwards}
 }
-@keyframes fabIn{from{transform:scale(.55);opacity:0}}
+@keyframes fabIn{from{transform:scale(.9);opacity:0}}
 /* the screen underneath drifts left while a detail page is over it (home-screen app only:
    in Safari the browser's own back swipe would fight it) */
 @media (prefers-reduced-motion:no-preference) and (display-mode:standalone){
@@ -2634,6 +2634,15 @@ html[data-ui=black] .mglist .mgr span:first-child{font-weight:700}
 html[data-ui=black] .nw2note{color:var(--ink-3);font-size:12px}
 html[data-ui=black] .nw2hint{font:700 10px/1.3 var(--font);letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-3)}
 html[data-ui=black] .nw2h .nw2k .mgpk{font:700 11px/1 var(--font);letter-spacing:1.6px;text-transform:uppercase}
+
+/* Motion pass (web-animation-design): press feedback, GPU hints, reduced motion */
+:is(.btn,.fab,.seg button,.chips button,.ranges button,.vtg button,.pill,.tabs button,.cccar .ccv,.prof .seg2 button,.g3>button,.addacc,.qall){transition:scale .12s cubic-bezier(.23,1,.32,1)}
+:is(.btn,.fab,.seg button,.chips button,.ranges button,.vtg button,.pill,.tabs button,.cccar .ccv,.prof .seg2 button,.g3>button,.addacc,.qall):active{scale:.97}
+.row.tap{transition:scale .12s cubic-bezier(.23,1,.32,1)}.row.tap:active{scale:.99}
+#page,.sheet,body>.ccv,body>div[style*="container-type"]{will-change:transform}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;text=That%27s%20everything%20for%20today.&amp;display=swap">
 </head>
@@ -2847,7 +2856,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-10d';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-10e';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5388,13 +5397,13 @@ const MO_EASE = 'cubic-bezier(.2,.8,.2,1)';
 function motionOK(){ try{ return !!Element.prototype.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
 function motionRise(els, o){
   if (!motionOK()) return; o = o || {};
-  const vh = window.innerHeight, x = o.x || 0, y = o.y == null ? 12 : o.y, step = o.step == null ? 35 : o.step; let n = 0;
+  const vh = window.innerHeight, x = o.x || 0, y = o.y == null ? 8 : o.y, step = o.step == null ? 20 : o.step; let n = 0;
   for (const el of els){ try{
     if (!el || el.hidden || el.classList.contains('pg-head')) continue;
     const r = el.getBoundingClientRect(); if (!r.height || r.top > vh || r.bottom < 0) continue;
     const cs = getComputedStyle(el), tf = cs.transform && cs.transform!=='none' ? cs.transform : '';
     el.animate([{ opacity:0, transform:`translate3d(${x}px,${y}px,0) ${tf}`.trim() }, { opacity:cs.opacity, transform:tf || 'none' }],
-      { duration:o.ms || 420, delay:(o.delay || 0) + Math.min(n, 7) * step, easing:MO_EASE, fill:'backwards' });
+      { duration:o.ms || 240, delay:(o.delay || 0) + Math.min(n, 5) * step, easing:MO_EASE, fill:'backwards' });
     n++; }catch(e){} }
 }
 // the blocks of a tab: its cards and headings, looking inside the plain wrappers
@@ -5411,7 +5420,7 @@ function motionView(v, prev){
   try{ const view = $('#v-'+v); if (!view || !motionOK()) return;
     const inner = v==='trend' || v==='txn', wasInner = prev==='trend' || prev==='txn';
     const x = inner ? 28 : wasInner ? -28 : 0;                    // inner screens come from the right, and hand back to the left
-    motionRise(motionBlocks(view), x ? { x, y:0, ms:380, step:0 } : {});
+    motionRise(motionBlocks(view), x ? { x:x*.6, y:0, ms:220, step:0 } : { y:6, ms:180, step:0 });   // frequent: short, no stagger
     if (v==='home' && !x) chartReveal($('#homeChart svg'), 120);
   }catch(e){}
 }
@@ -5455,7 +5464,7 @@ function cardSwipe(h, has, slide){
 // Black: card moves use a real spring (slight overshoot, iOS-like) and keep the card's proportions
 const CC_LINEAR = (()=>{ try{ return CSS.supports('animation-timing-function','linear(0, 1)'); }catch(e){ return false; } })();
 function ccSpring(v0){   // v0: starting speed, in card-distances per second (a flick carries into the flight)
-  const w = 11, z = .78, wd = w*Math.sqrt(1-z*z), B = (z*w - (v0||0))/wd;
+  const w = 13, z = .86, wd = w*Math.sqrt(1-z*z), B = (z*w - (v0||0))/wd;
   const x = t => 1 - Math.exp(-z*w*t)*(Math.cos(wd*t) + B*Math.sin(wd*t));
   let T = 1.2; for (let u = .25; u < 1.2; u += .01){ if (Math.abs(1-x(u)) < .003 && Math.abs(1-x(u+.06)) < .003){ T = u; break; } }
   const n = 50, pts = []; for (let i = 0; i <= n; i++) pts.push((Math.round(x(T*i/n)*1000)/1000).toString()); pts[n] = '1';
@@ -5554,7 +5563,7 @@ function cardBack(c, vy){
 }
 function motionPage(dir){
   try{ const el = $('#page'); if (!el || el.hidden || !motionOK()) return;
-    motionRise([...el.children], { x:dir * 26, y:0, ms:340, step:0 });
+    motionRise([...el.children], { x:dir * 16, y:0, ms:220, step:0 });
     const t = el.querySelector('.pg-title'); if (t) t.animate([{ opacity:0 }, { opacity:1 }], { duration:260, easing:'ease' });
   }catch(e){}
 }
@@ -10988,7 +10997,7 @@ async function selDelete(){
 }
 
 $$('#spSeg button').forEach(b=>b.onclick=()=>{ const ch = spSec!==b.dataset.s; if (ch) clearSearches(); spSec = b.dataset.s; renderSpend(); window.scrollTo(0,0);
-  if (ch) motionRise([...$('#spBody').children], { y:10, ms:360 }); });
+  if (ch) motionRise([...$('#spBody').children], { y:6, ms:200, step:0 }); });
 /* Swipe a tab page sideways for its next / previous tab: what's under the tabs follows the finger, slides off,
    and the next one slides in from the other side. Charts, sideways strips, inputs and multi-select keep
    their own touches. o: { parts() the elements that move, has(d), go(d) switch and re-render, skip(target) } */

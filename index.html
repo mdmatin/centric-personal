@@ -2491,6 +2491,7 @@ html[data-ui=black] .btn.danger{background:#d64535!important;color:#fff!importan
 html[data-ui=black] .grp.danger .lb,html[data-ui=black] .grp.danger button{color:#f0705f!important}
 html[data-ui=black] .epform .btns .del{background:#d64535!important;color:#fff!important}
 html[data-ui=black] .cbform .btns .del{color:#f0705f!important}
+html[data-ui=black] .xa-chip.on{border:1.5px solid var(--blue)!important;color:var(--blue)!important}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;text=That%27s%20everything%20for%20today.&amp;display=swap">
 </head>
@@ -2703,7 +2704,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-09b';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-09c';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

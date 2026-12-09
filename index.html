@@ -2492,6 +2492,32 @@ html[data-ui=black] .grp.danger .lb,html[data-ui=black] .grp.danger button{color
 html[data-ui=black] .epform .btns .del{background:#d64535!important;color:#fff!important}
 html[data-ui=black] .cbform .btns .del{color:#f0705f!important}
 html[data-ui=black] .xa-chip.on{border:1.5px solid var(--blue)!important;color:var(--blue)!important}
+/* Home: a shorter chart */
+#homeChart{height:84px}
+/* Black: Tax · Interest · Zakat sit on the card like Home's figures, no inner box */
+html[data-ui=black] .liq .g3{background:none!important;box-shadow:none!important;border-radius:0;padding:14px 0 0;margin-top:16px;border-top:1px solid var(--hairline)}
+html[data-ui=black] .liq .g3 b{font-weight:800;letter-spacing:-.4px;font-size:16px}
+html[data-ui=black] .nw2h .kpirow{margin-top:16px}
+html[data-ui=black] .nw2k .k,html[data-ui=black] .nw2s span{font:700 10px/1.3 var(--font)!important;letter-spacing:1.8px!important;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .nw2s b{font-weight:800;letter-spacing:-.3px}
+/* OG dock like Black's: no sliding bubble, the current tab just lights up */
+html[data-ui=og] .tabblob{display:none!important}
+html[data-ui=og] .tabs button{background:none!important;box-shadow:none!important;color:var(--ink-3)!important}
+html[data-ui=og] .tabs button.on{color:var(--blue)!important}
+html[data-ui=og] .tabs button.on svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--blue) 45%,transparent))}
+/* Net worth top card: amount, a split bar (investments vs cash), then Invested · P&L · XIRR */
+.nw2mix{margin-top:16px}
+.nw2bar{height:8px;border-radius:4px;background:var(--cashc);overflow:hidden;display:flex}
+.nw2bar i{display:block;height:100%;background:var(--blue);border-radius:4px 0 0 4px}
+.nw2lg{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.nw2lg span{display:flex;align-items:center;gap:6px}
+.nw2lg i{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}.nw2lg i.c{background:var(--cashc)}
+.nw2lg b{font-weight:600;color:var(--ink)}
+html[data-ui=black] .nw2bar{background:#5c5a55;box-shadow:var(--press)}
+html[data-ui=black] .nw2bar i,html[data-ui=black] .nw2lg i{background:#e4d6b6}html[data-ui=black] .nw2lg i.c{background:#5c5a55}
+html[data-ui=black] .nw2lg{font:700 10px/1.3 var(--font);letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-3)}
+html[data-ui=black] .nw2lg b{font-size:13px;letter-spacing:-.2px;text-transform:none;font-weight:800}
+html[data-ui=black][data-theme=light] .nw2bar i,html[data-ui=black][data-theme=light] .nw2lg i{background:#111}html[data-ui=black][data-theme=light] .nw2bar,html[data-ui=black][data-theme=light] .nw2lg i.c{background:#cfcbc2}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;text=That%27s%20everything%20for%20today.&amp;display=swap">
 </head>
@@ -2516,9 +2542,9 @@ html[data-ui=black] .xa-chip.on{border:1.5px solid var(--blue)!important;color:v
   <header class="nav">
     <div class="navl">
       <button class="wbub" id="wrapBub" hidden aria-label="Monthly wrapped"><svg class="wbl" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" class="wbbg"/><g transform="rotate(-30 50 50) translate(-0.60 0)"><path d="M69.93 65.09 A25 25 0 1 1 69.93 34.91" fill="none" class="wbc" stroke-width="10" stroke-linecap="round"/><circle cx="75" cy="50" r="6.2" class="wbd"/></g></svg></button>
-      <button class="navback" id="navBack" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Overview</button>
+      <button class="navback" id="navBack" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Home</button>
       <div class="eyebrow" id="navDate"></div>
-      <h1 id="title">Overview</h1>
+      <h1 id="title">Home</h1>
       <div class="sub" id="navSub"><span class="dot" id="dot"></span><span id="statusTxt">Loading…</span></div>
     </div>
     <div class="navbtns">
@@ -2538,7 +2564,6 @@ html[data-ui=black] .xa-chip.on{border:1.5px solid var(--blue)!important;color:v
         <div id="nwSub"></div>
         <div class="chart" id="homeChart"><svg></svg><div class="tip"></div></div>
         <div class="ranges" id="homeRanges"></div>
-        <div class="kpirow lcr" id="kpis"></div>
       </div>
 
       <div id="logWarn"></div>
@@ -2625,7 +2650,7 @@ html[data-ui=black] .xa-chip.on{border:1.5px solid var(--blue)!important;color:v
   <button class="fab" id="fab" hidden aria-label="Add transaction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
   <nav class="tabs">
-    <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>Overview</button>
+    <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>Home</button>
     <button data-v="break"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21.2 15.9A10 10 0 1 1 8.1 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>Holdings</button>
     <button data-v="txn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Trades</button>
     <button data-v="acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 9.2 11.1 5.6a2 2 0 0 1 1.8 0l6.9 3.6a.5.5 0 0 1-.2.9H4.4a.5.5 0 0 1-.2-.9z"/><path d="M6.4 12.6v4.6M10.1 12.6v4.6M13.9 12.6v4.6M17.6 12.6v4.6"/><path d="M4.6 20h14.8"/></svg>Accounts</button>
@@ -2704,7 +2729,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-09c';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-09d';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3012,6 +3037,18 @@ function homeMarkets(d){
     return `<div class="mki"><div class="n"><span>${esc(m.name)}</span>${ar}</div><div class="v num">${m.ccy==='INR' ? '₹' : ''}${f2(m.value)}</div>${mkSpark(m.spark, up)}
       <div class="c num ${up?'up':'down'}">${up?'+':'−'}${f2(Math.abs(c))}<span class="sp">|</span>${up?'▲':'▼'}${Math.abs(p*100).toFixed(2)}%</div></div>`; }).join('');
 }
+// Invested · P&L · XIRR: on the Net worth page (they left Home)
+function paintKpis(tot){
+  const el = $('#kpis'); if (!el) return;
+  if (!tot){ const nw = D && D.data && D.data.netWorth; tot = ((nw && nw.assets)||[]).find(a=>a.isTotal) || {}; }
+  el.innerHTML = [
+    ['Invested', tipS(tot.invested, fCompact(tot.invested)), ''],
+    ['P&L', tipS(tot.currReturns, (tot.currReturns>0?'+':'') + fCompact(tot.currReturns), true), cls(tot.currReturns)],
+    ['XIRR', fPct(tot.xirr,false), '']
+  ].map(([k,v,c])=>k==='Invested' ? `<div><button class="kxirr kinv" data-invyr aria-label="Invested per year"><div class="k">${k}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div><div class="v num money ${c}">${v}</div></button></div>` : k==='XIRR' ? `<div><button class="kxirr" data-league aria-label="Open the XIRR league"><div class="k">${k}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div><div class="v num money ${c}">${v}</div></button></div>` : `<div><div class="k">${k}</div><div class="v num money ${c}">${v}</div></div>`).join('');
+  { const kx = $('#kpis [data-league]'); if (kx) kx.onclick = () => pushPage({ kind:'league', tab:'assets' }); }
+  { const ki = $('#kpis [data-invyr]'); if (ki) ki.onclick = () => pushPage({ kind:'invyr' }); }
+}
 function renderHome(d){
   const nw = d.netWorth, h = nw.head||{}, cash = liveCash();
   if (!cash && cfg && !xLoading) loadExpenses();
@@ -3027,13 +3064,7 @@ function renderHome(d){
   areaChart($('#homeChart'), inRange(d.daily, range));
 
   const tot = (nw.assets||[]).find(a=>a.isTotal) || {};
-  $('#kpis').innerHTML = [
-    ['Invested', tipS(tot.invested, fCompact(tot.invested)), ''],
-    ['P&L', tipS(tot.currReturns, (tot.currReturns>0?'+':'') + fCompact(tot.currReturns), true), cls(tot.currReturns)],
-    ['XIRR', fPct(tot.xirr,false), '']
-  ].map(([k,v,c])=>k==='Invested' ? `<div><button class="kxirr kinv" data-invyr aria-label="Invested per year"><div class="k">${k}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div><div class="v num money ${c}">${v}</div></button></div>` : k==='XIRR' ? `<div><button class="kxirr" data-league aria-label="Open the XIRR league"><div class="k">${k}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div><div class="v num money ${c}">${v}</div></button></div>` : `<div><div class="k">${k}</div><div class="v num money ${c}">${v}</div></div>`).join('');
-  { const kx = $('#kpis [data-league]'); if (kx) kx.onclick = () => pushPage({ kind:'league', tab:'assets' }); }
-  { const ki = $('#kpis [data-invyr]'); if (ki) ki.onclick = () => pushPage({ kind:'invyr' }); }
+  paintKpis(tot);
 
   // assets
   const rows = (nw.assets||[]).filter(a=>!a.isTotal && a.value!=null && (a.value!==0 || (/^EPF$/i.test(a.name) && epfD())) && !/^Less:|^Charges/i.test(a.name))
@@ -4077,6 +4108,10 @@ function renderNw2(daily, monthly){
   // some buckets picked: the page is about those alone (today's value and invested from Buckets, the log for any it doesn't list), no cash
   const allB = nw2Buckets(), on = allB.filter(nw2Keep), part = nw2Hide.size > 0 && on.length < allB.length;
   let total = invV + cashV, sub = `<div><span>Investments</span><b class="num money">${fINR(invV)}</b></div><div><span>Cash</span><b class="num money">${fINR(cashV)}</b></div>`;
+  // the whole picture: one bar for how it splits, then Invested · P&L · XIRR
+  const ip = total > 0 ? Math.max(0, Math.min(100, invV/total*100)) : 0;
+  const mix = `<div class="nw2mix"><div class="nw2bar"><i style="width:${ip.toFixed(1)}%"></i></div>
+      <div class="nw2lg"><span><i class="a"></i>Investments <b class="num money">${fINR(invV)}</b></span><span><i class="c"></i>Cash <b class="num money">${fINR(cashV)}</b></span></div></div>`;
   if (part){ const live = ((d && d.buckets && d.buckets.buckets) || []), rows = (BD && BD.rows) || [];
     let v = 0, inv = 0; on.forEach(n=>{ const b = live.find(x=>x.name===n), l = rows.filter(r=>r.bucket===n).pop() || {};
       v += b ? b.value||0 : l.value||0; inv += b ? b.invested||0 : l.invested||0; });
@@ -4087,8 +4122,9 @@ function renderNw2(daily, monthly){
       ${part ? `<button class="acall" data-nw2ball>Show all</button>` : ''}</div>` : ''}</div>` : '';
   const hero = `<div class="card nw2h">
       <div class="nw2k"><div class="k">${part ? 'Value' : 'Net worth'}</div>${pick}</div><div class="pg-big num money">${bigAmt(fINR2(total))}</div>
-      ${last ? `<div class="nw2p"><span class="pill ${cls(last.mkt)} num money">${fChg(last.mkt)} · ${fPct(last.base ? last.mkt/last.base : 0)}</span> <span>market on ${esc(lab(last.date))}</span></div>` : ''}
-      <div class="nw2s">${sub}</div></div>`;
+      ${!part && h.netWorthDay!=null ? `<div class="nw2p"><span class="pill ${cls(h.netWorthDay)} num money">${fChg(h.netWorthDay)} · ${upDn(h.netWorthDayPct??0, h.netWorthDay)}${fPct(Math.abs(h.netWorthDayPct??0),false)}</span> <span class="today">today</span></div>`
+        : last ? `<div class="nw2p"><span class="pill ${cls(last.mkt)} num money">${fChg(last.mkt)} · ${fPct(last.base ? last.mkt/last.base : 0)}</span> <span>market on ${esc(lab(last.date))}</span></div>` : ''}
+      ${part ? `<div class="nw2s">${sub}</div>` : mix + '<div class="kpirow lcr" id="kpis"></div>'}</div>`;
   // the period: days for 1W/1M, weeks for 3M, months beyond
   const R = nw2R, M = nw2Months();
   let items = [], sum = 0, add = 0, base = 0;
@@ -4125,6 +4161,7 @@ function renderNw2(daily, monthly){
       ${L.length > show.length ? `<button class="more" data-nw2all>Show all ${L.length} days</button>` : ''}</div>`; }
   el.innerHTML = hero + card + list + `<div id="nw2mg"></div>` + `<p class="nw2note">Daily from 7 Sep 2026, weekly before that — worked out from your trades and the price log.</p>`;
   { const s2 = $('#nw2mg'); if (s2 && mgw) s2.appendChild(mgw); }
+  paintKpis();
   const re = () => renderNw2(daily, monthly);
   $$('#nw2 [data-nw2r]').forEach(b=>b.onclick=()=>{ nw2R = b.dataset.nw2r; save('inv.nw2R', nw2R); nw2Sel = null; nw2All = false; re(); });
   $$('#nw2 [data-nw2b]').forEach(b=>b.onclick=()=>{ nw2Sel = b.dataset.nw2b; haptic(4); const y = scrollY; re(); scrollTo(0, y); });
@@ -5033,7 +5070,7 @@ $('#btnDelete').onclick = async ()=>{
 /* ==========================================================================
    NAV
    ========================================================================== */
-const TITLES={home:'Overview',break:'Holdings',trend:'Net worth',spend:'Spend',txn:'Trades',acc:'Accounts'};
+const TITLES={home:'Home',break:'Holdings',trend:'Net worth',spend:'Spend',txn:'Trades',acc:'Accounts'};
 
 /* ---------- the navigation lens ---------- */
 // Positioned rather than toggled, so moving between tabs animates as one
@@ -5334,7 +5371,7 @@ function show(v, sec){
   $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===tabV));
   moveBlob(true);
   $('#navBack').hidden = v!=='trend' && v!=='txn';
-  { const nb = $('#navBack'); if (nb && nb.lastChild) nb.lastChild.textContent = v==='txn' ? 'Holdings' : 'Overview'; }
+  { const nb = $('#navBack'); if (nb && nb.lastChild) nb.lastChild.textContent = v==='txn' ? 'Holdings' : 'Home'; }
   $('.nav').classList.toggle('inner', v==='trend' || v==='txn');
   $('.nav').dataset.v = isAcc ? 'acc' : v; paintSub(); requestAnimationFrame(navFold);      // Trends looks like an inner page: back, centred title
   $$('.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
@@ -10797,7 +10834,7 @@ function paintMenu(){
                : item('lockon','lock','Turn on Face ID lock'))
     + `<div class="appear" role="group" aria-label="Appearance"><span>Appearance</span><div class="seg">${[['light','Light'],['dark','Dark'],['auto','Automatic']]
         .map(([k,l])=>`<button data-theme-pick="${k}" class="${themePick()===k?'on':''}">${l}</button>`).join('')}</div></div>`
-    + `<div class="appear" role="group" aria-label="Open on"><span>Open on</span><div class="seg">${[['home','Overview'],['spend','Spend']]
+    + `<div class="appear" role="group" aria-label="Open on"><span>Open on</span><div class="seg">${[['home','Home'],['spend','Spend']]
         .map(([k,l])=>`<button data-start-pick="${k}" class="${(load('inv.start')||'home')===k?'on':''}">${l}</button>`).join('')}</div></div>`;
 }
 async function enrollLock(){
@@ -10966,7 +11003,7 @@ function profileBody(){
     ${row('orbit','#30b0c7','Card orbits', sw('anim', PREF.anim!==false), 'On the top cards')}</div>
 
    <h3>General</h3><div class="grp">
-    ${row('home','#007aff','Open on', `<span class="seg2">${[['home','Overview'],['spend','Spend']].map(([k,l])=>`<button data-start="${k}" class="${start===k?'on':''}">${l}</button>`).join('')}</span>`)}
+    ${row('home','#007aff','Open on', `<span class="seg2">${[['home','Home'],['spend','Spend']].map(([k,l])=>`<button data-start="${k}" class="${start===k?'on':''}">${l}</button>`).join('')}</span>`)}
     ${row('chart','#ff2d55','Default chart range', pick('chartRange', PREF.chartRange, [['','Last used'],['1W','1W'],['1M','1M'],['3M','3M'],['6M','6M'],['1Y','1Y'],['All','All']]))}
     ${row('dec','#30b0c7','Two decimals', sw('paise', PREF.paise!==false), PREF.paise!==false ? '₹1,234.50' : '₹1,235')}
     ${row('bell','#34c759','Notifications', sw('pushDrafts', !!load('inv.push')), 'An alert for each new bank text')}

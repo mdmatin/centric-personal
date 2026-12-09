@@ -2601,12 +2601,26 @@ html[data-ui=black] :is(.row .m, .row .s){letter-spacing:-.2px!important}
 html[data-ui=black] .ccv .bd>.k{display:none}html[data-ui=black] .ccv .du{text-transform:uppercase;letter-spacing:.14em;font-weight:700;font-size:9.5px}
 body.ccfly #app>main,body.ccfly #app>.nav{transform:none!important;transition:none!important}
 body.ccfly .page:not(.show){opacity:0;transition:opacity var(--ccfd,.28s) ease!important}
-html[data-ui=black] #page .ccpg .ccv{touch-action:pan-x}
-html[data-ui=black] #page:has(.ccpg){background:color-mix(in srgb,var(--parchment) calc(100% - var(--pull,0)*35%),transparent)}
+#page .ccpg .ccv{touch-action:pan-x}
+#page:has(.ccpg){background:color-mix(in srgb,var(--parchment) calc(100% - var(--pull,0)*35%),transparent)}
 body.ccfly .page{transform:none!important;opacity:0;transition:opacity .32s ease .12s!important}
 body.ccfly .page.show{opacity:1;transition:opacity var(--ccfd,.32s) ease .06s!important}
 /* Black dark: bank and wallet logos become single-colour marks on the dark disc, like the other icons */
 html[data-ui=black]:not([data-theme=light]) .bkc .tile img{filter:url(#bkmono);background:none!important;transform:scale(.62);border-radius:0!important;clip-path:circle(46%)}html[data-ui=black]:not([data-theme=light]) .bkc .tile:has(img.ok)>svg{display:none}html[data-ui=black]:not([data-theme=light]) .bkc .tile[data-lg=AMAZONPAY] img{filter:url(#bkmonoa)!important;transform:scale(1.45)!important;clip-path:circle(30%)!important}html[data-ui=black]:not([data-theme=light]) .bkc .tile:is([data-lg=JUPITER],[data-lg=AMAZONPAY],[data-lg=INDMONEY]) img{filter:url(#bkmonoi);transform:none;clip-path:circle(40%)}html[data-ui=black]:not([data-theme=light]) .bkc .tile[data-lg=DEEL] img{filter:url(#bkmonod);transform:none;clip-path:circle(40%)}
+/* Black: credit cards in list view are pills, like banks and wallets */
+html[data-ui=black] .card.tight.ccgrp{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 16px 14px!important;overflow:visible!important}
+html[data-ui=black] .ccgrp .ccrow{display:flex!important;align-items:center!important;gap:12px;margin:0 0 10px!important;padding:14px 20px 14px 14px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.06)!important;background:radial-gradient(140% 100% at 100% 0%,rgba(255,255,255,.07),transparent 55%),linear-gradient(160deg,#1c1c1f,#0d0d0f)!important;box-shadow:-2px -2px 6px rgba(255,255,255,.03),6px 8px 18px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.07)!important}
+html[data-ui=black] .ccgrp .ccrow::before,html[data-ui=black] .ccgrp .ccrow::after{display:none!important}
+html[data-ui=black] .ccgrp .ccrow .tile.cardic{width:40px!important;height:40px!important;border-radius:50%!important;border:0!important;background:radial-gradient(120% 120% at 30% 20%,#2c2c30,#121214 70%)!important;box-shadow:-1px -1px 3px rgba(255,255,255,.04),2px 3px 6px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)!important}
+html[data-ui=black] .ccgrp .ccrow .n{font-size:11px!important;letter-spacing:.16em!important;text-transform:uppercase;font-weight:700!important}
+html[data-ui=black] .ccgrp .ccrow .v{font-size:16px!important;font-weight:800!important;letter-spacing:-.3px!important}
+html[data-ui=black] .ccgrp .ccrow :is(.m,.s){font-size:12.5px!important;letter-spacing:-.2px!important}
+html[data-ui=black][data-theme=light] .ccgrp .ccrow{background:linear-gradient(160deg,#fff,#efede8)!important;border-color:rgba(0,0,0,.06)!important;box-shadow:0 6px 16px rgba(0,0,0,.08)!important}
+html[data-ui=black] .ccgrp .ccrow .tile.cardic svg>rect:first-of-type{fill:transparent}html[data-ui=black] .ccgrp .ccrow .tile.cardic svg>rect:nth-of-type(2){stroke:rgba(255,255,255,.28);stroke-width:.8}html[data-ui=black][data-theme=light] .ccgrp .ccrow .tile.cardic{background:radial-gradient(120% 120% at 30% 20%,#ffffff,#ebe8e2 75%)!important;box-shadow:-1px -1px 3px rgba(255,255,255,.8),1px 2px 4px rgba(0,0,0,.08)!important}
+/* Black: dock labels at regular letter spacing */
+html[data-ui=black] .tabs button{letter-spacing:0!important}
+/* Black dark: buttons filled with the cream accent get dark text (white on cream was unreadable) */
+html[data-ui=black]:not([data-theme=light]) :is(.ed .save,.mpick-g button.on,.xkp button.ok,.qall,.qbar .qb button.pri,.recdue .rdbtn button.ok,.zq .btns .save,.cbform .btns .save){color:#111!important}
 html[data-ui=black][data-theme=light] .bkc{background:linear-gradient(160deg,#fff,#efede8)!important;border-color:rgba(0,0,0,.06)!important;box-shadow:0 6px 16px rgba(0,0,0,.08)!important}
 html[data-ui=black][data-theme=light] .bkc-n,html[data-ui=black][data-theme=light] .bkc-v,html[data-ui=black][data-theme=light] .bktot span:last-child{color:#34322f}
 html[data-ui=black][data-theme=light] .bkc-k,html[data-ui=black][data-theme=light] .bkc-m,html[data-ui=black][data-theme=light] .bktot{color:rgba(0,0,0,.45)}
@@ -2833,7 +2847,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-10c';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-10d';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5472,9 +5486,9 @@ function ccMorph(bigEl, smallEl, rFrom, rTo, open, v0){
   ];
   return { done:anims[0].finished.catch(()=>{}), dur:sp.duration, remove:()=>{ wrap.remove(); sm.remove(); } };
 }
-// Black: a tapped credit card lifts off the wallet and settles into the top of its own page
+// A tapped credit card lifts off the wallet and settles into the top of its own page
 function flyCard(src, go){
-  if (document.documentElement.dataset.ui!=='black' || !motionOK()) return go();
+  if (!motionOK()) return go();
   const r0 = src.getBoundingClientRect();
   document.body.classList.add('ccfly'); src.style.visibility = 'hidden';
   go();
@@ -5487,11 +5501,11 @@ function flyCard(src, go){
   m.done.then(()=>{ dst.style.visibility = ''; m.remove();
     setTimeout(()=>{ src.style.visibility = ''; document.body.classList.remove('ccfly'); document.body.style.removeProperty('--ccfd'); }, 60); });
 }
-// Black: pull the card down on its page and it drops back into its slot in the Accounts wallet
+// Pull the card down on its page and it drops back into its slot in the Accounts wallet
 (()=>{ let st=null;
   const card = ()=>document.querySelector('#page .ccpg .ccv');
   document.addEventListener('touchstart', e=>{
-    if (document.documentElement.dataset.ui!=='black' || !motionOK()) return;
+    if (!motionOK()) return;
     const c = card(); if (!c || !c.contains(e.target) || e.target.closest('button:not(.ccv), [data-ccedit], .pg-edit') && e.target.closest('button')!==c) return;
     const pg = $('#page'); if (pg.scrollTop > 2) return;
     const y = e.touches[0].clientY;
@@ -5695,7 +5709,7 @@ function ptrBlocked(e){
   // (nor on the Profile card: dragging that down closes it)
   return document.body.classList.contains('pmodal') || !!(document.querySelector('#sheet.show, #xsheet.show, .sheet.open, .sheet:not([hidden]) .panel, #lock:not([hidden])')
          || ($('#moreMenu') && !$('#moreMenu').hidden) || (e.target.closest && e.target.closest('input,textarea,select,.chart')))
-         || (document.documentElement.dataset.ui==='black' && e.target.closest && !!e.target.closest('#page .ccpg .ccv'));   // Black: pulling the card down takes it back to Accounts
+         || (e.target.closest && !!e.target.closest('#page .ccpg .ccv'));   // pulling the card down takes it back to Accounts
 }
 function ptrPaint(px, armed){
   const el = ptrEl(); if (!el) return;

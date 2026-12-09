@@ -102,6 +102,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .hmsw button svg,.navbtns .hmsw button svg{width:17px;height:17px}
 .hmsw b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.2px;padding:0 6px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;white-space:nowrap}
 .hmsw b svg{width:10px;height:10px;color:var(--ink-3)}
+.hmsw b svg.mcal{display:none}
+.nav .hmsw b{position:relative;min-height:32px}.nav .hmsw b::before{content:"";position:absolute;inset:-8px -14px}
+html:not([data-ui=black]) .nav .hmsw{background:none;padding:0}html:not([data-ui=black]) .nav .hmsw b svg.mcal{color:var(--blue)}
+.nav .hmsw{padding:0 12px;height:32px;gap:0}.nav .hmsw button{display:none}.nav .hmsw b{padding:0;gap:7px}.nav .hmsw b svg.mcaret{display:none}.nav .hmsw b svg.mcal{display:block;width:15px;height:15px;color:var(--ink-2)}
 
 .nav[data-v=home] .navl:has(.wbub:not([hidden])){display:grid;grid-template-columns:auto 1fr;column-gap:calc(11px * (1 - var(--p,0)));align-items:center}
 .nav[data-v=home] .navl:has(.wbub:not([hidden])) h1{align-self:end}
@@ -2872,7 +2876,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-10l';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-10m';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7065,7 +7069,7 @@ function renderSpend(){
       nm.addEventListener('touchend', e=>{ if (x0==null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
         if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)){ const b = $(`#navMsw [data-ym="${dx < 0 ? 1 : -1}"]`); if (b && !b.disabled) b.click(); } }, { passive:true }); }
     if (nm) nm.innerHTML = `<button data-ym="-1" aria-label="Previous ${P0.k}" ${prevOff?'disabled':''}>${chev('M15 5l-7 7 7 7')}</button>
-      <b data-mpick role="button">${esc(P0.k==='year' ? P0.label : ymShort(spMonth) + ' ' + spMonth.slice(0,4))}<svg class="mcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b>
+      <b data-mpick role="button"><svg class="mcal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>${esc(P0.k==='year' ? P0.label : ymShort(spMonth) + ' ' + spMonth.slice(0,4))}<svg class="mcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b>
       <button data-ym="1" aria-label="Next ${P0.k}" ${nextOff?'disabled':''}>${chev('M9 5l7 7-7 7')}</button>`; }
   el.innerHTML = (spSec==='list' ? recErrHtml() + oddHtml() : '') + (spSec==='budget' ? spBudgetHtml() : spSec==='monthly' ? spMonthlyHtml() : spSec==='accounts' ? spAccountsHtml() : spListHtml());
   paintBooks();      // the Books pill lives on Accounts now; this also sets the orange dots

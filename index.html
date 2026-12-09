@@ -694,6 +694,13 @@ svg.pl{width:1em;height:1em;vertical-align:-.14em;margin-right:5px;flex:none}
 .tline span{display:block;font-size:12px;color:var(--ink-2);font-weight:400;letter-spacing:-.05px}
 .tline b{display:block;font-size:15px;color:var(--ink);font-weight:600;letter-spacing:-.3px;margin-top:2px;white-space:nowrap}
 .tline b.up{color:var(--up)}.tline b.down{color:var(--down)}
+.prof .grp{padding-top:7px!important;padding-bottom:7px!important}   /* settings sections: the same space above, below and at the sides */
+/* OG: the month's spend as an overview card, like Black */
+html[data-ui=og] #spBody>.tline:has(+.srow){display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--canvas);border:1px solid var(--card-edge);border-radius:var(--r-card);margin:0 16px 14px;padding:18px 20px 16px}
+html[data-ui=og] #spBody>.tline:has(+.srow)>div:nth-child(2){order:-1;grid-column:1/-1;text-align:left;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--hairline)}
+html[data-ui=og] #spBody>.tline:has(+.srow)>div:nth-child(2) b{font-family:var(--font-disp);font-size:34px;font-weight:600;letter-spacing:-1px;line-height:1.1;margin-top:2px}
+html[data-ui=og] #spBody>.tline:has(+.srow)>div:nth-child(3){text-align:right}
+
 /* multi-select on Trades: long-press a row, tap more, the sum floats above the tabs */
 #txnList .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .srow{display:flex;gap:8px;align-items:center;margin:0 16px 12px}
@@ -2814,7 +2821,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-09n';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-09o';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

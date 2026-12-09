@@ -2826,7 +2826,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-09t';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-09u';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5444,12 +5444,15 @@ function flyCard(src, go){
   dst.style.visibility = 'hidden';
   const r1 = dst.getBoundingClientRect(), dx = r1.left - r0.left, dy = r1.top - r0.top, sx = r1.width / r0.width, sy = r1.height / r0.height;
   haptic && haptic(6);
+  // the clone is scaled, so its corners are counter-scaled to stay the size the page's card has: no snap when they swap
+  const R = parseFloat(getComputedStyle(dst).borderTopLeftRadius) || 20, R0 = parseFloat(getComputedStyle(src).borderTopLeftRadius) || 20;
+  const mx = 1+(sx-1)*.5 + .03, my = 1+(sy-1)*.5 + .03, rad = (x,y,r)=>`${(r/x).toFixed(2)}px / ${(r/y).toFixed(2)}px`;
   const a = fly.animate([
-    { transform:'none', boxShadow:'0 10px 24px rgba(0,0,0,.6)' },
-    { transform:`translate(${dx*.45}px,${dy*.45 - 26}px) scale(${1+(sx-1)*.5 + .03},${1+(sy-1)*.5 + .03}) rotate(-1.5deg)`, boxShadow:'0 34px 60px rgba(0,0,0,.85)', offset:.45 },
-    { transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, boxShadow:'0 14px 30px rgba(0,0,0,.7)' }
+    { transform:'none', borderRadius:rad(1,1,R0), boxShadow:'0 10px 24px rgba(0,0,0,.6)' },
+    { transform:`translate(${dx*.45}px,${dy*.45 - 26}px) scale(${mx},${my}) rotate(-1.5deg)`, borderRadius:rad(mx,my,(R0+R)/2), boxShadow:'0 34px 60px rgba(0,0,0,.85)', offset:.45 },
+    { transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, borderRadius:rad(sx,sy,R), boxShadow:'0 14px 30px rgba(0,0,0,.7)' }
   ], { duration:560, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards' });
-  a.onfinish = ()=>{ dst.style.visibility = ''; fly.animate([{ opacity:1 },{ opacity:0 }], { duration:140, fill:'forwards' }).onfinish = ()=>fly.remove();
+  a.onfinish = ()=>{ dst.style.visibility = ''; fly.animate([{ opacity:1 },{ opacity:0 }], { duration:180, easing:'ease-out', fill:'forwards' }).onfinish = ()=>fly.remove();
     setTimeout(()=>{ src.style.visibility = ''; document.body.classList.remove('ccfly'); }, 160); };
 }
 function motionPage(dir){

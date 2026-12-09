@@ -2806,7 +2806,7 @@ html[data-ui=black] .nw2h .nw2k .mgpk{font:700 11px/1 var(--font);letter-spacing
 
 <!-- =================== DRILL-DOWN PAGE =================== -->
 <div class="page" id="page" hidden></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="bkmono" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .953  0 0 0 0 .945  0 0 0 0 .925  -1.2 -1.2 -1.2 3.4 0"/></filter><filter id="bkmonoi" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .953  0 0 0 0 .945  0 0 0 0 .925  1.3 1.3 1.3 -2.9 0"/></filter><filter id="bkmonoa" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .953  0 0 0 0 .945  0 0 0 0 .925  2.4 2.4 2.4 -5 0"/></filter><filter id="bkmonod" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .953  0 0 0 0 .945  0 0 0 0 .925  -2 -2 -2 3 0"/></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="bkmono" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .953  0 0 0 0 .945  0 0 0 0 .925  -1.2 -1.2 -1.2 3.4 0"/></filter><filter id="bkmonoi" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .953  0 0 0 0 .945  0 0 0 0 .925  1.3 1.3 1.3 -2.9 0"/></filter><filter id="bkmonoa" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .953  0 0 0 0 .945  0 0 0 0 .925  5.4 2.4 -.6 -5 0"/></filter><filter id="bkmonod" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .953  0 0 0 0 .945  0 0 0 0 .925  -2 -2 -2 3 0"/></filter></svg>
 
 <!-- =================== LOCK =================== -->
 <div class="lock" id="lock" hidden>
@@ -2833,7 +2833,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-10b';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-10c';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

@@ -2655,7 +2655,7 @@ html[data-ui=black][data-theme=light] .tabs::after{opacity:.35}
 html[data-ui=black]:not([data-dock="2"]) .tabs:not(.selbar) button{border-radius:999px!important;padding:8px 6px!important}
 html[data-ui=black]:not([data-dock="2"]) .tabs:not(.selbar) button.on{background:radial-gradient(120% 120% at 30% 20%,#2c2c30,#121214 70%)!important;box-shadow:-1px -1px 3px rgba(255,255,255,.05),3px 4px 10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.12)!important}
 /* Dock 2: a CRED-style bar docked to the bottom; the screen above meets it with rounded corners; the + button floats above it as usual */
-html[data-ui=black][data-dock="2"] .tabs:not(.selbar){left:0!important;right:0!important;bottom:0!important;transform:none!important;width:auto!important;border-radius:0!important;justify-content:space-around;align-items:flex-end;padding:10px 10px max(6px, calc(env(safe-area-inset-bottom) - 14px))!important;gap:0!important;background:#121214!important;box-shadow:none!important;border:0!important;overflow:visible!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-ui=black][data-dock="2"] .tabs:not(.selbar){left:0!important;right:0!important;bottom:0!important;transform:none!important;width:auto!important;border-radius:0!important;justify-content:space-around;align-items:flex-end;padding:14px 10px max(10px, calc(env(safe-area-inset-bottom) - 10px))!important;gap:0!important;background:#121214!important;box-shadow:none!important;border:0!important;overflow:visible!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-ui=black][data-dock="2"] .tabs:not(.selbar)::after{display:none!important}
 html[data-ui=black][data-dock="2"] .tabs:not(.selbar)::before{content:''!important;display:block!important;position:absolute!important;top:-14px!important;bottom:auto!important;left:0!important;right:0!important;height:14px!important;width:auto!important;padding:0!important;pointer-events:none;box-shadow:none!important;border:0!important;border-radius:0!important;transform:none!important;mask:none!important;-webkit-mask:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:radial-gradient(circle at 100% 0,transparent 13.5px,#121214 14px) left top/14px 14px no-repeat,radial-gradient(circle at 0 0,transparent 13.5px,#121214 14px) right top/14px 14px no-repeat!important}
 html[data-ui=black][data-dock="2"] .tabs:not(.selbar) button{flex:1 1 0!important;min-width:0!important;gap:8px!important;color:#7d7a75!important;font:600 10px/1 var(--font)!important;letter-spacing:0!important;text-transform:uppercase}
@@ -2898,7 +2898,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-11a';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-11b';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

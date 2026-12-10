@@ -2919,7 +2919,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-11d';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-11e';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4668,15 +4668,20 @@ function hoverable(el, svg, tip, pts, x, W, fmt){
 // Gain = market gain that month; Added = money put in; Return = gain on what was there.
 let mgSel = null, mgAll = false, mgMode = 'm', mgYSel = null;
 const mgSeg = () => `<div class="seg mgseg"><button data-mgm="m" class="${mgMode==='m'?'on':''}">Months</button><button data-mgm="y" class="${mgMode==='y'?'on':''}">Years</button></div>`;
-// a year = its months added up; Return chains the monthly returns, so money added mid-year doesn't skew it
+// a year = its months added up. Return is money-weighted (Modified Dietz): the year's gain over the money that was
+// actually invested — the opening value plus each month's additions weighted by the share of the year they were in
+// (taken as mid-month). Its sign always matches the rupee gain.
 function mgYears(ms){
   const by = {};
-  ms.forEach(m=>{ const k = String(m.monthEnd||'').slice(0,7), y = k.slice(0,4); if (!y) return;
-    const o = by[y] || (by[y] = { year:y, gain:0, added:0, f:1, n:0, first:k, last:k });
-    o.gain += m.gain||0; o.added += m.netContribution||0; if (m.returnPct!=null){ o.f *= 1 + m.returnPct; o.n++; } if (k < o.first) o.first = k; if (k > o.last) o.last = k; });
+  ms.forEach(m=>{ const k = String(m.monthEnd||'').slice(0,7), y = k.slice(0,4); if (!y) return; (by[y] || (by[y] = [])).push({ ...m, k }); });
   const cy = ymNow().slice(0,4);
-  return Object.values(by).sort((a,b)=>a.year<b.year?-1:1).map(o=>({ ...o, ret: o.n ? o.f - 1 : null,
-    span: o.year===cy ? 'Year to date' : (o.first.slice(5)==='01' && o.last.slice(5)==='12') ? 'Full year' : `${MON3[+o.first.slice(5)-1]}–${MON3[+o.last.slice(5)-1]}` }));
+  return Object.keys(by).sort().map(y=>{
+    const L = by[y].sort((a,b)=>a.k<b.k?-1:1), n = L.length, first = L[0].k, last = L[n-1].k;
+    const gain = L.reduce((a,m)=>a+(m.gain||0),0), added = L.reduce((a,m)=>a+(m.netContribution||0),0);
+    const base = (L[0].opening||0) + L.reduce((a,m,j)=>a + (m.netContribution||0) * (n - j - 0.5) / n, 0);
+    return { year:y, gain, added, first, last, ret: base > 0 ? gain / base : null,
+      span: y===cy ? 'Year to date' : (first.slice(5)==='01' && last.slice(5)==='12') ? 'Full year' : `${MON3[+first.slice(5)-1]}–${MON3[+last.slice(5)-1]}` };
+  });
 }
 function nwYearsCard(el, ms, re){
   const Y = mgYears(ms);

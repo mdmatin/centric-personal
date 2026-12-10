@@ -2520,10 +2520,18 @@ html[data-ui=black][data-theme=light] .tabs button{color:#77746d!important}html[
 html[data-ui=black][data-theme=light] .tabs button.on svg{filter:drop-shadow(0 0 7px rgba(255,255,255,.5))}
 html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6px repeat,color-mix(in srgb,var(--c) 45%,#fff)}
 /* destructive actions are always red */
-html[data-ui=black] .btn.danger{background:rgba(229,83,70,.18)!important;color:#f26a5c!important;box-shadow:none!important;border:0!important}
+#txv .tv-top{display:flex;align-items:center;gap:12px;margin:2px 4px 16px}#txv .tv-top .tile{flex:none}
+#txv .tv-t{font-family:var(--font-serif);font-size:26px;line-height:1.05;color:var(--ink);letter-spacing:-.3px;text-transform:lowercase}
+#txv .tv-s{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+#txv .tv-ed{margin-left:auto;align-self:flex-start;font-size:16px;color:var(--ink);padding:4px 2px}
+#txv .tv-amt{font-size:26px;font-weight:700;letter-spacing:-.6px;color:var(--ink);margin:0 4px 14px}#txv .tv-amt.up{color:var(--up)}
+#txv .tv-card{background:var(--canvas);border:1px solid var(--card-edge);border-radius:var(--r-card);padding:0 16px}
+#txv .tv-r{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--hairline);font-size:14.5px}
+#txv .tv-r:first-child{border-top:0}#txv .tv-r span:first-child{color:var(--ink-2);flex:none}#txv .tv-r span:last-child{color:var(--ink);font-weight:500;text-align:right}
+html[data-ui=black] .btn.danger{background:transparent!important;color:#f26a5c!important;box-shadow:none!important;border:1.5px solid #f26a5c!important}html[data-ui=black][data-theme=light] .btn.danger{color:#d4453a!important;border-color:#d4453a!important}
 html[data-ui=black] .grp.danger .lb,html[data-ui=black] .grp.danger button{color:#f0705f!important}
-html[data-ui=black] .epform .btns .del{background:rgba(229,83,70,.18)!important;color:#f26a5c!important}
-html[data-ui=black] .cbform .btns .del{color:#f0705f!important}
+html[data-ui=black] .epform .btns .del,html[data-ui=black] .cbform .btns .del{background:transparent!important;color:#f26a5c!important;border:1.5px solid #f26a5c!important;box-shadow:none!important}html[data-ui=black][data-theme=light] .epform .btns .del,html[data-ui=black][data-theme=light] .cbform .btns .del{color:#d4453a!important;border-color:#d4453a!important}
+
 html[data-ui=black] .xa-chip.on{border:1.5px solid var(--blue)!important;color:var(--blue)!important}
 /* Home: a shorter chart */
 #homeChart{height:84px}
@@ -2889,6 +2897,7 @@ html[data-ui=black] .vbg-ch svg text.emptxt{font-size:15px;fill:var(--ink-3)}
 
 <!-- =================== ADD / EDIT EXPENSE =================== -->
 <div class="sheet" id="xsheet" hidden></div>
+<div class="sheet" id="txv" hidden></div>
 
 <!-- =================== DRILL-DOWN PAGE =================== -->
 <div class="page" id="page" hidden></div>
@@ -2919,7 +2928,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-11g';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-11h';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4926,7 +4935,7 @@ function tradeTotal(){
 function tradeMore(open){ $('#tMoreBox').hidden = !open; $('#tMore').setAttribute('aria-expanded', String(open)); $('#tMore').classList.toggle('on', open); }
 $('#tMore').onclick = ()=>tradeMore($('#tMoreBox').hidden);
 $('#btnClose').onclick = closeSheet;
-$('#backdrop').onclick = ()=>{ if ($('#xsheet').classList.contains('show')) closeXSheet(); else closeSheet(); };
+$('#backdrop').onclick = ()=>{ if ($('#txv').classList.contains('show')) closeTxView(); else if ($('#xsheet').classList.contains('show')) closeXSheet(); else closeSheet(); };
 
 // Black · Dock 2: duotone icons (a soft fill inside a thin outline); the other docks keep the line icons
 const DOCK_DUO = {
@@ -7663,8 +7672,27 @@ function openTx(tx){
   if (row && row[0]==='o') return toast('Older entries are edited in the sheet');   // from Search's older history
   const inc = k==='in' || k==='adj', pool = k==='tr' ? d.transfers : inc ? d.incomes : d.entries;
   const e = (pool||[]).find(e=>String(e.row)===row); if (!e) return;
-  openXSheet(e, k==='tr' ? 'transfer' : inc ? 'income' : 'expense');
+  openTxView(k, e, k==='tr' ? 'transfer' : inc ? 'income' : 'expense');
 }
+// tapping an entry shows its details in a bottom sheet; Edit (top right) opens the full edit page
+function openTxView(k, e, mode){
+  const B = rowBits(k, e), v = $('#txv'), dash = s => s ? esc(s) : '—';
+  const rec = (k==='tr' && isRecEntry(e,'transfer')) || (k!=='tr' && k!=='in' && k!=='adj' && isRecEntry(e,'expense'));
+  const amt = k==='in' || k==='rf' || k==='lq' ? '+' + fINR2(Math.abs(e.amount)) : k==='adj' ? (e.amount<0?'':'+') + fINR2(e.amount) : fINR2(Math.abs(e.amount));
+  const rows = k==='tr' ? [['From', e.from], ['To', e.to], ['Note', e.note], ['Description', e.desc]]
+    : k==='adj' ? [['Account', e.account], ['Remark', e.remark]]
+    : k==='in' ? [['Type', e.type], ['Into', e.account], ['From', e.source], ['Description', e.desc || e.remark]]
+    : [['Category', [e.category, e.sub].filter(Boolean).join(' · ')], ['Paid via', e.account], ['Tag', e.tag], ['Description', e.desc]];
+  v.innerHTML = `<div class="grab"></div>
+    <div class="tv-top">${B.icon}<div><div class="tv-t">${esc(B.title)}</div><div class="tv-s">${esc(fDate(e.date) + (rec ? ' · repeats' : '') + (k!=='ex' ? ' · ' + TX_NAME[k] : ''))}</div></div>${k==='adj' ? '' : '<button class="tv-ed" data-tvedit>Edit</button>'}</div>
+    <div class="tv-amt num money ${k==='in'||k==='rf'||k==='lq'?'up':''}">${amt}</div>
+    <div class="tv-card">${rows.map(([l,x])=>`<div class="tv-r"><span>${l}</span><span>${dash(x)}</span></div>`).join('')}</div>`;
+  const eb = v.querySelector('[data-tvedit]'); if (eb) eb.onclick = ()=>{ closeTxView(true); openXSheet(e, mode); };
+  $('#backdrop').hidden=false; v.hidden=false;
+  requestAnimationFrame(()=>{ $('#backdrop').classList.add('show'); v.classList.add('show'); });
+}
+function closeTxView(keepDim){ const v = $('#txv'); v.classList.remove('show'); if (!keepDim) $('#backdrop').classList.remove('show');
+  setTimeout(()=>{ v.hidden = true; if (!keepDim && !$('#backdrop').classList.contains('show')) $('#backdrop').hidden = true; }, 280); }
 /* ---------- Search's older expenses ----------
    The normal load carries the last 13 months of expenses one by one (older months as totals).
    Search fetches the older rows on its own — only when Search opens, never on the app's load —

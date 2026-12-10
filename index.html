@@ -370,6 +370,13 @@ b.money,b.num,strong.money{font-weight:600}
 .mgline .yl{font-size:10px;fill:var(--ink-3)}.mgline .yl.on{fill:var(--ink);font-weight:700}
 .mglist .mgr .mgspan{display:block;font-size:10.5px;color:var(--ink-3);margin-top:1px}
 html[data-ui=black] .mgline .yl{font:700 9.5px var(--font);letter-spacing:1px}
+html:not([data-ui=black]) .mgline{color:var(--blue)}
+html:not([data-ui=black]) .mgline .ln{stroke-width:2.2}
+html:not([data-ui=black]) .mgline .ar{opacity:1}
+html:not([data-ui=black]) .mgline .pt{fill:currentColor;stroke:var(--canvas);stroke-width:1.5}
+html:not([data-ui=black]) .mgline .pt:not(.on){r:3px}
+html:not([data-ui=black]) .mgline .pt.on{stroke-width:2.5}
+html:not([data-ui=black]) .mgline .yl.on{fill:var(--blue)}
 .mglist .mgh,.mglist .mgr{display:grid;grid-template-columns:1.3fr 1fr 1fr .9fr;gap:6px;padding:10px 16px;font-size:13.5px;letter-spacing:-.1px;align-items:center}
 .mglist .mgh{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-3);padding:12px 16px 8px}
 .mglist .mgh span:not(:first-child),.mglist .mgr span:not(:first-child){text-align:right}
@@ -2912,7 +2919,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-11c';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-11d';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4679,9 +4686,14 @@ function nwYearsCard(el, ms, re){
   const W = 330, H = 158, P = { t:30, b:24, l:30, r:30 }, vals = Y.map(g=>g.gain);
   let lo = Math.min(0,...vals), hi = Math.max(0,...vals); if (hi===lo) hi = lo + 1;
   const X = i => Y.length > 1 ? P.l + i*(W-P.l-P.r)/(Y.length-1) : W/2, Yv = v => P.t + (1-(v-lo)/(hi-lo))*(H-P.t-P.b);
-  const pts = Y.map((g,i)=>[X(i), Yv(g.gain)]), line = pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const pts = Y.map((g,i)=>[X(i), Yv(g.gain)]), og = document.documentElement.dataset.ui !== 'black';
+  // OG draws the smooth curve its other charts use; Black keeps straight segments
+  const line = og && pts.length > 2 ? pts.map((q,i)=>{ if (!i) return `M${q[0].toFixed(1)} ${q[1].toFixed(1)}`; const p0 = pts[i-2]||pts[i-1], p1 = pts[i-1], p3 = pts[i+1]||q, t = .18;
+      const c1 = [p1[0]+(q[0]-p0[0])*t, p1[1]+(q[1]-p0[1])*t], c2 = [q[0]-(p3[0]-p1[0])*t, q[1]-(p3[1]-p1[1])*t];
+      return `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`; }).join(' ')
+    : pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
   const area = line + ` L${pts[pts.length-1][0].toFixed(1)} ${Yv(lo).toFixed(1)} L${pts[0][0].toFixed(1)} ${Yv(lo).toFixed(1)} Z`;
-  const chart = `<svg class="mgline" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="mgyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".14"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+  const chart = `<svg class="mgline" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="mgyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity="${og ? .22 : .14}"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
     <line class="z" x1="0" x2="${W}" y1="${Yv(0).toFixed(1)}" y2="${Yv(0).toFixed(1)}"/>
     <path class="ar" d="${area}"/><path class="ln" d="${line}"/>
     <line class="gd" x1="${pts[si][0].toFixed(1)}" x2="${pts[si][0].toFixed(1)}" y1="${P.t-6}" y2="${H-P.b}"/>

@@ -1214,7 +1214,7 @@ input[type=date]::-webkit-datetime-edit{padding:0}
   background:var(--blue);color:#fff;font:inherit;font-size:14px;font-weight:590;cursor:pointer}
 .qall[disabled]{opacity:.5}
 #btnSave.warn{background:#8a5a00}
-.btnrow{display:flex;gap:10px;margin-top:6px}.btnrow .btn{margin-top:0;width:auto;flex:1 1 0;min-width:0}.btnrow .btn[hidden]{display:none}   /* Delete and Save side by side */
+.btnrow{display:flex;gap:10px;margin-top:6px;align-items:stretch}.btnrow .btn,.btnrow .btn.danger{margin-top:0!important;width:auto;flex:1 1 0;min-width:0}.btnrow .btn[hidden]{display:none}   /* Delete and Save side by side */
 .ocrcopy{margin:8px 0 0;padding:6px 12px;border:1px solid currentColor;border-radius:999px;
   background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:590;cursor:pointer}
 .ocrtext{margin:6px 0 0;padding:8px;background:rgba(0,0,0,.05);border-radius:8px;
@@ -2300,6 +2300,31 @@ html[data-theme=dark] .menu,html[data-theme=dark] .fmenu{background:rgba(60,60,6
 .fmenu[style*="left"]{transform-origin:top center}
 .menu.still,.fmenu.still{animation:none}
 @media (prefers-reduced-motion:reduce){.menu,.fmenu{animation-duration:.01s}}
+/* filters as a bottom sheet (fSheet) */
+html .fmenu.fsheet{top:auto!important;right:0!important;left:0!important;bottom:0!important;width:auto!important;max-height:80vh!important;border-radius:28px 28px 0 0!important;padding:8px 20px calc(26px + env(safe-area-inset-bottom))!important;
+  background:var(--canvas)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--ink)!important;box-shadow:0 -10px 40px rgba(0,0,0,.14)!important;transform-origin:bottom center;animation:fsUp .3s cubic-bezier(.32,.72,0,1) both;overflow-y:auto}
+html[data-theme=dark] .fmenu.fsheet{background:#0e0e10!important;border-top:1px solid rgba(255,255,255,.06);box-shadow:0 -10px 40px rgba(0,0,0,.5)!important}
+html .fmenu.fsheet.still{animation:none}
+@keyframes fsUp{from{transform:translateY(100%)}to{transform:none}}
+.fmenu-bd.fsheet-bd{background:rgba(20,18,15,.3);animation:fsDim .25s both}html[data-theme=dark] .fmenu-bd.fsheet-bd{background:rgba(0,0,0,.6)}
+@keyframes fsDim{from{opacity:0}}
+.fmenu.fsheet .grab{background:var(--ink-3);opacity:.5;margin:2px auto 14px}
+.fmenu.fsheet .fs-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.fmenu.fsheet .fs-t{font-family:var(--font-serif);font-size:28px;line-height:1.1;letter-spacing:-.3px;color:var(--ink);text-transform:lowercase}
+html .fmenu.fsheet .fs-hd .fs-dn{all:unset;font:500 16px var(--font);color:var(--ink);cursor:pointer;padding:6px 0}
+.fmenu.fsheet .fs-l{font:700 11px/1.2 var(--font);letter-spacing:2.6px;text-transform:uppercase;color:var(--ink-2);margin:18px 0 10px}
+.fmenu.fsheet .fs-c{display:flex;flex-wrap:wrap;gap:8px}
+html .fmenu.fsheet .fs-c button,html .fmenu.fsheet .fs-c button.fa,html .fmenu.fsheet .fs-c button.fa.on,html .fmenu.fsheet .fs-c button.ft{display:inline-flex;align-items:center;gap:6px;width:auto;height:36px;padding:0 15px;margin:0;border-radius:999px;
+  font:500 14.5px var(--font);letter-spacing:0;color:var(--ink);background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.06)}
+html[data-theme=dark] .fmenu.fsheet .fs-c button{background:rgba(255,255,255,.06)!important;border-color:var(--card-edge)!important}
+html .fmenu.fsheet .fs-c button.ft span{font-weight:600}
+html .fmenu.fsheet .fs-c button > span{flex:none}
+html .fmenu.fsheet .fs-c button small{margin:0;font-size:12.5px;color:var(--ink-3)}
+html .fmenu.fsheet .fs-c button.on{background:#141416!important;color:#fff!important;border-color:#141416!important}
+html[data-theme=dark] .fmenu.fsheet .fs-c button.on{background:#f3f1ec!important;color:#111!important;border-color:#f3f1ec!important}
+html .fmenu.fsheet .fs-c button.on small{color:inherit;opacity:.6}
+html .fmenu.fsheet .fs-c button:active{opacity:.7}
+
 
 /* ---------- Net worth, simplified ---------- */
 .nw2h .nw2p{margin-top:6px;font-size:13.5px;color:var(--ink-2)}
@@ -2364,7 +2389,7 @@ html[data-ui=black] .card,html[data-ui=black] .prof .grp,html[data-ui=black] .cc
 html[data-ui=black] .pill,html[data-ui=black] .seg,html[data-ui=black] .prof .seg2,html[data-ui=black] .ranges,html[data-ui=black] .chips button:not(.on),html[data-ui=black] .vtg{background:#0a0a0b!important;box-shadow:var(--press);border-color:transparent}
 html[data-ui=black] .ranges button.on,html[data-ui=black] .seg button.on,html[data-ui=black] .prof .seg2 button.on,html[data-ui=black] .chips button.on{background:var(--cream)!important;color:#111!important;box-shadow:0 4px 12px rgba(0,0,0,.6)}
 /* type */
-html[data-ui=black] .sechead h2,html[data-ui=black] .prof h3{font:700 11px/1.2 var(--font);letter-spacing:2.6px;text-transform:uppercase;color:var(--ink-2)}
+html[data-ui=black] .prof h3{margin:22px 24px 10px}html[data-ui=black] .sechead h2,html[data-ui=black] .prof h3{font:700 11px/1.2 var(--font);letter-spacing:2.6px;text-transform:uppercase;color:var(--ink-2)}
 html[data-ui=black] .sechead{padding:22px 24px 10px;align-items:center}
 html[data-ui=black] .sechead button,html[data-ui=black] .sechead .shr button{font-family:var(--font);font-weight:700;font-size:11px;letter-spacing:1.6px;text-transform:uppercase}
 html[data-ui=black] .liq .big,html[data-ui=black] #nw,html[data-ui=black] .pg-big,html[data-ui=black] .asum .big{font-family:var(--font-disp)!important;font-weight:800!important;letter-spacing:-1.4px!important}
@@ -2928,7 +2953,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-11h';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-11j';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6120,7 +6145,7 @@ function openCatMenu(btn, p, rer){
     const L = (txAccGroups().find(g=>g[0]===t)||[0,[]])[1], all = L.every(n=>ak.includes(n));
     const next = all ? ak.filter(n=>!L.includes(n)) : [...new Set(ak.concat(L))]; ak.length = 0; ak.push(...next); again(); });
   m.querySelectorAll('[data-cmacc]').forEach(b=>b.onclick=()=>{ const n = b.dataset.cmacc, i = ak.indexOf(n); i<0 ? ak.push(n) : ak.splice(i,1); haptic(4); again(); });
-  document.body.append(bd, m);
+  fSheet(m, p.cat || p.tag || 'filter'); document.body.append(bd, m); return;
   const cap = window.innerHeight - (r.bottom + 8) - 90; if (m.scrollHeight > cap) m.style.maxHeight = Math.max(240, cap) + 'px';
 }
 // a category / subcategory page narrowed to some accounts: it's drawn from only their entries (months before the entries start have no account, so they read ₹0)
@@ -7546,10 +7571,28 @@ function openTxMenu(btn){
   m.querySelectorAll('[data-txp]').forEach(b=>b.onclick=()=>{ txPend = !txPend; closeTxMenu(); renderSpend(); });
   m.querySelectorAll('[data-txacc]').forEach(b=>b.onclick=()=>{ const n = b.dataset.txacc;
     txAccs = txAccs.includes(n) ? txAccs.filter(x=>x!==n) : txAccs.concat(n); again(); });
-  document.body.append(bd, m);
+  fSheet(m, 'activity'); document.body.append(bd, m); return;
   const cap = window.innerHeight - (r.bottom + 8) - 90; if (m.scrollHeight > cap) m.style.maxHeight = Math.max(240, cap) + 'px';   // a long account list scrolls inside the menu
 }
 function closeTxMenu(){ document.querySelectorAll('.fmenu,.fmenu-bd').forEach(e=>e.remove()); }
+// filters open as a bottom sheet: the page's name and Done on top, each group as a label over pills
+// (the menu's own buttons move into the pills, so their taps work as before)
+function fSheet(m, title, head){
+  const out = document.createElement('div'); out.className = 'fs-b'; let box = null;
+  const sec = l => { const h = document.createElement('div'); h.className = 'fs-l'; h.textContent = l; out.append(h); box = document.createElement('div'); box.className = 'fs-c'; out.append(box); };
+  [...m.children].forEach(c=>{
+    if (c.classList.contains('fh')){ sec(c.textContent); return; }
+    if (c.tagName!=='BUTTON') return;
+    if (!box) sec(head || 'Show');
+    const i = c.querySelector('i'), on = c.classList.contains('on') || !!(i && i.textContent.trim());
+    if (i) i.remove(); const sm = c.querySelector('small'); if (sm && !sm.textContent.trim()) sm.remove();
+    c.classList.toggle('on', on); box.append(c); });
+  m.innerHTML = `<div class="grab"></div><div class="fs-hd"><div class="fs-t">${esc(title||'filter')}</div><button class="fs-dn" data-fsdone>Done</button></div>`;
+  m.append(out); m.classList.add('fsheet'); m.style.top = m.style.right = m.style.maxHeight = '';
+  m.querySelector('[data-fsdone]').onclick = closeTxMenu;
+  const bd = document.querySelector('.fmenu-bd'); if (bd) bd.classList.add('fsheet-bd');
+  setTimeout(()=>{ const b = document.querySelector('.fmenu-bd'); if (b) b.classList.add('fsheet-bd'); });
+}
 
 /* SMS drafts — each bank text the Shortcut sends becomes a draft on the server
    (amount, date, account, payee). The small button beside + shows how many
@@ -9050,7 +9093,7 @@ function wireConstr(p){
     const m = document.createElement('div'); m.className = 'fmenu'; m.style.top = (r.bottom + 8) + 'px'; m.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
     m.innerHTML = Object.entries(CA_TYPE).map(([k,[l]])=>`<button data-caf="${k}"><span>${l}</span>${(p.caF||'all')===k ? '<i>✓</i>' : `<small class="num">${n(k)}</small>`}</button>`).join('');
     m.querySelectorAll('[data-caf]').forEach(b=>b.onclick=()=>{ p.caF = b.dataset.caf; closeTxMenu(); again(); });
-    document.body.append(bd, m); });
+    fSheet(m, 'construction'); document.body.append(bd, m); });
   const cfx = $('#page [data-cafx]'); if (cfx) cfx.onclick = ()=>{ p.caF = 'all'; again(); };
   // the search: opens in place of the icons; typing redraws only the list, so the keyboard stays up
   const cs = $('#page [data-casrch]'); if (cs) cs.onclick = ()=>{ p.caSO = true; again(); const i = $('#page [data-caq]'); if (i) i.focus(); };
@@ -9887,7 +9930,7 @@ function wireAccPage(p){
     const m = document.createElement('div'); m.className = 'fmenu'; m.style.top = (r.bottom + 8) + 'px'; m.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
     m.innerHTML = Object.entries(actTypes(p)).map(([k,[l,fn]])=>`<button data-ccf="${k}"><span>${l}</span>${(p.actF||'all')===k ? '<i>✓</i>' : `<small class="num">${ms.filter(fn).length}</small>`}</button>`).join('');
     m.querySelectorAll('[data-ccf]').forEach(b=>b.onclick=()=>{ p.actF = b.dataset.ccf; p.actN = 12; closeTxMenu(); rerender(); });
-    document.body.append(bd, m); };
+    fSheet(m, a.name); document.body.append(bd, m); };
   const wireMv = () => $$('#page [data-mv]').forEach(r=>r.onclick=()=>{
     const [kind,row] = r.dataset.mv.split(':'), d = xd();
     const pool = kind==='expense' ? d.entries : kind==='income' ? d.incomes : d.transfers;
@@ -11765,9 +11808,8 @@ function recFormBody(p){
       ${row('Post automatically', `<button class="sw ${f.auto?'on':''}" data-rs="auto"></button>`, f.auto ? 'Added for you around 7 AM' : 'Waits in Activity for you to confirm')}
       ${was ? row('Active', `<button class="sw ${f.active?'on':''}" data-rs="active"></button>`, f.active ? '' : 'Paused — nothing posts') : ''}
     </div>
-    <button class="btn" data-rsave style="margin:24px 16px 0;width:calc(100% - 32px)">${was ? 'Save' : 'Add recurring'}</button>
-    ${was ? `<div class="grp danger"><button class="r" data-rdel><div class="lb">Delete recurring entry</div></button></div>
-      <div class="ft ctr">Entries it already posted stay.</div>` : ''}
+    <div class="btnrow" style="margin:24px 16px 0">${was ? '<button class="btn danger" data-rdel>Delete</button>' : ''}<button class="btn" data-rsave>${was ? 'Save' : 'Add recurring'}</button></div>
+    ${was ? `<div class="ft ctr">Entries it already posted stay.</div>` : ''}
   </div>`;
 }
 function wireRecForm(p){
@@ -11804,7 +11846,7 @@ function wireRecForm(p){
     }catch(e){ p.err = e.message || 'Could not save'; rer(); }
   };
   const del = $('#page [data-rdel]'); if (del) del.onclick = async ()=>{
-    if (del.dataset.arm!=='1'){ del.dataset.arm='1'; del.querySelector('.lb').textContent='Tap again to delete'; return; }
+    if (del.dataset.arm!=='1'){ del.dataset.arm='1'; del.textContent='Tap again'; return; }
     try{ await apiPost('deleteRecurring', { id:p.id }); const L = xd().recurring||[]; const i = L.findIndex(x=>x.id===p.id); if (i>=0) L.splice(i,1);
       toast('Deleted'); popPage(); loadExpenses(true); }
     catch(e){ toast(e.message || 'Could not delete'); }

@@ -2663,6 +2663,7 @@ html[data-ui=black][data-theme=light] #spBody>.tline:has(+.srow)>div:nth-child(2
 html[data-ui=black] :is(.liq .big, .card.asum .big, .vbc .big, .nw2big, .mgbig){font-size:34px!important}
 html[data-ui=black] #spBody>.tline:has(+.srow)>div:nth-child(2) b{font-size:34px!important}
 html[data-ui=black] .bkc .bkc-n{font-size:11px!important;letter-spacing:.16em!important}
+html[data-ui=black] .hcard .hc-name .n{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#e9e6df}html[data-ui=black][data-theme=light] .hcard .hc-name .n{color:#34322f}   /* ticker names styled like account names */
 html[data-ui=black] .bkc .bkc-v{font-size:16px!important;font-weight:600!important;letter-spacing:-.2px!important}
 html[data-ui=black] .bkc .bkc-m{font-size:12.5px!important;letter-spacing:-.2px!important}
 html[data-ui=black] .bkc .tile{width:40px!important;height:40px!important;flex:0 0 40px!important}html[data-ui=black] .bkc .tile svg{width:18px!important;height:18px!important}
@@ -2966,7 +2967,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-12i';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-12j';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6695,6 +6696,21 @@ function wirePgHoldTools(p){
   tl.querySelector('[data-psrch]').onclick = ()=>{ p.sopen = true; sb.hidden = false; tl.hidden = true; si.focus(); };
   si.onblur = ()=>{ p.sf = false; setTimeout(()=>{ if (!si.value && document.activeElement!==si){ p.sopen = false; sb.hidden = true; tl.hidden = false; } }, 150); };
 }
+// a holding row on Platform / Bucket pages: the same row as Holdings (today's % under the name, P&L % under the value)
+function pgHoldRow(r, val){
+  const H = pgHoldRow._H && pgHoldRow._d===D ? pgHoldRow._H : (pgHoldRow._d = D, pgHoldRow._H = new Map(((D&&D.data.holdings)||[]).map(h=>[String(h.ticker).toUpperCase(), h])));
+  const h = H.get(String(r.ticker).toUpperCase()), fx = (D && D.data.netWorth && D.data.netWorth.head && D.data.netWorth.head.usdInr) || 0;
+  const hInr = h ? (isUSD(h) ? (h.value||0) * fx : (h.value||0)) : 0;
+  const dpct = h && h.day!=null && (hInr - h.day) ? h.day / (hInr - h.day) : null;
+  const g = r.value - r.invested, gp = r.invested ? g/r.invested : null;
+  const left = dpct==null ? '' : `<span class="${cls(dpct)}">${upDn(dpct)}${fPct(Math.abs(dpct),false)}</span>`;
+  const right = gp==null ? '' : `${gp>=0?'+':'−'}${fPct(Math.abs(gp),false)}`;
+  return `<div class="hcard hc1 tap" data-t="${esc(r.ticker)}" data-q="${esc(qWords(r.ticker, r.category, CAT_LABEL[r.category], (r.plats||r.buckets||[]).join(' ')))}">
+      <div class="hc-top">${tickerTile(r)}
+        <div class="hc-name"><div class="n">${esc(r.ticker)}</div><div class="sub">${left}</div></div>
+        <div class="hc-val"><div class="v num money">${val}</div><div class="s num money ${cls(g)}">${right}</div></div>
+      </div></div>`;
+}
 function platformBody(name){
   const all = ((D.data.buckets&&D.data.buckets.holdings)||[]).filter(h=>(h.platform||'—')===name && h.qty>1e-7);
   // one row per ticker — the same ticker can sit in several buckets on a platform
@@ -6782,11 +6798,7 @@ function platformBody(name){
   const held = `<div class="sechead pghd"><h2>Holdings</h2>${tools}</div>
     ${box}
     <div class="card tight" id="pgList">${sorted.map(r=>{
-      const g = r.value-r.invested, gp = r.invested ? g/r.invested : null;
-      return `<div class="row tap" data-t="${esc(r.ticker)}" data-q="${esc(qWords(r.ticker, r.category, CAT_LABEL[r.category], r.buckets.join(' ')))}">${tickerTile(r)}
-        <div class="l"><div class="n">${esc(r.ticker)}</div><div class="m">${qtyFmt(r.qty)} · ${r.buckets.map(esc).join(', ')||'—'}</div></div>
-        <div class="r"><div class="v num money">${fM(r.value)}</div>
-          <div class="p"><span class="pill sm ${cls(g)} num money">${fPct(gp)}</span></div></div></div>`;
+      return pgHoldRow(r, fM(r.value));
     }).join('') || '<div class="empty">Nothing held here</div>'}</div>`;
   return card + seg + `<div class="tabbody">` + held + `</div>`;   // room below the tabs so switching never jumps
 }
@@ -6874,11 +6886,7 @@ function bucketBody(name){
   const held = `<div class="sechead pghd"><h2>Holdings</h2>${tools}</div>
     ${box}
     <div class="card tight" id="pgList">${sorted.map(r=>{
-      const g = r.value-r.invested, gp = r.invested ? g/r.invested : null;
-      return `<div class="row tap" data-t="${esc(r.ticker)}" data-q="${esc(qWords(r.ticker, r.category, CAT_LABEL[r.category], r.plats.join(' ')))}">${tickerTile(r)}
-        <div class="l"><div class="n">${esc(r.ticker)}</div><div class="m">${qtyFmt(r.qty)} · ${r.plats.map(esc).join(', ')||'—'}</div></div>
-        <div class="r"><div class="v num money">${fINR(r.value)}</div>
-          <div class="p"><span class="pill sm ${cls(g)} num money">${fPct(gp)}</span></div></div></div>`;
+      return pgHoldRow(r, fINR(r.value));
     }).join('') || '<div class="empty">Nothing held in this bucket</div>'}</div>`;
   // XIRR needs the orders: fetch them quietly once the page is up
   if (!c.txns && !c.loading && !c.err) setTimeout(()=>loadBucket(name), 0);

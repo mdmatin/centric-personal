@@ -1714,6 +1714,7 @@ html[data-theme=dark] .asum .ccy button.on{background:#48484a}
 .arow{display:grid;grid-template-columns:auto 1fr auto;column-gap:14px;border-top:1px solid var(--hairline);margin-top:12px;padding-top:10px}
 .arow > div{display:flex;flex-direction:column;gap:1px;min-width:0}
 .arow > div:nth-child(2){align-items:center;text-align:center} .arow > div:nth-child(3){align-items:flex-end;text-align:right}
+.arow > div:nth-child(2):last-child{align-items:flex-end;text-align:right}   /* two values: left one left-aligned, right one right-aligned */
 .arow span{font-size:12px;color:var(--ink-2)} .arow b{font-size:15px;font-weight:600;letter-spacing:-.2px;white-space:nowrap}
 .arow b i{font-style:normal;font-weight:500;font-size:12px}
 .ocnt{font-size:13px;color:var(--ink-2);padding:0 24px 8px;letter-spacing:-.08px}
@@ -1823,6 +1824,7 @@ html[data-theme=dark] .odd-f .btn.ghost{background:#3a3a3c}
    coming (recurring, advance-tax weirs), down for the past. Spending on the left bank,
    money in on the right, trades/transfers/investing in the water. The OG views stay
    reachable from the Banks drawer (they open over the river with a "River" pill back). */
+.rdt thead th{padding-top:12px}   /* schedule table: room above the header row */
 #river,#rvPeek{display:none}
 html[data-ui=river]:not(.rpeek) #river{display:block}
 html[data-ui=river].rpeek #rvPeek{display:flex}
@@ -2955,7 +2957,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-11r';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-11s';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

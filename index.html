@@ -2957,7 +2957,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-11s';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-11u';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4596,7 +4596,7 @@ function tsWire(txns){
     r.onpointermove = ev => { if (Math.hypot(ev.clientX-x0, ev.clientY-y0) > 10) clearTimeout(tm); };
     r.onpointerup = r.onpointerleave = r.onpointercancel = () => clearTimeout(tm);
     r.oncontextmenu = e => e.preventDefault();
-    r.onclick = () => { if (held){ held = false; return; } if (tSel.size) flip(); else openSheet(txns.find(t=>t.row==r.dataset.row)); };
+    r.onclick = () => { if (held){ held = false; return; } if (tSel.size) flip(); else viewTrade(txns.find(t=>t.row==r.dataset.row)); };
   });
   if (tSel.size) tsBar(txns);
 }
@@ -6275,7 +6275,7 @@ function renderPage(){
   }
   $$('#page .row[data-row]').forEach(b=>b.onclick=()=>{
     const list = ((p.kind==='platform' ? platCache[p.platform] : p.kind==='bucket' ? bkCache[p.bucket] : tkCache[p.ticker])||{}).txns || [];
-    openSheet(list.find(t=>t.row==b.dataset.row));
+    viewTrade(list.find(t=>t.row==b.dataset.row));
   });
   $$('#page [data-loadchart]').forEach(b=>b.onclick=()=>{ p.showChart = !p.showChart; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
   if (p.kind==='platform'){
@@ -7259,7 +7259,7 @@ function renderSpend(){
   $$('#spBody [data-xcat]').forEach(r=>r.onclick=()=>pushPage({ kind:'expcat', cat:r.dataset.xcat, ym:r.dataset.ymc||spMonth, yr: spPeriod().k==='year' ? spMonth.slice(0,4) : null }));   // from a year: the category's year
   $$('#spBody [data-icat]').forEach(r=>r.onclick=()=>pushPage({ kind:'inccat', cat:r.dataset.icat, ym:r.dataset.ymc||spMonth }));
   $$('#spBody [data-budgets]').forEach(b=>b.onclick=()=>pushPage({ kind:'budgets', ym:spMonth }));
-  $$('#spBody [data-xrow]').forEach(r=>r.onclick=()=>openXSheet(((xd()||{}).entries||[]).find(e=>String(e.row)===r.dataset.xrow)));
+  $$('#spBody [data-xrow]').forEach(r=>r.onclick=()=>viewEntry(((xd()||{}).entries||[]).find(e=>String(e.row)===r.dataset.xrow)));
   $$('#spBody [data-io]').forEach(b=>b.onclick=()=>{ if (b._lp){ b._lp = false; return; } spIO = b.dataset.io; renderSpend(); });
   // Exp.: long-press to choose categories left out of the total
   { const eb = $('#spBody [data-io="exp"]'); if (eb){ let t = null;
@@ -7735,6 +7735,14 @@ function openTx(tx){
   const e = (pool||[]).find(e=>String(e.row)===row); if (!e) return;
   openTxView(k, e, k==='tr' ? 'transfer' : inc ? 'income' : 'expense');
 }
+// any existing entry tapped anywhere (bank, category, tag, search…) opens the same details sheet as Activity
+function viewEntry(e, mode){
+  if (!e) return; mode = mode || 'expense';
+  if (e.row == null) return openXSheet(e, mode);
+  const k = mode==='transfer' ? 'tr' : mode==='income' ? (e.type==='Adjustment' ? 'adj' : 'in')
+    : e.amount<0 ? (isInvest(e.category) ? 'lq' : 'rf') : isInvest(e.category) ? 'iv' : 'ex';
+  openTxView(k, e, mode);
+}
 // tapping an entry shows its details in a bottom sheet; Edit (top right) opens the full edit page
 function openTxView(k, e, mode){
   const B = rowBits(k, e), v = $('#txv'), dash = s => s ? esc(s) : '—';
@@ -7749,6 +7757,20 @@ function openTxView(k, e, mode){
     <div class="tv-amt num money ${k==='in'||k==='rf'||k==='lq'?'up':''}">${amt}</div>
     <div class="tv-card">${rows.map(([l,x])=>`<div class="tv-r"><span>${l}</span><span>${dash(x)}</span></div>`).join('')}</div>`;
   const eb = v.querySelector('[data-tvedit]'); if (eb) eb.onclick = ()=>{ closeTxView(true); openXSheet(e, mode); };
+  $('#backdrop').hidden=false; v.hidden=false;
+  requestAnimationFrame(()=>{ $('#backdrop').classList.add('show'); v.classList.add('show'); });
+}
+// a trade tapped anywhere opens the same details sheet; Edit opens the trade form
+function viewTrade(t){
+  if (!t) return; const v = $('#txv'), dash = s => s ? esc(s) : '—', buy = t.order==='Buy', up = Math.abs(Number(t.price) || 0);
+  const rows = [['Quantity', Number(t.volume) ? Number(t.volume).toLocaleString('en-IN',{maximumFractionDigits:4}) : ''],
+    ['Price', up ? (isUSD(t) ? fUSD(up) : fINR2(up)) : ''], ...(isUSD(t) && t.inr!=null ? [['In rupees', fINR2(Math.abs(t.inr))]] : []),
+    ['Platform', t.platform], ['Bucket', t.bucket], ['Category', t.category]];
+  v.innerHTML = `<div class="grab"></div>
+    <div class="tv-top">${tickerTile(t)}<div><div class="tv-t">${esc(t.ticker)}</div><div class="tv-s">${esc(fDate(t.date) + ' · ' + (buy ? 'Buy' : 'Sell'))}</div></div><button class="tv-ed" data-tvedit>Edit</button></div>
+    <div class="tv-amt num money ${buy?'':'up'}">${fAmt(t)}</div>
+    <div class="tv-card">${rows.map(([l,x])=>`<div class="tv-r"><span>${l}</span><span>${dash(x)}</span></div>`).join('')}</div>`;
+  v.querySelector('[data-tvedit]').onclick = ()=>{ closeTxView(true); openSheet(t); };
   $('#backdrop').hidden=false; v.hidden=false;
   requestAnimationFrame(()=>{ $('#backdrop').classList.add('show'); v.classList.add('show'); });
 }
@@ -8449,10 +8471,10 @@ function revealEd(ed){
 }
 function wireXPage(p){
   const rerender = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
-  $$('#page [data-xrow]').forEach(r=>r.onclick=()=>{ if (/^o/.test(r.dataset.xrow)) return toast('Older entries are edited in the sheet'); openXSheet(((xd()||{}).entries||[]).find(e=>String(e.row)===r.dataset.xrow)); });
+  $$('#page [data-xrow]').forEach(r=>r.onclick=()=>{ if (/^o/.test(r.dataset.xrow)) return toast('Older entries are edited in the sheet'); viewEntry(((xd()||{}).entries||[]).find(e=>String(e.row)===r.dataset.xrow)); });
   if ((p.kind==='expcat' || p.kind==='expsub') && isOldYm(p.ym) && !(xOld && xOld.rows) && !p.oldAsked){ p.oldAsked = true;
     loadOldExpenses(()=>{ if (pageStack[pageStack.length-1]===p && xOld && xOld.rows && !p.oldShown){ p.oldShown = true; const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; } }); }
-  $$('#page [data-mvi]').forEach(r=>r.onclick=()=>openXSheet(((xd()||{}).incomes||[]).find(e=>String(e.row)===r.dataset.mvi), 'income'));
+  $$('#page [data-mvi]').forEach(r=>r.onclick=()=>viewEntry(((xd()||{}).incomes||[]).find(e=>String(e.row)===r.dataset.mvi), 'income'));
   const kp = $('#page [data-kitepay]'); if (kp) kp.onclick = ()=>openLiquidation(p.cat);
   if (p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' || p.kind==='incsub'){
     // next / previous category: the shared card slide (cardSlide / cardSwipe)
@@ -9100,13 +9122,13 @@ function wireConstr(p){
   const d = xd() || {}, all = (d.entries||[]).concat(d.constrOld||[]);
   $$('#page [data-acc]').forEach(r=>r.onclick=()=>pushPage({ kind:'acct', acc:r.dataset.acc, list:accSibs(r) }));
   if ($('#cfOther')){ EL.cfs.rows = constrFund().rows.filter(r=>!r.acc).map(r=>r.item).filter(Boolean); renderEditList(EL.cfs); }
-  $$('#page [data-xrow]').forEach(r=>r.onclick=()=>openXSheet(all.find(e=>String(e.row)===r.dataset.xrow)));
+  $$('#page [data-xrow]').forEach(r=>r.onclick=()=>viewEntry(all.find(e=>String(e.row)===r.dataset.xrow)));
   $$('#page [data-mv]').forEach(r=>r.onclick=()=>{ const [kind,row] = r.dataset.mv.split(':');
-    const pool = kind==='expense' ? d.entries : kind==='income' ? d.incomes : d.transfers; openXSheet((pool||[]).find(e=>String(e.row)===row), kind); });
+    const pool = kind==='expense' ? d.entries : kind==='income' ? d.incomes : d.transfers; viewEntry((pool||[]).find(e=>String(e.row)===row), kind); });
   const again = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
-  const wireRows = ()=>{ $$('#page [data-xrow]').forEach(r=>r.onclick=()=>openXSheet(all.find(e=>String(e.row)===r.dataset.xrow)));
+  const wireRows = ()=>{ $$('#page [data-xrow]').forEach(r=>r.onclick=()=>viewEntry(all.find(e=>String(e.row)===r.dataset.xrow)));
     $$('#page [data-mv]').forEach(r=>r.onclick=()=>{ const [kind,row] = r.dataset.mv.split(':');
-      const pool = kind==='expense' ? d.entries : kind==='income' ? d.incomes : d.transfers; openXSheet((pool||[]).find(e=>String(e.row)===row), kind); }); };
+      const pool = kind==='expense' ? d.entries : kind==='income' ? d.incomes : d.transfers; viewEntry((pool||[]).find(e=>String(e.row)===row), kind); }); };
   // the filter: the same small menu as an account's, with each kind's count; the pick shows as a pill (✕ clears it)
   $$('#page [data-caflt]').forEach(cf=>cf.onclick = ()=>{
     closeTxMenu(); const r = cf.getBoundingClientRect(), n = k => { const t = p.caF; p.caF = k; const h = document.createElement('div'); h.innerHTML = constrBody(p); p.caF = t; return h.querySelectorAll('#caList .row').length; };
@@ -9248,7 +9270,7 @@ function bkOpen(ref){
     && (!ref.note || String(x.note || x.remark || '').trim()===String(ref.note).trim())
     && (!ref.acc || x.account===ref.acc || x.from===ref.acc));
   if (!e) return toast('That entry has changed or been deleted since');
-  openXSheet(e, ref.k);
+  viewEntry(e, ref.k);
 }
 function bkLogBody(){
   const all = (booksNow()||{}).log || [], only = load('inv.bkOnly') !== false;
@@ -9809,7 +9831,7 @@ const ZI_OPEN = [];      // the payments on the page, by data-zx
 function ziOpen(x){
   const d = xd() || {}, e = (d.entries||[]).find(e=>e.row===x.row && e.date===x.date)
     || { row:x.row, date:x.date, account:x.account||'', category:x.category||'Donation', sub:x.sub||'', note:x.note||'', desc:x.desc||'', amount:x.amount };
-  openXSheet(e, 'expense');
+  viewEntry(e, 'expense');
 }
 // Zakat given, one year at a time: the year it's due (1 Jan) with what's been given toward it, then those payments.
 // Payments since tracking began go to the oldest tracked year until what it had paid is covered, then the next
@@ -9955,7 +9977,7 @@ function wireAccPage(p){
   const wireMv = () => $$('#page [data-mv]').forEach(r=>r.onclick=()=>{
     const [kind,row] = r.dataset.mv.split(':'), d = xd();
     const pool = kind==='expense' ? d.entries : kind==='income' ? d.incomes : d.transfers;
-    openXSheet((pool||[]).find(e=>String(e.row)===row), kind);
+    viewEntry((pool||[]).find(e=>String(e.row)===row), kind);
   });
   wireMv();
   const ed = $('#page .xbed');
@@ -11996,14 +12018,14 @@ function rvEvents(){
     (x.entries||[]).forEach(e=>{ if (!inR(e.date)) return; const inv = isInvest(e.category), back = e.amount < 0;
       ev.push({ date:e.date, lane: back ? 'R' : inv ? 'M' : 'L', amt:Math.abs(e.amount), col: back ? 'in' : inv ? 'inv' : 'out',
         title: e.note || e.sub || e.category, meta: back ? (inv ? 'Liquidation' : 'Refund') + ' · ' + (e.sub || e.category) : (e.sub ? e.category + ' › ' + e.sub : e.category),
-        open: () => openXSheet(e, 'expense') }); });
+        open: () => viewEntry(e, 'expense') }); });
     (x.incomes||[]).forEach(e=>{ if (!inR(e.date) || e.type==='Adjustment') return;
-      ev.push({ date:e.date, lane:'R', amt:Math.abs(e.amount), col:'in', title: e.source || e.note || e.type, meta: e.type + ' · ' + e.account, sign:'+', open: () => openXSheet(e, 'income') }); });
+      ev.push({ date:e.date, lane:'R', amt:Math.abs(e.amount), col:'in', title: e.source || e.note || e.type, meta: e.type + ' · ' + e.account, sign:'+', open: () => viewEntry(e, 'income') }); });
     (x.transfers||[]).forEach(e=>{ if (!inR(e.date)) return;
-      ev.push({ date:e.date, lane:'M', amt:Math.abs(e.amount), col:'tr', title:`${e.from} → ${e.to}`, meta: e.note || 'Transfer', open: () => openXSheet(e, 'transfer') }); });
+      ev.push({ date:e.date, lane:'M', amt:Math.abs(e.amount), col:'tr', title:`${e.from} → ${e.to}`, meta: e.note || 'Transfer', open: () => viewEntry(e, 'transfer') }); });
   }
   ((d && d.transactions) || []).forEach(t=>{ if (!inR(t.date)) return; const us = /^us/i.test(t.category||''), fx = us ? (h.usdInr || 85) : 1, a = Math.abs(+t.amount || 0);
-    ev.push({ date:t.date, lane:'M', amt:a*fx, col:'trade', title:`${t.order} ${t.ticker}`, meta:`${t.platform} · ${us ? '$'+a.toLocaleString('en-US',{maximumFractionDigits:2}) : t.category}`, open: () => openSheet(t) }); });
+    ev.push({ date:t.date, lane:'M', amt:a*fx, col:'trade', title:`${t.order} ${t.ticker}`, meta:`${t.platform} · ${us ? '$'+a.toLocaleString('en-US',{maximumFractionDigits:2}) : t.category}`, open: () => viewTrade(t) }); });
   // what's coming: recurring entries (next few months) and the advance-tax weirs
   recList().filter(r=>r.active).forEach(r=>{ let m = recNextYm(r);
     for (let i=0; i<3 && m; i++){ if (r.end && m > r.end) break; const dt = recDateC(r, m);
@@ -12333,7 +12355,7 @@ function zmOpenNode(d){
   if (!d) return; const t = d.data.t;
   if (t==='hold') return openHolding(d.data.tk);
   if (t==='acc') return d.data.live ? pushPage({ kind:'acct', acc:d.data.name }) : null;
-  if (t==='entry') return openXSheet(d.data.e, 'expense');
+  if (t==='entry') return viewEntry(d.data.e, 'expense');
   if (t==='cat') return pushPage({ kind:'expcat', cat:d.data.name, ym:ymNow() });
   if (t==='spend') return pushPage({ kind:'budgets', ym:ymNow() });
   if (t==='tax' || t==='taxp') return pushPage({ kind:'tax' });
@@ -12471,9 +12493,9 @@ function dlLcd(){
 function dlLog(){
   const x = xd(); if (!x) return [];
   return [].concat(
-    (x.entries||[]).map(e=>({ date:e.date, t:e.note||e.sub||e.category, a:Math.abs(e.amount), s:e.amount<0?'+':'', open:()=>openXSheet(e,'expense') })),
-    (x.incomes||[]).filter(e=>e.type!=='Adjustment').map(e=>({ date:e.date, t:e.source||e.note||e.type, a:Math.abs(e.amount), s:'+', open:()=>openXSheet(e,'income') })),
-    (x.transfers||[]).map(e=>({ date:e.date, t:`${e.from}>${e.to}`, a:Math.abs(e.amount), s:'', open:()=>openXSheet(e,'transfer') })))
+    (x.entries||[]).map(e=>({ date:e.date, t:e.note||e.sub||e.category, a:Math.abs(e.amount), s:e.amount<0?'+':'', open:()=>viewEntry(e,'expense') })),
+    (x.incomes||[]).filter(e=>e.type!=='Adjustment').map(e=>({ date:e.date, t:e.source||e.note||e.type, a:Math.abs(e.amount), s:'+', open:()=>viewEntry(e,'income') })),
+    (x.transfers||[]).map(e=>({ date:e.date, t:`${e.from}>${e.to}`, a:Math.abs(e.amount), s:'', open:()=>viewEntry(e,'transfer') })))
     .filter(e=>e.date).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0, 60);
 }
 function dlDraw(){

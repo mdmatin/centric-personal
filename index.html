@@ -2955,7 +2955,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-11o';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-11p';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7241,6 +7241,7 @@ function renderSpend(){
   if ($('#cfOther')){ EL.cfs.rows = constrFund().rows.filter(r=>!r.acc).map(r=>r.item).filter(Boolean); renderEditList(EL.cfs); }
   $$('#spBody [data-txf]').forEach(b=>b.onclick=()=>{ txFilter = b.dataset.txf; renderSpend(); });
   $$('#spBody .fchip [data-txa]').forEach(b=>b.onclick=()=>{ txAccs = []; renderSpend(); });
+  $$('#spBody .fchip [data-txtc]').forEach(b=>b.onclick=()=>{ txTags = []; renderSpend(); });
   $$('#spBody [data-fmenu]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openTxMenu(b); });
   $$('#spBody [data-txpc]').forEach(b=>b.onclick=()=>{ txPend = false; renderSpend(); });
   $$('#spBody [data-tx]').forEach(r=>r.onclick=()=>openTx(r.dataset.tx));
@@ -7550,7 +7551,8 @@ const TXF = { all:()=>true, ex:x=>x.k==='ex'||x.k==='rf'||x.k==='lq'||x.k==='iv'
 const TXF_LBL = { all:'All', ex:'Expenses', tr:'Transfers', in:'Income' };
 // Activity › filter by accounts too, as many as you tick: an entry counts if its account (either side of a
 // transfer) is one of them. A type row ticks or unticks all of that type. Cash predates account types and is a wallet.
-let txAccs = [];
+let txAccs = [], txTags = [];   // txTags: '' = No tag
+const txTagOk = x => !txTags.length || txTags.includes(x.e.tag||'');
 const TXA_LBL = { 'Bank':'Banks', 'Credit card':'Cards', 'Wallet':'Wallets', 'Construction':'Construction' };
 const accTypeOf = n => (((xd()||{}).accounts||[]).find(a=>a.name===n)||{}).type || (n==='Cash' ? 'Wallet' : '');
 const txAccOk = (x, L) => !L.length || [x.e.account, x.e.from, x.e.to].some(n=>n && L.includes(n));
@@ -7570,7 +7572,9 @@ function openTxMenu(btn){
   m.innerHTML = (txCounts.pend ? '<div class="fh">Pending</div>' + it(txPend, 'Show pending', txCounts.pend, 'data-txp') : '') + '<div class="fh">Type</div>' + ['all','ex','tr','in'].map(k=>it(txFilter===k, TXF_LBL[k], k==='all' ? '' : txCounts[k]||0, `data-txm="${k}"`)).join('')
     + '<div class="fh">Accounts</div>' + it(!txAccs.length, 'All accounts', '', 'data-txa=""')
     + txAccGroups().map(([t, L])=>it(L.every(n=>txAccs.includes(n)), esc(TXA_LBL[t]||t), (txCounts.at||{})[t]||0, `data-txa="${esc(t)}"`, 'ft')
-      + L.map(n=>it(txAccs.includes(n), esc(n), (txCounts.ac||{})[n]||0, `data-txacc="${esc(n)}"`, 'fa')).join('')).join('');
+      + L.map(n=>it(txAccs.includes(n), esc(n), (txCounts.ac||{})[n]||0, `data-txacc="${esc(n)}"`, 'fa')).join('')).join('')
+    + '<div class="fh">Tags</div>' + it(!txTags.length, 'All tags', '', 'data-txtg=""')
+    + tagsAll().concat(['']).map(t=>it(txTags.includes(t), esc(t || 'No tag'), (txCounts.tg||{})[t]||0, `data-txtag="${esc(t)}"`, 'fa')).join('');
   m.querySelectorAll('[data-txm]').forEach(b=>b.onclick=()=>{ txFilter = b.dataset.txm; closeTxMenu(); renderSpend(); });
   // accounts tick on and off with the menu kept open (where it was scrolled to); All accounts clears and closes
   const again = () => { const y = m.scrollTop; renderSpend(); const nb = $('#spBody [data-fmenu]'); if (nb){ openTxMenu(nb); const m2 = $('.fmenu'); if (m2) m2.scrollTop = y; } };
@@ -7581,6 +7585,8 @@ function openTxMenu(btn){
   m.querySelectorAll('[data-txp]').forEach(b=>b.onclick=()=>{ txPend = !txPend; closeTxMenu(); renderSpend(); });
   m.querySelectorAll('[data-txacc]').forEach(b=>b.onclick=()=>{ const n = b.dataset.txacc;
     txAccs = txAccs.includes(n) ? txAccs.filter(x=>x!==n) : txAccs.concat(n); again(); });
+  m.querySelectorAll('[data-txtg]').forEach(b=>b.onclick=()=>{ txTags = []; closeTxMenu(); renderSpend(); });
+  m.querySelectorAll('[data-txtag]').forEach(b=>b.onclick=()=>{ const t = b.dataset.txtag; txTags = txTags.includes(t) ? txTags.filter(x=>x!==t) : txTags.concat(t); again(); });
   fSheet(m, 'activity'); document.body.append(bd, m); return;
   const cap = window.innerHeight - (r.bottom + 8) - 90; if (m.scrollHeight > cap) m.style.maxHeight = Math.max(240, cap) + 'px';   // a long account list scrolls inside the menu
 }
@@ -7803,7 +7809,7 @@ const XS_FIELDS = [['name','Name', e=>[e.note || e.desc || e.payee || e.source]]
   ['sub','Subcategory', e=>[e.sub]], ['acc','Account', e=>[e.account, e.from, e.to]], ['amt','Amount', e=>[xsAmt(e)]]];
 // amounts are searched as whole rupees in plain digits: "₹1,500" and "1500" both find ₹1,500
 const xsAmt = e => e.amount ? String(Math.round(Math.abs(e.amount))) : '', xsNum = t => /^₹?\s*[\d,]+(\.\d+)?$/.test(t) ? String(Math.round(Number(t.replace(/[₹,\s]/g,'')))) : null;
-const xsFilterOn = f => f.per!=='all' || f.type!=='all' || f.acc || f.cat || f.min || f.max;
+const xsFilterOn = f => f.per!=='all' || f.type!=='all' || f.acc || f.cat || f.tag || f.min || f.max;
 function xsMatch(p){
   const f = p.f, [a,b] = xsRange(f), pk = p.pick;
   const lo = f.min!=='' && f.min!=null ? Number(String(f.min).replace(/,/g,'')) : null, hi = f.max!=='' && f.max!=null ? Number(String(f.max).replace(/,/g,'')) : null;
@@ -7814,6 +7820,7 @@ function xsMatch(p){
     if (f.type!=='all' && !(TXF[f.type]||TXF.all)(x)) return false;
     if (f.acc && e.account!==f.acc && e.from!==f.acc && e.to!==f.acc) return false;
     if (f.cat && (x.k==='tr' || (x.k==='in' || x.k==='adj' ? e.type : e.category)!==f.cat)) return false;
+    if (f.tag && (f.tag==='__none' ? !!e.tag : e.tag!==f.tag)) return false;
     const v = Math.abs(e.amount||0); if (lo!=null && v < lo) return false; if (hi!=null && v > hi) return false;
     if (fld && !fld[2](e).includes(pk.v)) return false;
     if (terms.length){ const q = qWords(e.note, e.desc, e.category, e.sub, e.account, e.source, e.type, e.from, e.to, e.remark, e.payee, xsAmt(e)); if (!terms.every(t=>q.includes(t))) return false; }
@@ -7868,6 +7875,7 @@ function xSearchBody(p){
       ${f.per==='custom' ? dt('from','From') + dt('to','To') : ''}
       ${row('Account', sel('acc', f.acc, accs.map(a=>[a,a]), 'Any'))}
       ${f.type==='tr' ? '' : row('Category', sel('cat', f.cat, cats, 'Any'))}
+      ${f.type==='tr' || f.type==='in' ? '' : row('Tag', sel('tag', f.tag||'', tagsAll().map(t=>[t,t]).concat([['__none','No tag']]), 'Any'))}
       ${row('Amount', `<span class="xs-amt"><input class="rin" data-xa="min" inputmode="decimal" placeholder="Min" value="${esc(f.min)}"><i>–</i><input class="rin" data-xa="max" inputmode="decimal" placeholder="Max" value="${esc(f.max)}"></span>`)}
     </div>${on ? '<button class="xs-clr" data-xclr>Clear filters</button>' : ''}</div>` : '';
   return `<div class="srow xs-top"><div class="search" id="xsBox">${searchInner(p.pick ? p.pick.v : (p.q||''), 'Name, category, account or amount')}</div>
@@ -7888,7 +7896,7 @@ function wireXSearch(p){
   inp.onkeydown = e => { if (e.key==='Enter' && p.q && p.q.trim()){ p.pick = { f:'*', v:p.q.trim() }; inp.blur(); res(); } };
   x.onclick = () => { inp.value = ''; p.q = ''; p.pick = null; box.classList.remove('has'); res(); inp.focus(); };
   $('#page [data-xfo]').onclick = () => { p.fo = !p.fo; redraw(); };
-  $$('#page [data-xt]').forEach(b=>b.onclick=()=>{ p.f.type = b.dataset.xt; if (p.f.type==='tr') p.f.cat = ''; redraw(); });
+  $$('#page [data-xt]').forEach(b=>b.onclick=()=>{ p.f.type = b.dataset.xt; if (p.f.type==='tr') p.f.cat = ''; if (p.f.type==='tr' || p.f.type==='in') p.f.tag = ''; redraw(); });
   $$('#page [data-xf]').forEach(s=>s.onchange=()=>{ p.f[s.dataset.xf] = s.value; redraw(); });
   $$('#page [data-xd]').forEach(s=>s.onchange=()=>{ p.f[s.dataset.xd] = s.value; redraw(); });
   $$('#page [data-xa]').forEach(s=>{ s.oninput = ()=>{ p.f[s.dataset.xa] = s.value; res(); }; s.onblur = ()=>redraw(); });
@@ -7979,7 +7987,7 @@ function spListHtml(){
   const spent = Object.values(byCat).filter(v=>v>0).reduce((s,v)=>s+v,0);
   const inn = real.filter(x=>x.k==='in' && !constrAcc(x.e.account)).reduce((s,x)=>s+x.e.amount,0);
   const keep = TXF[txFilter] || TXF.all;
-  const list = all.filter(x=>keep(x) && txAccOk(x, txAccs)).sort((a,b)=>a.e.date<b.e.date?1:a.e.date>b.e.date?-1:0);
+  const list = all.filter(x=>keep(x) && txAccOk(x, txAccs) && txTagOk(x)).sort((a,b)=>a.e.date<b.e.date?1:a.e.date>b.e.date?-1:0);
   const by = {}; list.forEach(x=>(by[x.e.date]=by[x.e.date]||[]).push(x));
   const days = Object.keys(by).sort().reverse().map(dt=>{
     const sp = by[dt].filter(counts).reduce((s,x)=>s+x.e.amount,0);
@@ -7989,19 +7997,20 @@ function spListHtml(){
   }).join('');
   // the filter lives behind a button beside search; counts are for this month
   // type counts within the ticked accounts, and account counts within the picked type
-  const inA = all.filter(x=>txAccOk(x, txAccs)), inT = all.filter(keep), G = txAccGroups();
+  const inA = all.filter(x=>txAccOk(x, txAccs) && txTagOk(x)), inT = all.filter(x=>keep(x) && txTagOk(x)), G = txAccGroups();
   txCounts = { pend: nPend, all: inA.length, ex: inA.filter(TXF.ex).length, tr: inA.filter(TXF.tr).length, in: inA.filter(TXF.in).length,
     at: Object.fromEntries([['', inT.length]].concat(G.map(([t, L])=>[t, inT.filter(x=>txAccOk(x, L)).length]))),
-    ac: Object.fromEntries(G.flatMap(g=>g[1]).map(n=>[n, inT.filter(x=>txAccOk(x, [n])).length])) };
+    ac: Object.fromEntries(G.flatMap(g=>g[1]).map(n=>[n, inT.filter(x=>txAccOk(x, [n])).length])),
+    tg: (()=>{ const o = {}; all.filter(x=>keep(x) && txAccOk(x, txAccs)).forEach(x=>{ const t = x.e.tag||''; o[t] = (o[t]||0) + 1; }); return o; })() };
   // the chip names one account, a whole type, or how many
   const whole = G.find(([, L])=>L.length===txAccs.length && L.every(n=>txAccs.includes(n)));
   const accLbl = !txAccs.length ? '' : txAccs.length===1 ? txAccs[0] : whole ? (TXA_LBL[whole[0]]||whole[0]) : txAccs.length + ' accounts';
-  const fOn = txFilter !== 'all' || txAccs.length > 0 || txPend, net = inn - spent;
+  const fOn = txFilter !== 'all' || txAccs.length > 0 || txTags.length > 0 || txPend, net = inn - spent;
   return `<div class="tline num money"><div><span>Income</span><b class="up">${fINR2(inn)}</b></div><div><span>Expense</span><b>${bigAmt(fINR2(spent))}</b></div><div><span>Net</span><b class="${net<0?'down':''}">${fINR2(net)}</b></div></div>
     ${recDueHtml()}
     <div class="srow"><div class="search" id="xSearch"></div>
       <button class="fbtn ${fOn?'on':''}" data-fmenu aria-label="Filter">${FILTER_IC}</button></div>
-    ${fOn ? `<div class="fchip">${txFilter!=='all' ? `<button data-txf="all">${esc(TXF_LBL[txFilter])}<span aria-hidden="true">✕</span></button>` : ''}${accLbl ? `<button data-txa="">${esc(accLbl)}<span aria-hidden="true">✕</span></button>` : ''}${txPend ? `<button data-txpc>Pending shown<span aria-hidden="true">✕</span></button>` : ''}</div>` : ''}
+    ${fOn ? `<div class="fchip">${txFilter!=='all' ? `<button data-txf="all">${esc(TXF_LBL[txFilter])}<span aria-hidden="true">✕</span></button>` : ''}${accLbl ? `<button data-txa="">${esc(accLbl)}<span aria-hidden="true">✕</span></button>` : ''}${txTags.length ? `<button data-txtc>${esc(txTags.length===1 ? (txTags[0]||'No tag') : txTags.length + ' tags')}<span aria-hidden="true">✕</span></button>` : ''}${txPend ? `<button data-txpc>Pending shown<span aria-hidden="true">✕</span></button>` : ''}</div>` : ''}
     <div id="xList">${days || `<div class="empty">Nothing ${fOn?'here':'recorded'} in ${esc(ymLabel(spMonth))}</div>`}</div>`;
 }
 

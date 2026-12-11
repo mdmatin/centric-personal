@@ -2449,6 +2449,8 @@ html[data-ui=black] .btn{border-radius:8px}
 html[data-ui=black] .hentry button{border-radius:14px;background:#0f0f11!important;box-shadow:none!important;border:1px solid rgba(255,255,255,.06)}
 html[data-ui=black] .hentry .ic{background:transparent!important;border:1px solid rgba(255,255,255,.12);border-radius:50%!important}
 /* polish 5: Holdings summary in the same voice */
+html[data-ui=black] .asum .dd{margin-top:5px}html[data-ui=black] .hero .big{margin-bottom:4px}
+#assetSum .arow,.pg-hero .arow{grid-template-columns:1fr auto}#assetSum .arow > div:last-child,.pg-hero .arow > div:last-child{text-align:right;align-items:flex-end;justify-items:end}#assetSum .arow > div:last-child > span,.pg-hero .arow > div:last-child > span{display:block;text-align:right}#assetSum .hrow .ccy{position:static}
 html[data-ui=black] .asum .arow > div > span,html[data-ui=black] .asum .hrow > span,html[data-ui=black] .asum .dd .k{font:700 10px/1.3 var(--font)!important;letter-spacing:1.8px!important;text-transform:uppercase;color:var(--ink-3)}
 html[data-ui=black] .asum .arow b{font-weight:600;letter-spacing:-.3px}
 html[data-ui=black] .asum .arow b i{font-style:normal;font-weight:600;opacity:.75}
@@ -2953,7 +2955,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-11l';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-11o';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3967,7 +3969,7 @@ function renderAssets(holdings, usdInr){
       const mo = usdOut ? (v => usd.format(v)) : (v => fINR(v));
       const xr = capSel ? (catXirr['Indian Stocks|'+capSel] ?? null) : nwRow && nwRow.xirr!=null ? nwRow.xirr : null;
       el.hidden = false;
-      el._fig = { total, ret, invested, usdOut: native && !inrMode, inr: total * (native && !inrMode ? fx : 1), nwTot: (nwA.find(a=>a.isTotal)||{}).value };   // for More, below
+      el._fig = { total, ret, invested, xr, ccy: native && haveFx ? `<div class="hrow"><span>Currency</span><div class="ccy" role="group" aria-label="Currency"><button data-ccy="usd" class="${inrMode?'':'on'}">$</button><button data-ccy="inr" class="${inrMode?'on':''}">₹</button></div></div>` : '', usdOut: native && !inrMode, inr: total * (native && !inrMode ? fx : 1), nwTot: (nwA.find(a=>a.isTotal)||{}).value };   // for More, below
       // short side figures: dollars in K / M, rupees in K / L / Cr
       const dp2 = (n, d) => String(+n.toFixed(d));
       const km = v => { const x=Math.abs(v);
@@ -3983,14 +3985,12 @@ function renderAssets(holdings, usdInr){
         const live = { date: today, invested: cr.reduce((s,h)=>s+(native && !inrMode ? (h.invested||0) : invInr(h)),0), value: csum * k };
         histCache[ck] = { pts: last.date < today ? [...base.pts, live] : [...base.pts.slice(0,-1), live], at: base.at };
       } else histCache[ck] = base || {};
-      el.innerHTML = `${chartToggle(assetChart)}${native && haveFx ? `<div class="ccy" role="group" aria-label="Currency"><button data-ccy="usd" class="${inrMode?'':'on'}">$</button><button data-ccy="inr" class="${inrMode?'on':''}">₹</button></div>` : ''}
+      el.innerHTML = `${chartToggle(assetChart)}
         <div class="albl">Current value</div><div class="big num money">${bigAmt(usdOut ? mo(total) : fINR2(total))}</div>
-        ${(()=>{ const rate = native && haveFx ? `<span class="k">${day!=null?' · ':''}₹${fx.toFixed(2)}/$</span>` : '';   // the dollar rate, only on US Stocks
-          return day!=null || rate ? `<div class="dd num money">${day!=null ? `<span class="tipv" data-full="${esc((day>0?'+':'') + full(day))}">${dayPill(day, mo, dp)}</span> <span class="k">today</span>` : ''}${rate}</div>` : ''; })()}
+        ${day!=null ? `<div class="dd num money"><span class="tipv" data-full="${esc((day>0?'+':'') + full(day))}">${dayPill(day, mo, dp)}</span> <span class="k">today</span></div>` : ''}
         <div class="arow num">
           <div><span>Invested</span><b class="money tipv" data-full="${esc(full(invested))}">${km(invested)}</b></div>
           <div><span>Current P&amp;L</span><b class="money tipv ${cls(ret)}" data-full="${esc((ret>0?'+':'') + full(ret))}">${skm(ret)}${rp!=null?` <i>(${fPct(rp)})</i>`:''}</b></div>
-          <div><span>XIRR</span><b class="${xr!=null?cls(xr):''}">${xr!=null?fPct(xr,false):'—'}</b></div>
         </div>
         ${histInner(ck, assetChart, 'assetChart')}`;
       $$('#assetSum [data-ccy]').forEach(b=>b.onclick=()=>{ usInr = b.dataset.ccy==='inr'; renderAssets(all, usdInr); });
@@ -4029,6 +4029,7 @@ function renderAssets(holdings, usdInr){
         <div class="capx" ${capOpen ? '' : 'hidden'}>
         <div class="hrow"><span>Realised</span><b class="${cls(st.realized)}">${sp(st.realized)}</b></div>
         <div class="hrow"><span>Total P&amp;L${pc(tot)}</span><b class="${cls(tot)}">${sp(tot)}</b></div>
+        ${(()=>{ const x = card._fig && card._fig.xr; return `<div class="hrow"><span>XIRR</span><b class="${x!=null?cls(x):''}">${x!=null?fPct(x,false):'—'}</b></div>`; })()}
         <div class="hrow"><span>Holdings</span><b>${n}</b></div>
         <div class="hrow"><span>Share of Indian Stocks</span><b>${all.value ? fPct(st.value/all.value,false) : '—'}</b></div>
         <div class="hrow"><span>Share of portfolio</span><b>${st.alloc!=null ? fPct(st.alloc,false) : '—'}</b></div></div><button class="capmore2 ${capOpen?'on':''}" data-capmore aria-expanded="${capOpen}">${capOpen ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>`); }
@@ -4045,9 +4046,11 @@ function renderAssets(holdings, usdInr){
         <div class="capx" ${capOpen ? '' : 'hidden'}>
         <div class="hrow"><span>Realised</span><b class="${cls(rz)}">${sp(rz)}</b></div>
         <div class="hrow"><span>Total P&amp;L${pc(tot)}</span><b class="${cls(tot)}">${sp(tot)}</b></div>
+        <div class="hrow"><span>XIRR</span><b class="${F.xr!=null?cls(F.xr):''}">${F.xr!=null?fPct(F.xr,false):'—'}</b></div>
         <div class="hrow"><span>Holdings</span><b>${n}</b></div>
-        ${share!=null ? `<div class="hrow"><span>Share of portfolio</span><b>${fPct(share,false)}</b></div>` : ''}</div><button class="capmore2 ${capOpen?'on':''}" data-capmore aria-expanded="${capOpen}">${capOpen ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>`);
+        ${share!=null ? `<div class="hrow"><span>Share of portfolio</span><b>${fPct(share,false)}</b></div>` : ''}${F.ccy||''}</div><button class="capmore2 ${capOpen?'on':''}" data-capmore aria-expanded="${capOpen}">${capOpen ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>`);
       const cm = $('#assetSum [data-capmore]'); if (cm) cm.onclick = ()=>{ capOpen = !capOpen; renderAssets(all0, usdInr); };
+      $$('#assetSum [data-ccy]').forEach(b=>b.onclick=()=>{ usInr = b.dataset.ccy==='inr'; renderAssets(all0, usdInr); });
     } }
   // Crypto: the card's total is the balance you type on the Crypto tab (Net Worth), the coins are units × price.
   // What's left over (rewards, staking, coins not traded through Transactions) gets its own line, so the list adds up.
@@ -6312,10 +6315,12 @@ function renderPage(){
     if (p.showChart) drawHist('P:'+p.platform, false);
     $$('#page [data-hccy]').forEach(b=>b.onclick=()=>{ p.inr = b.dataset.hccy==='inr'; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
     $$('#page [data-pdiv]').forEach(b=>b.onclick=()=>pushPage({ kind:'dividends', platform:p.platform }));
+    $$('#page [data-hmore]').forEach(b=>b.onclick=()=>{ p.more = !p.more; const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; });
     $$('#page [data-ht]').forEach(b=>b.onclick=()=>{ if (p.tab!==b.dataset.ht){ p.q=''; p.sf=false; } p.tab=b.dataset.ht; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
     $$('#page [data-hr]').forEach(b=>b.onclick=()=>{ histRange=b.dataset.hr; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
   }
   if (p.kind==='bucket'){
+    $$('#page [data-hmore]').forEach(b=>b.onclick=()=>{ p.more = !p.more; const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; });
     // like a platform: the chart and the order list come in one call, made when you ask for either
     if (p.showChart || p.tab==='orders') loadBucket(p.bucket);
     wireSearch($('#pgSearch'), ()=>$('#pgList'), ()=>p.q||'', v=>p.q=v);
@@ -6593,10 +6598,10 @@ function holdingBody(ticker){
       <div class="arow num">
         <div><span>Invested</span><b class="money tipv" data-full="${esc(sgn(inv,m))}">${sk(inv)}</b></div>
         <div><span>Current P&amp;L</span><b class="money tipv ${cls(ret)}" data-full="${esc((ret>0?'+':'') + sgn(ret,m))}">${ret>0?'+':ret<0?'−':''}${sk(Math.abs(ret||0))}${pct!=null?` <i>(${fPct(pct)})</i>`:''}</b></div>
-        <div><span>XIRR</span><b class="${xr!=null?cls(xr):''}">${xr!=null?fPct(xr,false):c.txns||c.err?'—':'…'}</b></div>
       </div>
       ${histInner(ticker, (pageStack[pageStack.length-1]||{}).showChart)}
       <div class="capx" ${top1.more ? '' : 'hidden'}>
+        <div class="hrow"><span>XIRR</span><b class="${xr!=null?cls(xr):''}">${xr!=null?fPct(xr,false):c.txns||c.err?'—':'…'}</b></div>
         <div class="hrow"><span>Avg cost</span><b>${pm(h.avg)}</b></div>
         <div class="hrow"><span>Quantity</span><b>${qtyFmt(h.qty)}</b></div>
         <div class="hrow"><span>Realised</span><b class="${cls(h.realized)}">${sgn(h.realized,mm)}</b></div>
@@ -6712,7 +6717,7 @@ function platformBody(name){
   const valInr = usdOn ? val*fx : val;                   // XIRR runs on rupee orders, so it takes the rupee value
 
   // 1 · hero — value, today, then the invested-vs-value chart, like a ticker
-  const card = `<div class="card pg-card pg-hero">
+  let card = `<div class="card pg-card pg-hero">
       <div class="pg-id">${logoMark(name, null, iconFor(cats[0]||''))}
         <div class="grow"><div class="t">${esc(name)}</div><div class="s">${cats.map(c=>esc(CAT_LABEL[c]||c)).join(', ')||'—'} · ${rows.length} holding${rows.length===1?'':'s'}</div></div>
         ${chartToggle(top0.showChart)}${ccy}</div>
@@ -6722,12 +6727,27 @@ function platformBody(name){
         <div class="hint">Saved to the Crypto tab · ${esc(ca.name)} current value</div>
         <div class="btns"><button class="cancel">Cancel</button><button class="save">Save</button></div></div>` : ''}
       ${pdc!=null ? `<div class="pg-sub num money"><span class="grp">${dayPill(pdc, fM, pd.dayChangePct)} <span class="k">today</span></span></div>` : ''}
-      ${histInner('P:'+name, top0.showChart)}
+      %%FIG%%
     </div>`;
 
   const c = platCache[name] || {}, txns = c.txns || [];
   const xr = c.txns && !c.partial ? platXirr(txns, valInr) : null;
   const top = pageStack[pageStack.length-1] || {}, tab = top.tab || 'overview';
+  const tp = inv ? (ret+rl)/inv : null;
+  const pdivs = divsForPlatform(name);            // shown only when this platform has paid any
+  // Invested · Current P&L on the card, the rest under More — as on a ticker
+  const skP = v => { const x = Math.abs(v); return usdOn ? '$' + (x>=1e6 ? +(x/1e6).toFixed(2)+'M' : x>=1e3 ? +(x/1e3).toFixed(x>=1e4?1:2)+'k' : x.toFixed(0)) : fKL(x); };
+  card = card.replace('%%FIG%%', `<div class="arow num">
+        <div><span>Invested</span><b class="money tipv" data-full="${esc(fM2(inv))}">${skP(inv)}</b></div>
+        <div><span>Current P&amp;L</span><b class="money tipv ${cls(ret)}" data-full="${esc((ret>0?'+':ret<0?'−':'') + fM2(Math.abs(ret)))}">${ret>0?'+':ret<0?'−':''}${skP(ret)}${pct!=null?` <i>(${fPct(pct)})</i>`:''}</b></div>
+      </div>
+      ${histInner('P:'+name, top0.showChart)}
+      <div class="capx" ${top.more ? '' : 'hidden'}>
+        <div class="hrow"><span>XIRR</span><b class="${xr!=null?cls(xr):''}">${xr!=null?fPct(xr,false):c.loading?'…':'—'}</b></div>
+        <div class="hrow"><span>Realised</span><b class="money ${cls(rl)}">${rl<0?'−':rl>0?'+':''}${fM2(Math.abs(rl))}</b></div>
+        ${pdivs.length ? `<button class="hrow hlink" data-pdiv><span>Dividends earned</span><b class="money">${(()=>{ const dv = pdivs.reduce((a,x)=>a+x.amount,0); return hasUS && !usdOn ? fINR2(dv*fx) : nativeMoney(true)(dv); })()}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></b></button>` : ''}
+        <div class="hrow"><span>Total P&amp;L${tp!=null?` <em class="${cls(tp)}">(${fPct(tp,false)})</em>`:''}</span><b class="money ${cls(ret+rl)}">${(ret+rl)<0?'−':(ret+rl)>0?'+':''}${fM2(Math.abs(ret+rl))}</b></div>
+      </div><button class="capmore2 ${top.more?'on':''}" data-hmore aria-expanded="${!!top.more}">${top.more ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>`);
   const seg = `<div class="tabsw"><div class="seg" id="hdSeg">
       <button data-ht="overview" class="${tab==='overview'?'on':''}">Overview</button>
       <button data-ht="orders" class="${tab==='orders'?'on':''}">Orders</button></div></div>`;
@@ -6745,17 +6765,6 @@ function platformBody(name){
   // 2 · Overview — the same tiles as a ticker, then the holdings on this platform
   // 2×2 tiles (Invested · XIRR / Returns · Total P&L) and Realised as a row, per the design
   // Invested and Current returns as tiles; XIRR, Total returns and Realised as a list
-  const tp = inv ? (ret+rl)/inv : null;
-  const pdivs = divsForPlatform(name);            // shown only when this platform has paid any
-  const stats = `<div class="card hstats num"><div class="kgrid k2">
-      <div><span>Invested</span><b class="money">${fM(inv)}</b></div>
-      <div><span>Current P&amp;L${pct!=null?` <em class="${cls(pct)}">(${arrowPct(pct)})</em>`:''}</span><b class="money ${cls(ret)}">${ret<0?'−':ret>0?'+':''}${fM(Math.abs(ret))}</b></div>
-    </div>
-    <div class="hrow"><span>XIRR</span><b>${xr!=null?fPct(xr,false):c.loading?'…':'—'}</b></div>
-    <div class="hrow"><span>Realised</span><b class="money">${fM(rl)}</b></div>
-    ${pdivs.length ? `<button class="hrow hlink" data-pdiv><span>Dividends earned</span><b class="money">${(()=>{ const dv = pdivs.reduce((a,x)=>a+x.amount,0); return hasUS && !usdOn ? fINR2(dv*fx) : nativeMoney(true)(dv); })()}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></b></button>` : ''}
-    <div class="hrow tr2"><span>Total P&amp;L${tp!=null?` <em class="${cls(tp)}">(${arrowPct(tp)})</em>`:''}</span><b class="money">${(ret+rl)<0?'−':(ret+rl)>0?'+':''}${fM(Math.abs(ret+rl))}</b></div>
-    </div>`;
   const { sorted, tools, box } = pgHoldTools(top, rows);
   const held = `<div class="sechead pghd"><h2>Holdings</h2>${tools}</div>
     ${box}
@@ -6766,7 +6775,7 @@ function platformBody(name){
         <div class="r"><div class="v num money">${fM(r.value)}</div>
           <div class="p"><span class="pill sm ${cls(g)} num money">${fPct(gp)}</span></div></div></div>`;
     }).join('') || '<div class="empty">Nothing held here</div>'}</div>`;
-  return card + seg + `<div class="tabbody">` + stats + held + `</div>`;   // room below the tabs so switching never jumps
+  return card + seg + `<div class="tabbody">` + held + `</div>`;   // room below the tabs so switching never jumps
 }
 
 /* ---------- one bucket's page ----------
@@ -6824,7 +6833,16 @@ function bucketBody(name){
         ${chartToggle(top.showChart)}</div>
       <div class="pg-big num money">${bigAmt(fINR2(val))}</div>
       ${anyDay ? `<div class="pg-sub num money"><span class="grp">${dayPill(day, fINR, dayPct)} <span class="k">today</span></span></div>` : ''}
+      <div class="arow num">
+        <div><span>Invested</span><b class="money tipv" data-full="${esc(fINR2(inv))}">${fKL(inv)}</b></div>
+        <div><span>Current P&amp;L</span><b class="money tipv ${cls(ret)}" data-full="${esc((ret>0?'+':ret<0?'−':'') + fINR2(Math.abs(ret)))}">${ret>0?'+':ret<0?'−':''}${fKL(Math.abs(ret))}${pct!=null?` <i>(${fPct(pct)})</i>`:''}</b></div>
+      </div>
       ${histInner('B:'+name, top.showChart)}
+      <div class="capx" ${top.more ? '' : 'hidden'}>
+        <div class="hrow"><span>XIRR</span><b class="${xr!=null?cls(xr):''}">${xr!=null?fPct(xr,false):c.loading?'…':'—'}</b></div>
+        <div class="hrow"><span>Realised</span><b class="money ${cls(rl)}">${rl<0?'−':rl>0?'+':''}${fINR2(Math.abs(rl))}</b></div>
+        <div class="hrow"><span>Total P&amp;L${tp!=null?` <em class="${cls(tp)}">(${fPct(tp,false)})</em>`:''}</span><b class="money ${cls(tot)}">${tot<0?'−':tot>0?'+':''}${fINR2(Math.abs(tot))}</b></div>
+      </div><button class="capmore2 ${top.more?'on':''}" data-hmore aria-expanded="${!!top.more}">${top.more ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>
     </div>`;
   const seg = `<div class="tabsw"><div class="seg" id="hdSeg">
       <button data-ht="overview" class="${tab==='overview'?'on':''}">Overview</button>
@@ -6839,14 +6857,6 @@ function bucketBody(name){
     const srch = c.txns && txns.length > 1 ? `<div class="search pg-srch" id="pgSearch">${searchInner(top.q, 'Search orders')}</div>` : '';
     return card + seg + `<div class="tabbody">` + srch + `${c.txns&&txns.length?`<div class="ocnt">${buys} buy${buys===1?'':'s'} · ${sells} sell${sells===1?'':'s'}</div>`:''}<div class="card tight" id="pgList">${list}</div>` + `</div>`;   // room below the tabs so switching never jumps
   }
-  const stats = `<div class="card hstats num"><div class="kgrid k2">
-      <div><span>Invested</span><b class="money">${fINR(inv)}</b></div>
-      <div><span>Current P&amp;L${pct!=null?` <em class="${cls(pct)}">(${arrowPct(pct)})</em>`:''}</span><b class="money ${cls(ret)}">${ret<0?'−':ret>0?'+':''}${fINR(Math.abs(ret))}</b></div>
-    </div>
-    <div class="hrow"><span>XIRR</span><b>${xr!=null?fPct(xr,false):c.loading?'…':'—'}</b></div>
-    <div class="hrow"><span>Realised</span><b class="money">${fINR(rl)}</b></div>
-    <div class="hrow tr2"><span>Total P&amp;L${tp!=null?` <em class="${cls(tp)}">(${arrowPct(tp)})</em>`:''}</span><b class="money">${tot<0?'−':tot>0?'+':''}${fINR(Math.abs(tot))}</b></div>
-    </div>`;
   const { sorted, tools, box } = pgHoldTools(top, rows);
   const held = `<div class="sechead pghd"><h2>Holdings</h2>${tools}</div>
     ${box}
@@ -6859,7 +6869,7 @@ function bucketBody(name){
     }).join('') || '<div class="empty">Nothing held in this bucket</div>'}</div>`;
   // XIRR needs the orders: fetch them quietly once the page is up
   if (!c.txns && !c.loading && !c.err) setTimeout(()=>loadBucket(name), 0);
-  return card + seg + `<div class="tabbody">` + stats + held + `</div>`;   // room below the tabs so switching never jumps
+  return card + seg + `<div class="tabbody">` + held + `</div>`;   // room below the tabs so switching never jumps
 }
 
 /* ==========================================================================

@@ -2351,6 +2351,7 @@ html .fmenu.fsheet .fs-c button:active{opacity:.7}
 .nw2b span.on .dot{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--up);border:2px solid var(--canvas);box-shadow:0 0 0 1.5px var(--up)}.nw2b span.on .dot.d{background:var(--down);box-shadow:0 0 0 1.5px var(--down)}
 .nw2b.ln span.on::before{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed var(--hairline)}
 .sechead .shr:has(.nw2hint){display:flex;align-items:center;gap:10px}
+/* 3M (9-14 weeks): only the highest, lowest and picked points' amounts (follows a drag), months named once */.nw2b.tight span:not(.on):not(.ext) em{opacity:0}.nw2b.tight em{font-size:10px!important;letter-spacing:0;left:-30px;right:-30px}.nw2l.tight span{font-size:8px!important;letter-spacing:.4px!important}
 .nw2b{touch-action:pan-y;user-select:none;-webkit-user-select:none}.nw2b span{flex:1;position:relative;cursor:pointer}.nw2b span i{position:absolute;left:14%;right:14%;border-radius:5px}.nw2b span i.u{background:var(--up)}.nw2b span i.d{background:var(--down)}
 .nw2b span.on i{box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 28%,transparent)}
 .nw2b em{position:absolute;left:-10px;right:-10px;text-align:center;font-style:normal;font-size:10.5px;font-weight:600;white-space:nowrap}
@@ -2988,7 +2989,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-13f';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-13g';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4419,7 +4420,7 @@ function renderNw2(daily, monthly){
   if (nw2Sel==null || !items.some(x=>x.k===nw2Sel)) nw2Sel = items.length ? items[items.length-1].k : null;
   const sel = items.find(x=>x.k===nw2Sel), capH = s => `<span>${esc(s.cap)}</span><b class="num money ${cls(s.v)}">${fChg(s.v)}${s.pct!=null ? ` <small>${fPct(s.pct)}</small>` : ''}</b>`;
   // bars: up green, down red; amounts on the bars when there are few enough to read
-  const vs = items.map(x=>x.v), hi = Math.max(0, ...vs), lo = Math.min(0, ...vs), sp = (hi-lo) || 1, few = items.length <= 8, H = 150, pad = few ? 18 : 6, z = pad + hi/sp*(H-2*pad);
+  const vs = items.map(x=>x.v), hi = Math.max(0, ...vs), lo = Math.min(0, ...vs), sp = (hi-lo) || 1, few = items.length <= 14, tight = items.length > 8, H = 150, pad = few ? 18 : 6, z = pad + hi/sp*(H-2*pad);
   const line = nw2V==='line', n = items.length, py = v => { const hgt = Math.max(v ? 3 : 1, Math.abs(v)/sp*(H-2*pad)); return v>=0 ? z-hgt : z+hgt; };
   // line: the same moves joined up, green above the zero line and red below; a dot per point, the picked one bigger
   const lineSvg = line && n ? (()=>{ const pts = items.map((x,k)=>[((k+.5)/n*100).toFixed(2), py(x.v).toFixed(1)]), d = pts.map((q,k)=>(k?'L':'M')+q[0]+' '+q[1]).join(''), gid = 'nw2g';
@@ -4427,9 +4428,9 @@ function renderNw2(daily, monthly){
         + `<linearGradient id="${gid}a" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"><stop offset="0" stop-color="var(--up)" stop-opacity=".22"/><stop offset="${(z/H).toFixed(4)}" stop-color="var(--up)" stop-opacity=".02"/><stop offset="${(z/H).toFixed(4)}" stop-color="var(--down)" stop-opacity=".02"/><stop offset="1" stop-color="var(--down)" stop-opacity=".22"/></linearGradient></defs>`
         + `<clipPath id="${gid}u"><rect x="-5" y="-20" width="110" height="${(z+20).toFixed(1)}"/></clipPath><clipPath id="${gid}d"><rect x="-5" y="${z.toFixed(1)}" width="110" height="${(H-z+20).toFixed(1)}"/></clipPath>`
         + `<path d="${d}L${pts[n-1][0]} ${z.toFixed(1)}L${pts[0][0]} ${z.toFixed(1)}Z" fill="url(#${gid}a)"/>${['u','d'].map(s=>`<path clip-path="url(#${gid}${s})" d="${d}" fill="none" stroke="var(--${s==='u'?'up':'down'})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`; })() : '';
-  const bars = `<div class="nw2b${line?' ln':''}" style="height:${H}px"><i class="zl" style="top:${z.toFixed(1)}px"></i>${lineSvg}${items.map(x=>{ const v = x.v, hgt = Math.max(v ? 3 : 1, Math.abs(v)/sp*(H-2*pad)), top = line ? py(v) : v>=0 ? z-hgt : z, bot = line ? top : top+hgt;
-      return `<span class="${x.k===nw2Sel?'on':''}" data-nw2b="${esc(x.k)}">${line ? `<b class="dot ${v>=0?'u':'d'}" style="top:${top.toFixed(1)}px"></b>` : `<i class="${v>=0?'u':'d'}" style="top:${top.toFixed(1)}px;height:${hgt.toFixed(1)}px"></i>`}${few ? `<em class="${v>=0?'up':'down'}" style="top:${(v>=0 ? top-(line?18:15) : bot+(line?5:2)).toFixed(1)}px">${v ? (v>0?'+':'')+fKL(v) : '0'}</em>` : ''}</span>`; }).join('')}</div>
-    ${few ? `<div class="nw2l">${items.map(x=>`<span class="${x.k===nw2Sel?'on':''}">${esc(x.l1)}<br>${esc(x.l2)}</span>`).join('')}</div>`
+  const bars = `<div class="nw2b${line?' ln':''}${tight?' tight':''}" style="height:${H}px"><i class="zl" style="top:${z.toFixed(1)}px"></i>${lineSvg}${items.map(x=>{ const v = x.v, hgt = Math.max(v ? 3 : 1, Math.abs(v)/sp*(H-2*pad)), top = line ? py(v) : v>=0 ? z-hgt : z, bot = line ? top : top+hgt;
+      return `<span class="${x.k===nw2Sel?'on':''}${tight && (v===hi || v===lo) && v ? ' ext' : ''}" data-nw2b="${esc(x.k)}">${line ? `<b class="dot ${v>=0?'u':'d'}" style="top:${top.toFixed(1)}px"></b>` : `<i class="${v>=0?'u':'d'}" style="top:${top.toFixed(1)}px;height:${hgt.toFixed(1)}px"></i>`}${few ? `<em class="${v>=0?'up':'down'}" style="top:${(v>=0 ? top-(line?18:15) : bot+(line?5:2)).toFixed(1)}px">${v ? (v>0?'+':'')+fKL(v) : '0'}</em>` : ''}</span>`; }).join('')}</div>
+    ${few ? `<div class="nw2l${tight?' tight':''}">${items.map((x,j)=>`<span class="${x.k===nw2Sel?'on':''}">${esc(x.l1)}<br>${!tight || !j || items[j-1].l2!==x.l2 ? esc(x.l2) : ''}</span>`).join('')}</div>`
           : sel ? `<div class="nw2c">${capH(sel)}</div>` : ''}`;
   const card = `<div class="sechead"><h2>Daily moves</h2><div class="shr"><span class="nw2hint">${part ? esc(on.join(' + ')) + ' · ' : ''}Market only</span><div class="vtg" role="group" aria-label="Chart"><button data-nw2v="bar" class="${nw2V==='bar'?'on':''}" aria-label="Bars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 20V11M12 20V5M18 20v-6"/></svg></button><button data-nw2v="line" class="${nw2V==='line'?'on':''}" aria-label="Line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></button></div></div></div>
     <div class="card nw2m">${items.length ? `<div class="nw2big num money ${cls(sum)}">${fChg(sum)}${base ? ` <small>${fPct(sum/base)}</small>` : ''}</div>
@@ -5757,7 +5758,7 @@ function flyCard(src, go){
     const now = performance.now(), dt = Math.max(1, now - st.lt); st.vy = .7*st.vy + .3*((y - st.ly)/dt); st.ly = y; st.lt = now;   // smoothed finger speed, px/ms
     const d = Math.max(0, dy), k = d < 160 ? d : 160 + (d-160)*.35;   // follows the finger, then resists
     st.c.style.transform = `translateY(${k*.8}px) scale(${1 - Math.min(d,300)/1600})`;
-    st.c.style.boxShadow = `0 ${14 + k/6}px ${30 + k/4}px rgba(0,0,0,.75)`;
+    st.c.style.boxShadow = `0 ${4 + k/24}px ${12 + k/12}px rgba(0,0,0,.18)`;   // soft, as on the page; grows a little as it's pulled
     $('#page').style.setProperty('--pull', Math.min(1, d/220));
   }, { passive:false });
   const end = ()=>{ if (!st) return; const s = st; st = null; if (!s.on) return;

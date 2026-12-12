@@ -2988,7 +2988,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-13e';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-13f';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5710,7 +5710,7 @@ function ccMorph(bigEl, smallEl, rFrom, rTo, open, v0){
   const wrap = document.createElement('div');
   Object.assign(wrap.style, { position:'fixed', left:0, top:0, width:W+'px', height:H+'px', zIndex:60, pointerEvents:'none', transformOrigin:'0 0', containerType:'inline-size' });
   const big = bigEl.cloneNode(true);
-  Object.assign(big.style, { position:'absolute', inset:0, width:'100%', height:'100%', margin:0, transform:'none', transition:'none', visibility:'visible', boxShadow:'0 14px 30px rgba(0,0,0,.7)' });
+  Object.assign(big.style, { position:'absolute', inset:0, width:'100%', height:'100%', margin:0, transform:'none', transition:'none', visibility:'visible', boxShadow:'0 4px 12px rgba(0,0,0,.14)' });   // the same soft shadow the card has on its page
   wrap.appendChild(big);
   const sm = smallEl.cloneNode(true);
   Object.assign(sm.style, { position:'fixed', left:0, top:0, width:w0+'px', height:smallEl.offsetHeight+'px', margin:0, zIndex:61, pointerEvents:'none', transformOrigin:'0 0', transition:'none', visibility:'visible', filter:'none' });

@@ -2579,6 +2579,9 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 .ccbar .ccgo{height:44px;padding:0 20px;border-radius:999px;font:700 11px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase}
 .ccbar.ccsum{position:static;margin:-2px 16px 18px}
 .ccwal{position:relative;margin:0 16px 12px}
+#walWrap{position:relative}.walsnap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none}
+html.walsnapon{scroll-snap-type:y proximity}   /* let go mid-flip and it settles on the nearest card */
+@media (prefers-reduced-motion: reduce){ html.walsnapon{scroll-snap-type:none} }
 .ccwal-in{position:relative;z-index:1;perspective:1400px}   /* its own layer, under the title bar */
 .ccwal .ccv{position:absolute;left:0;top:0;width:260px;height:160px;flex:none;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
 .ccwal-in > .ccbar.ccsum,html[data-ui] .ccwal-in > .ccbar.ccsum{margin:12px 0 0}   /* Total due rides with the stack, 12px under it */
@@ -3051,7 +3054,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14g';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14h';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9527,30 +9530,47 @@ document.addEventListener('click', e=>{ const b = e.target.closest && e.target.c
 let CC_WALLET = false;
 const WAL = { peek: 14, step: 150 };
 const walEase = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;   // ease-in-out: a card already on screen moving
+// where card i sits when the flip progress is p (0 … n-1): its y, scale, tilt and stacking
+function walPose(i, p, n, W){ const sc = W / 260, cardH = 160 * sc, top = (n-1) * WAL.peek;
+  const at = d => ({ y: top - d * WAL.peek, k: 1 - d * .05 });   // depth 0 = front (lowest, full size); deeper cards peek above, smaller
+  const f = ((i - p) % n + n) % n; let y, k, r = 0, z;
+  if (f <= n-1){ const a = at(f); y = a.y; k = a.k; z = Math.round((n - f) * 10); }
+  else { const t = walEase(n - f), a = at(0), b = at(n-1), arc = Math.sin(Math.PI * t);   // the front card lifts, tips back and drops in behind
+    y = a.y + (b.y - a.y) * t - arc * cardH * .4; k = a.k + (b.k - a.k) * t; r = arc * 38; z = t < .5 ? (n + 1) * 10 : 0; }
+  return { t: `translate(${((W - 260 * sc * k) / 2).toFixed(2)}px, ${y.toFixed(2)}px) scale(${(sc * k).toFixed(4)}) rotateX(${r.toFixed(2)}deg)`, z }; }
+// iOS 26+ / modern browsers: the flips are CSS animations driven by the page's scroll position, so the phone runs them
+// itself, locked to the finger (no script per frame). Older browsers fall back to walPaint on scroll.
+const WAL_CSS = (()=>{ try{ return CSS.supports('animation-timeline: scroll()'); }catch(e){ return false; } })();
+function walCss(w, n, W){ const key = n + ':' + W; if (w._css === key) return; w._css = key;
+  const room = (n-1) * WAL.step, steps = (n-1) * 24; let css = '';
+  for (let i = 0; i < n; i++){ let kf = '';
+    const ps = []; for (let s = 0; s <= steps; s++) ps.push(s / 24);
+    if (i + .5 <= n-1) ps.push(i + .499, i + .501);   // the card jumps behind exactly halfway through its flip (z-index would otherwise fade between)
+    ps.sort((a,b)=>a-b).forEach(p=>{ const q = walPose(i, p, n, W); kf += `${(p / (n-1) * 100).toFixed(3)}%{transform:${q.t};z-index:${q.z}}`; });
+    css += `@keyframes walc${i}{${kf}}.ccwal-in>.ccv:nth-of-type(${i+1}){animation:walc${i} linear both;animation-timeline:scroll(root block);animation-range:0px ${room}px}`; }
+  let st = document.getElementById('walStyle'); if (!st){ st = document.createElement('style'); st.id = 'walStyle'; document.head.appendChild(st); } st.textContent = css; }
 function walPaint(){
   document.querySelectorAll('.ccwal').forEach(w=>{ const inn = w.firstElementChild;
     if (w.nextElementSibling && w.nextElementSibling.classList.contains('ccsum')) inn.appendChild(w.nextElementSibling);
     const cards = [...inn.querySelectorAll(':scope > .ccv')], n = cards.length; if (!n) return;
-    const W = inn.clientWidth; if (!W) return; const sc = W / 260, cardH = 160 * sc, top = (n-1) * WAL.peek;
-    const h = cardH + top; if (inn._h !== h){ inn._h = h; inn.style.paddingTop = h + 'px'; }
+    const W = inn.clientWidth; if (!W) return;
+    const h = 160 * W / 260 + (n-1) * WAL.peek; if (inn._h !== h){ inn._h = h; inn.style.paddingTop = h + 'px'; }
+    if (WAL_CSS){ walCss(w, n, W); return; }
     const p = Math.min(n-1, Math.max(0, scrollY / WAL.step));   // the whole page is held still (walPin) while the first (n-1)·step px of scroll flip the cards
-    const at = d => ({ y: top - d * WAL.peek, k: 1 - d * .05 });   // depth 0 = front (lowest, full size); deeper cards peek above, smaller
-    cards.forEach((c,i)=>{ const f = ((i - p) % n + n) % n; let y, k, r = 0, z;
-      if (f <= n-1){ const a = at(f); y = a.y; k = a.k; z = Math.round((n - f) * 10); }
-      else { const t = walEase(n - f), a = at(0), b = at(n-1), arc = Math.sin(Math.PI * t);   // the front card lifts, tips back and drops in behind
-        y = a.y + (b.y - a.y) * t - arc * cardH * .4; k = a.k + (b.k - a.k) * t; r = arc * 38; z = t < .5 ? (n + 1) * 10 : 0; }
-      c.style.zIndex = z;
-      c.style.transform = `translate(${(W - 260 * sc * k) / 2}px, ${y}px) scale(${sc * k}) rotateX(${r}deg)`; });
+    cards.forEach((c,i)=>{ const q = walPose(i, p, n, W); c.style.zIndex = q.z; c.style.transform = q.t; });
   });
 }
 // The page stands still while the cards flip: the Accounts body is made sticky at its own spot and a spacer under it
 // gives exactly the scroll room the flips use — the browser holds it in place (no per-frame moving, so nothing shivers),
 // and once the last card is in front the page scrolls on as usual.
 function walPin(){ const b = document.getElementById('spBody'); if (!b) return; const w = b.querySelector('.ccwal'); let wr = document.getElementById('walWrap');
-  if (!w){ if (wr){ wr.before(b); wr.remove(); } if (b.style.position){ b.style.position = ''; b.style.top = ''; } return; }
+  if (!w){ document.documentElement.classList.remove('walsnapon'); if (wr){ wr.before(b); wr.remove(); } if (b.style.position){ b.style.position = ''; b.style.top = ''; } return; }
   const n = w.firstElementChild.querySelectorAll(':scope > .ccv').length, room = Math.max(0, (n-1) * WAL.step);
   if (!wr){ wr = document.createElement('div'); wr.id = 'walWrap'; b.before(wr); const sp = document.createElement('div'); sp.className = 'walsp'; sp.setAttribute('aria-hidden', 'true'); wr.append(b, sp); }   // the body + its scroll room, nothing else, so it lets go right after the last card
   wr.lastElementChild.style.height = room + 'px';
+  if (wr._n !== n){ wr._n = n; wr.querySelectorAll('.walsnap').forEach(x=>x.remove()); const t0 = Math.round(wr.getBoundingClientRect().top + scrollY);
+    for (let k = 0; k < n; k++){ const m = document.createElement('i'); m.className = 'walsnap'; m.style.top = (k * WAL.step - t0) + 'px'; wr.appendChild(m); } }
+  document.documentElement.classList.add('walsnapon');
   if (!b.style.position){ const st = scrollY; b.style.position = 'sticky'; b.style.top = Math.round(b.getBoundingClientRect().top + st) + 'px'; } }
 { const b = document.getElementById('spBody'); if (b) new MutationObserver(()=>{ walPin(); walPaint(); }).observe(b, { childList:true }); }
 let walRaf = 0; const walKick = () => { if (!walRaf) walRaf = requestAnimationFrame(()=>{ walRaf = 0; walPaint(); }); };

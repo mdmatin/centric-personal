@@ -3058,7 +3058,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14i';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14k';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6014,6 +6014,8 @@ function ptrEl(){ return $('#ptr'); }
 function ptrScroller(){ return document.body.classList.contains('paged') ? $('#page') : null; }
 function ptrAtTop(){ const sc = ptrScroller(); return sc ? sc.scrollTop <= 0 : window.scrollY <= 0; }
 function ptrBlocked(e){
+  if ((activeView==='acc' || (activeView==='spend' && typeof spSec!=='undefined' && spSec==='accounts')) && !document.body.classList.contains('paged')) return true;   // never on the Accounts tab (its card swipes and scrolling stay untouched)
+  { const t = document.body.classList.contains('paged') && pageStack[pageStack.length-1]; if (t && t.kind==='acct' && accByName(t.acc) && accKind(accByName(t.acc))==='card') return true; }   // nor on a credit card's page
   // not while a sheet, menu or lock screen is up, or when the drag starts in an input
   // (nor on the Profile card: dragging that down closes it)
   return document.body.classList.contains('pmodal') || !!(document.querySelector('#sheet.show, #xsheet.show, .sheet.open, .sheet:not([hidden]) .panel, #lock:not([hidden])')

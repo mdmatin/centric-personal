@@ -2578,9 +2578,12 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 .ccbar .l{flex:1;min-width:0;white-space:nowrap}.ccbar .k{font:700 9px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase;margin-right:6px}.ccbar .v{font-size:15px;font-weight:600;letter-spacing:-.2px}
 .ccbar .ccgo{height:44px;padding:0 20px;border-radius:999px;font:700 11px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase}
 .ccbar.ccsum{position:static;margin:-2px 16px 18px}
-/* every credit card's page: the Due bar sits where the tab bar sits (10px above the bottom edge), even when the page is short */
-#page:has(> .ccbar),#page:has(.ccbar:not(.ccsum)){display:flex;flex-direction:column;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-#page:has(.ccbar:not(.ccsum)) > *{flex-shrink:0}#page .ccbar:not(.ccsum){margin-top:auto;margin-bottom:0;flex:none}
+.cccar + .ccpayrow,.cccar + .ccbar.ccsum,html[data-ui] .cccar + .ccbar.ccsum{margin-top:4px}   /* card view: 12px below the cards (their 4px + 4px + this), the same as between them */
+/* every credit card's page: the Due bar is fixed exactly where the OG tab bar sits (10px above the safe area); it lives on <body>
+   so the page's own transform can't move it, and follows the page when it slides or is dragged */
+body > .ccbar{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));margin:0 12px;z-index:16;animation:ccbarIn .3s cubic-bezier(.32,.72,0,1)}
+@keyframes ccbarIn{from{opacity:0;translate:0 12px}}
+#page.ccpad{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 /* card page: scrolling down tucks the bar in a little (narrower, shorter), scrolling up or reaching the top brings it back */
 .ccbar:not(.ccsum){transition:margin .35s cubic-bezier(.32,.72,0,1),padding .35s cubic-bezier(.32,.72,0,1)}
 .ccbar .v,.ccbar .ccgo{transition:font-size .35s cubic-bezier(.32,.72,0,1),height .35s cubic-bezier(.32,.72,0,1),padding .35s cubic-bezier(.32,.72,0,1)}
@@ -2608,6 +2611,12 @@ html[data-ui=black][data-theme=light] .ccbar .k{color:var(--ink-3)}
 /* the button flips with the theme: white on the dark bar, black on the white one */
 html[data-ui=black] .ccbar:not(.ccsum) .ccgo{background:#f3f1ec;color:#0b0b0c;box-shadow:0 4px 10px rgba(0,0,0,.5)}
 html[data-ui=black][data-theme=light] .ccbar:not(.ccsum) .ccgo{background:#0b0b0c;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+/* Black: the card page's bar is glass, like OG's tab bar, tinted to the theme */
+html[data-ui=black] .ccbar:not(.ccsum){background:rgba(24,24,27,.55);border:0;backdrop-filter:blur(15px) saturate(200%) brightness(1.07);-webkit-backdrop-filter:blur(15px) saturate(200%) brightness(1.07);
+  box-shadow:inset 0 1px .5px rgba(255,255,255,.22),inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 -10px 18px -14px rgba(0,0,0,.6),0 14px 34px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.4)}
+html[data-ui=black][data-theme=light] .ccbar:not(.ccsum){background:rgba(255,255,255,.4);
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.98),inset 0 -1px .5px rgba(255,255,255,.55),inset 0 0 0 .5px rgba(255,255,255,.55),inset 0 9px 18px -11px rgba(255,255,255,.85),inset 0 -12px 20px -14px rgba(0,0,0,.12),0 14px 34px rgba(0,0,0,.16),0 3px 10px rgba(0,0,0,.08)}
+html[data-ui=black][data-theme=light] .ccbar:not(.ccsum)::after{opacity:1;background:linear-gradient(180deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,0) 34%),radial-gradient(130% 90% at 50% -40%,rgba(255,255,255,.45),transparent 62%)}
 /* Accounts page: Total due sits with the card rows, so it wears their surface (white in light) */
 html[data-ui=black] .ccbar.ccsum{color:var(--ink);border:1px solid rgba(255,255,255,.06);background:radial-gradient(140% 100% at 100% 0%,rgba(255,255,255,.07),transparent 55%),linear-gradient(160deg,#1c1c1f,#0d0d0f);box-shadow:-2px -2px 6px rgba(255,255,255,.03),6px 8px 18px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.07)}
 html[data-ui=black] .ccbar.ccsum::after{display:none}html[data-ui=black] .ccbar.ccsum .k{color:var(--ink-3)}
@@ -3038,7 +3047,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14d';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14e';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6159,7 +6168,7 @@ function popPage(){
   if (history.state && history.state.pg){ backFromButton = true; history.back(); } else popPageNow();
 }
 function popPageNow(instant){
-  if (SEL) selExit();
+  if (SEL) selExit(); ccBarDrop();
   pageStack.pop();
   const el = $('#page');
   el.style.transition = instant ? 'none' : ''; el.style.transform = '';
@@ -6320,6 +6329,7 @@ function dividendsBody(ticker, platform){
 }
 
 function renderPage(){
+  { const o = document.querySelector('body > .ccbar'); window._ccHad = o ? (o.classList.contains('mini') ? 'mini' : 'on') : ''; ccBarDrop(); }   // the card page puts its Due bar back after drawing
   const p = pageStack[pageStack.length-1]; if(!p || (!D && !/^(profile|recurring|recform|xsearch)$/.test(p.kind))) return;
   $('#page').classList.remove('kbpad');
   const prev = pageStack[pageStack.length-2];
@@ -9501,6 +9511,7 @@ function ccPayCta(list){ const due = list.reduce((t,a)=>t + Math.max(0, -accBala
   if (CC_MAIN==='row') return `<button class="ccprow" data-ccpay><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></span><span class="t">Pay bill</span>${ccChev}</button>`;
   if (CC_MAIN==='sum') return `<div class="ccbar ccsum"><div class="l"><span class="k">Total due</span> <span class="v num money">${fINR2(due)}</span></div><button class="ccgo" data-ccpay>Pay bill</button></div>`;
   return `<div class="ccpayrow"><button class="ccsm" data-ccpay>Pay bill${ccChev}</button></div>`; }
+const ccBarDrop = () => { document.querySelectorAll('body > .ccbar').forEach(b=>b.remove()); const pg = document.getElementById('page'); if (pg) pg.classList.remove('ccpad'); };
 function openCred(){ haptic(6);
   const t = setTimeout(()=>{ if (!document.hidden) location.href = 'https://cred.club'; }, 1500);
   document.addEventListener('visibilitychange', function v(){ if (document.hidden){ clearTimeout(t); document.removeEventListener('visibilitychange', v); } });
@@ -10077,8 +10088,12 @@ function accPageTitle(name){ const a = accByName(name); if (!a) return name;
   const k = accKind(a); return k==='card' ? 'Credit card' : k==='wallet' ? 'Wallet' : k==='construction' ? 'Account' : 'Bank'; }   // a construction account opens from the Construction page, so its own page just says Account
 function wireAccPage(p){
   const rerender = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
-  { const pg = $('#page');   // the card page's Due bar shrinks while you scroll down, like Safari's bar
-    if (!pg._ccb){ pg._ccb = { y: 0 }; pg.addEventListener('scroll', ()=>{ const b = pg.querySelector('.ccbar'), y = pg.scrollTop, d = y - pg._ccb.y; if (!b) return;
+  { const pg = $('#page'), cb = $('#page > .ccbar'); ccBarDrop(); pg.classList.toggle('ccpad', !!cb);
+    if (cb){ document.body.appendChild(cb); cb.style.transform = pg.style.transform || ''; if (window._ccHad){ cb.style.animation = 'none'; if (window._ccHad==='mini') cb.classList.add('mini'); } }   // fixed to the screen, like the tab bar
+    if (!pg._ccbo){ pg._ccbo = new MutationObserver(()=>{ const b = document.querySelector('body > .ccbar'); if (b) b.style.transform = pg.style.transform || ''; });   // slides and drags with the page
+      pg._ccbo.observe(pg, { attributes:true, attributeFilter:['style'] }); }
+    // the Due bar shrinks while you scroll down, like Safari's bar
+    if (!pg._ccb){ pg._ccb = { y: 0 }; pg.addEventListener('scroll', ()=>{ const b = document.querySelector('body > .ccbar'), y = pg.scrollTop, d = y - pg._ccb.y; if (!b) return;
       if (y < 40) b.classList.remove('mini'); else if (d > 6) b.classList.add('mini'); else if (d < -6) b.classList.remove('mini');
       if (Math.abs(d) > 6 || y < 40) pg._ccb.y = y; }, { passive:true }); } }
   const am = $('#page [data-accmenu]'); if (am) am.onclick = e=>{ e.stopPropagation(); p.accMenu = !p.accMenu; rerender(); };

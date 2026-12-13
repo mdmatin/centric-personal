@@ -2566,6 +2566,7 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 #txv .tv-top{display:flex;align-items:center;gap:12px;margin:2px 4px 16px}#txv .tv-top .tile{flex:none}
 #txv .tv-t{font-family:var(--font-serif);font-size:26px;line-height:1.05;color:var(--ink);letter-spacing:-.3px;text-transform:lowercase}
 #txv .tv-s{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+#txv .tv-ed.tv-del{color:var(--down)}#txv .tv-ed.tv-del.arm{font-weight:600}
 #txv .tv-ed{margin-left:auto;align-self:flex-start;font-size:16px;color:var(--ink);padding:4px 2px}
 #txv .tv-amt{font-size:26px;font-weight:700;letter-spacing:-.6px;color:var(--ink);margin:0 4px 14px}#txv .tv-amt.up{color:var(--up)}
 #txv .tv-hd{display:flex;justify-content:space-between;align-items:center;margin:6px 8px 6px}#txv .tv-hd .tv-ed{padding:4px 0}#txv .tv-hd span{font:700 11px/1 var(--font);letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-2)}#txv .tv-hd .tv-ed{margin-left:auto;align-self:center}
@@ -2989,7 +2990,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-13g';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-13h';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7811,10 +7812,12 @@ function openTxView(k, e, mode){
     : k==='in' ? [['Type', e.type], ['Into', e.account], ['From', e.source], ['Description', e.desc || e.remark]]
     : [['Category', [e.category, e.sub].filter(Boolean).join(' · ')], ['Paid via', e.account], ['Tag', e.tag], ['Description', e.desc]];
   v.innerHTML = `<div class="grab"></div>
-    <div class="tv-hd"><span>${esc(TX_NAME[k] + ' · ' + fDate(e.date) + (rec ? ' · repeats' : ''))}</span>${k==='adj' ? '' : '<button class="tv-ed" data-tvedit>Edit</button>'}</div>
+    <div class="tv-hd"><span>${esc(TX_NAME[k] + ' · ' + fDate(e.date) + (rec ? ' · repeats' : ''))}</span>${k==='adj' ? '<button class="tv-ed tv-del" data-tvdel>Delete</button>' : '<button class="tv-ed" data-tvedit>Edit</button>'}</div>
 
     <div class="tv-card"><div class="tv-rc">${B.icon}<div class="l"><div class="n">${esc(B.title)}</div></div><div class="a num money ${k==='in'||k==='rf'||k==='lq'?'up':''}">${bigAmt(amt)}</div></div>${rows.map(([l,x])=>`<div class="tv-r"><span>${l}</span><span>${dash(x)}</span></div>`).join('')}</div>`;
   const eb = v.querySelector('[data-tvedit]'); if (eb) eb.onclick = ()=>{ closeTxView(true); openXSheet(e, mode); };
+  // a balance adjustment can't be edited (Set actual balance makes a new one); it can be deleted: tap, then tap again to confirm
+  const db = v.querySelector('[data-tvdel]'); if (db) db.onclick = ()=>{ if (!db.classList.contains('arm')){ db.classList.add('arm'); db.textContent = 'Delete?'; haptic(6); return; } adjDelete(e); };
   $('#backdrop').hidden=false; v.hidden=false;
   requestAnimationFrame(()=>{ $('#backdrop').classList.add('show'); v.classList.add('show'); });
 }
@@ -7831,6 +7834,17 @@ function viewTrade(t){
   v.querySelector('[data-tvedit]').onclick = ()=>{ closeTxView(true); openSheet(t); };
   $('#backdrop').hidden=false; v.hidden=false;
   requestAnimationFrame(()=>{ $('#backdrop').classList.add('show'); v.classList.add('show'); });
+}
+async function adjDelete(e){
+  const pool = (xd()||{}).incomes || [], i = pool.indexOf(e); if (i>=0) pool.splice(i,1);
+  closeTxView(); rerenderSpendViews(); save('inv.exp', X); xSeq++; xPending++;
+  try{
+    const reply = await apiPost('deleteMany', { items:[{ kind:'income', row:e.row, date:e.date, amount:e.amount, account:e.account }] });
+    xPending--; xSeq++; toast('Deleted adjustment · ' + fINR2(Math.abs(e.amount))); applyBooks(reply && reply.books); loadExpenses(true);
+  }catch(err){
+    xPending--; xSeq++; if (i>=0) pool.splice(i, 0, e); save('inv.exp', X); rerenderSpendViews(); toast(err.message || 'Could not delete');
+    if (!xLoading) loadExpenses(true);
+  }
 }
 function closeTxView(keepDim){ const v = $('#txv'); v.classList.remove('show'); if (!keepDim) $('#backdrop').classList.remove('show');
   setTimeout(()=>{ v.hidden = true; if (!keepDim && !$('#backdrop').classList.contains('show')) $('#backdrop').hidden = true; }, 280); }

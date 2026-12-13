@@ -2595,6 +2595,7 @@ html[data-ui=black][data-theme=light] .ccbar .ccgo{color:#fff}
 html[data-ui=black] .ccbar.ccsum{color:var(--ink);border:1px solid rgba(255,255,255,.06);background:radial-gradient(140% 100% at 100% 0%,rgba(255,255,255,.07),transparent 55%),linear-gradient(160deg,#1c1c1f,#0d0d0f);box-shadow:-2px -2px 6px rgba(255,255,255,.03),6px 8px 18px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.07)}
 html[data-ui=black] .ccbar.ccsum::after{display:none}html[data-ui=black] .ccbar.ccsum .k{color:var(--ink-3)}
 html[data-ui=black][data-theme=light] .ccbar.ccsum{background:linear-gradient(160deg,#fff,#efede8);border-color:rgba(0,0,0,.06);box-shadow:0 6px 16px rgba(0,0,0,.08)}
+html[data-ui=black] .ccbar.ccsum .ccgo{background:#f3f1ec;color:#0b0b0c;box-shadow:0 4px 10px rgba(0,0,0,.5)}
 html[data-ui=black][data-theme=light] .ccbar.ccsum .ccgo{background:#0b0b0c;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.18)}
 #txv .tv-ed.tv-del{color:var(--down)}#txv .tv-ed.tv-del.arm{font-weight:600}
 #txv .tv-ed{margin-left:auto;align-self:flex-start;font-size:16px;color:var(--ink);padding:4px 2px}
@@ -3020,7 +3021,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14b';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14c';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

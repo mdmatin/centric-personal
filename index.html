@@ -2566,6 +2566,7 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 #txv .tv-top{display:flex;align-items:center;gap:12px;margin:2px 4px 16px}#txv .tv-top .tile{flex:none}
 #txv .tv-t{font-family:var(--font-serif);font-size:26px;line-height:1.05;color:var(--ink);letter-spacing:-.3px;text-transform:lowercase}
 #txv .tv-s{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+.ccpg .ccpay{margin-top:14px}
 #txv .tv-ed.tv-del{color:var(--down)}#txv .tv-ed.tv-del.arm{font-weight:600}
 #txv .tv-ed{margin-left:auto;align-self:flex-start;font-size:16px;color:var(--ink);padding:4px 2px}
 #txv .tv-amt{font-size:26px;font-weight:700;letter-spacing:-.6px;color:var(--ink);margin:0 4px 14px}#txv .tv-amt.up{color:var(--up)}
@@ -2990,7 +2991,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-13h';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-13i';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9584,6 +9585,7 @@ function accBody(p){
   if (card) return `<div class="pg-card pg-hero ccpg">${ccVisual(a, true)}
       ${p.accMenu ? accMenuHtml() : ''}
       ${ed}
+      ${/sbi/i.test(a.name) ? `<button class="btn ccpay" data-ccpay>Pay bill on CRED</button>` : ''}
     </div>
     ${cashbackHtml(a, p)}${ccTabsHtml(a, p, moves)}`;
   return `<div class="card pg-card pg-hero">
@@ -10012,6 +10014,11 @@ function accPageTitle(name){ const a = accByName(name); if (!a) return name;
 function wireAccPage(p){
   const rerender = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
   const am = $('#page [data-accmenu]'); if (am) am.onclick = e=>{ e.stopPropagation(); p.accMenu = !p.accMenu; rerender(); };
+  // Pay bill: opens the CRED app (where you pick the card and pay); if it doesn't open, CRED's site instead
+  const cp = $('#page [data-ccpay]'); if (cp) cp.onclick = e=>{ e.stopPropagation(); haptic(6);
+    const t = setTimeout(()=>{ if (!document.hidden) location.href = 'https://cred.club'; }, 1500);
+    document.addEventListener('visibilitychange', function v(){ if (document.hidden){ clearTimeout(t); document.removeEventListener('visibilitychange', v); } });
+    location.href = 'cred://'; };
   if (p.accMenu) setTimeout(()=>document.addEventListener('click', function off(e){
     if (e.target.closest && e.target.closest('.accmenu,[data-accmenu]')) return;
     document.removeEventListener('click', off, true); if (p.accMenu){ e.stopPropagation(); e.preventDefault(); p.accMenu = false; rerender(); } }, true), 0);   // a tap outside only closes the menu

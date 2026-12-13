@@ -3000,7 +3000,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-13j';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14a';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -7915,7 +7915,7 @@ const XS_FIELDS = [['name','Name', e=>[e.note || e.desc || e.payee || e.source]]
   ['sub','Subcategory', e=>[e.sub]], ['acc','Account', e=>[e.account, e.from, e.to]], ['tag','Tag', e=>[e.tag]], ['amt','Amount', e=>[xsAmt(e)]]];
 // amounts are searched as whole rupees in plain digits: "₹1,500" and "1500" both find ₹1,500
 const xsAmt = e => e.amount ? String(Math.round(Math.abs(e.amount))) : '', xsNum = t => /^₹?\s*[\d,]+(\.\d+)?$/.test(t) ? String(Math.round(Number(t.replace(/[₹,\s]/g,'')))) : null;
-const xsFilterOn = f => f.per!=='all' || f.type!=='all' || f.acc || f.cat || f.tag || f.min || f.max;
+const xsFilterOn = f => f.per!=='all' || f.type!=='all' || f.acc.length || f.cat.length || f.tag.length || f.min || f.max;
 function xsMatch(p){
   const f = p.f, [a,b] = xsRange(f), pk = p.pick;
   const lo = f.min!=='' && f.min!=null ? Number(String(f.min).replace(/,/g,'')) : null, hi = f.max!=='' && f.max!=null ? Number(String(f.max).replace(/,/g,'')) : null;
@@ -7924,9 +7924,9 @@ function xsMatch(p){
   return xsAll().filter(x=>{ const e = x.e;
     if (e.date < a || e.date > b) return false;
     if (f.type!=='all' && !(TXF[f.type]||TXF.all)(x)) return false;
-    if (f.acc && e.account!==f.acc && e.from!==f.acc && e.to!==f.acc) return false;
-    if (f.cat && (x.k==='tr' || (x.k==='in' || x.k==='adj' ? e.type : e.category)!==f.cat)) return false;
-    if (f.tag && (f.tag==='__none' ? !!e.tag : e.tag!==f.tag)) return false;
+    if (f.acc.length && !f.acc.some(n=>e.account===n || e.from===n || e.to===n)) return false;   // any of the picked accounts, categories, tags
+    if (f.cat.length && (x.k==='tr' || !f.cat.includes(x.k==='in' || x.k==='adj' ? e.type : e.category))) return false;
+    if (f.tag.length && !f.tag.some(t=>t==='__none' ? !e.tag : e.tag===t)) return false;
     const v = Math.abs(e.amount||0); if (lo!=null && v < lo) return false; if (hi!=null && v > hi) return false;
     if (fld && !fld[2](e).includes(pk.v)) return false;
     if (terms.length){ const q = qWords(e.note, e.desc, e.category, e.sub, e.account, e.source, e.type, e.from, e.to, e.remark, e.payee, e.tag, xsAmt(e)); if (!terms.every(t=>q.includes(t))) return false; }
@@ -7966,24 +7966,26 @@ function xsResultsHtml(p){
       <div class="card tight">${by[dt].map(txRow).join('')}</div>`).join('') + (L.length > MAX ? `<div class="empty">Showing the newest ${MAX} — narrow the search to see more</div>` : '');
 }
 function xSearchBody(p){
-  p.f = p.f || { per:'all', type:'all', acc:'', cat:'', min:'', max:'', from:'', to:'' }; const f = p.f, on = xsFilterOn(f);
+  p.f = p.f || { per:'all', type:'all', acc:[], cat:[], tag:[], min:'', max:'', from:'', to:'' }; const f = p.f, on = xsFilterOn(f);
   const chv = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`;
   const sel = (k, cur, opts, ph) => `<span class="vl">${esc((opts.find(o=>String(o[0])===String(cur))||[0, ph])[1])}${chv}</span>
       <select data-xf="${k}">${ph ? opt('', ph, cur) : ''}${opts.map(o=>opt(o[0], o[1], cur)).join('')}</select>`;
   const row = (l, right) => `<div class="r"><div class="lb">${l}</div>${right}</div>`;
+  const pick = (k, list) => `<div class="tqc">${list.map(([v,l])=>`<button data-xp="${k}" data-v="${esc(v)}" class="${f[k].includes(v)?'on':''}">${esc(l)}</button>`).join('')}</div>`;   // tap to pick several, as in the trades filter
   const accs = xAccounts().map(a=>a.name); if (!accs.includes('Cash')) accs.unshift('Cash');
   const cats = f.type==='in' ? inTypesList().map(t=>[t,t]) : f.type==='tr' ? [] : xCats().map(c=>[c,c]).concat(f.type==='ex' ? [] : inTypesList().map(t=>[t,t+' (income)']));
   const dt = (k, l) => row(l, `<span class="vl">${f[k] ? esc(fDate(f[k])) : 'Any'}${chv}</span><input class="ovl" type="date" data-xd="${k}" value="${esc(f[k]||'')}">`);
-  const panel = p.fo ? `<div class="prof recf xsf"><div class="segw">${XS_TYPE.map(([k,l])=>`<button data-xt="${k}" class="${f.type===k?'on':''}">${l}</button>`).join('')}</div>
+  const panel = p.fo ? `<div class="prof recf xsf tqp"><div class="segw">${XS_TYPE.map(([k,l])=>`<button data-xt="${k}" class="${f.type===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="grp">
       ${row('Period', sel('per', f.per, XS_PER))}
       ${f.per==='custom' ? dt('from','From') + dt('to','To') : ''}
-      ${row('Account', sel('acc', f.acc, accs.map(a=>[a,a]), 'Any'))}
-      ${f.type==='tr' ? '' : row('Category', sel('cat', f.cat, cats, 'Any'))}
-      ${f.type==='tr' || f.type==='in' ? '' : row('Tag', sel('tag', f.tag||'', tagsAll().map(t=>[t,t]).concat([['__none','No tag']]), 'Any'))}
       ${row('Amount', `<span class="xs-amt"><input class="rin" data-xa="min" inputmode="decimal" placeholder="Min" value="${esc(f.min)}"><i>–</i><input class="rin" data-xa="max" inputmode="decimal" placeholder="Max" value="${esc(f.max)}"></span>`)}
-    </div>${on ? '<button class="xs-clr" data-xclr>Clear filters</button>' : ''}</div>` : '';
+    </div>
+    <div class="tqh">Account</div>${pick('acc', accs.map(a=>[a,a]))}
+    ${f.type==='tr' ? '' : `<div class="tqh">Category</div>${pick('cat', cats)}`}
+    ${f.type==='tr' || f.type==='in' ? '' : `<div class="tqh">Tag</div>${pick('tag', tagsAll().map(t=>[t,t]).concat([['__none','No tag']]))}`}
+    ${on ? '<button class="xs-clr" data-xclr>Clear filters</button>' : ''}</div>` : '';
   return `<div class="srow xs-top"><div class="search" id="xsBox">${searchInner(p.pick ? p.pick.v : (p.q||''), 'Name, category, account or amount')}</div>
       <button class="fbtn ${on||p.fo?'on':''}" data-xfo aria-label="Filters" aria-expanded="${p.fo?'true':'false'}">${FILTER_IC}</button></div>
     ${panel}<div id="xsRes">${xsResultsHtml(p)}</div>`;
@@ -8002,7 +8004,8 @@ function wireXSearch(p){
   inp.onkeydown = e => { if (e.key==='Enter' && p.q && p.q.trim()){ p.pick = { f:'*', v:p.q.trim() }; inp.blur(); res(); } };
   x.onclick = () => { inp.value = ''; p.q = ''; p.pick = null; box.classList.remove('has'); res(); inp.focus(); };
   $('#page [data-xfo]').onclick = () => { p.fo = !p.fo; redraw(); };
-  $$('#page [data-xt]').forEach(b=>b.onclick=()=>{ p.f.type = b.dataset.xt; if (p.f.type==='tr') p.f.cat = ''; if (p.f.type==='tr' || p.f.type==='in') p.f.tag = ''; redraw(); });
+  $$('#page [data-xt]').forEach(b=>b.onclick=()=>{ p.f.type = b.dataset.xt; if (p.f.type==='tr') p.f.cat = []; if (p.f.type==='tr' || p.f.type==='in') p.f.tag = []; redraw(); });
+  $$('#page [data-xp]').forEach(b=>b.onclick=()=>{ const k = b.dataset.xp, v = b.dataset.v, a = p.f[k]; p.f[k] = a.includes(v) ? a.filter(x=>x!==v) : a.concat(v); redraw(); });
   $$('#page [data-xf]').forEach(s=>s.onchange=()=>{ p.f[s.dataset.xf] = s.value; redraw(); });
   // the date picker stays open while you pick: update the label as it changes, redraw only once it closes
   $$('#page [data-xd]').forEach(s=>{ let ch = false; const lbl = () => { const v = s.parentElement.querySelector('.vl'); if (v && v.firstChild) v.firstChild.textContent = s.value ? fDate(s.value) : 'Any'; };

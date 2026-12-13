@@ -2579,7 +2579,7 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 .ccbar .ccgo{height:44px;padding:0 20px;border-radius:999px;font:700 11px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase}
 .ccbar.ccsum{position:static;margin:-2px 16px 18px}
 .ccwal{position:relative;margin:0 16px 12px}
-.ccwal-in{position:sticky;top:64px;z-index:1;perspective:1400px}   /* its own layer, under the title bar */
+.ccwal-in{position:relative;z-index:1;perspective:1400px}   /* its own layer, under the title bar */
 .ccwal .ccv{position:absolute;left:0;top:0;width:260px;height:160px;flex:none;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
 .ccwal-in > .ccbar.ccsum,html[data-ui] .ccwal-in > .ccbar.ccsum{margin:12px 0 0}   /* Total due rides with the stack, 12px under it */
 .cccar + .ccpayrow,.cccar + .ccbar.ccsum,html[data-ui] .cccar + .ccbar.ccsum{margin-top:4px}   /* card view: 12px below the cards (their 4px + 4px + this), the same as between them */
@@ -3051,7 +3051,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14f';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14g';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9525,18 +9525,15 @@ document.addEventListener('click', e=>{ const b = e.target.closest && e.target.c
 // one card per WAL.step px of scroll, while the stack stays pinned — after the last card the page scrolls on.
 // Driven by the scroll position itself (no timers), transform only; reduced motion keeps the swipe row.
 let CC_WALLET = false;
-const WAL = { top: 64, peek: 14, step: 150 };
+const WAL = { peek: 14, step: 150 };
 const walEase = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;   // ease-in-out: a card already on screen moving
 function walPaint(){
   document.querySelectorAll('.ccwal').forEach(w=>{ const inn = w.firstElementChild;
     if (w.nextElementSibling && w.nextElementSibling.classList.contains('ccsum')) inn.appendChild(w.nextElementSibling);
     const cards = [...inn.querySelectorAll(':scope > .ccv')], n = cards.length; if (!n) return;
     const W = inn.clientWidth; if (!W) return; const sc = W / 260, cardH = 160 * sc, top = (n-1) * WAL.peek;
-    const h = cardH + top; if (inn._h !== h){ inn._h = h; inn.style.paddingTop = h + 'px'; w.style.height = (inn.offsetHeight + (n-1) * WAL.step) + 'px'; }
-    const p = Math.min(n-1, Math.max(0, (WAL.top - w.getBoundingClientRect().top) / WAL.step));
-    // what comes after (Banks…) is lifted by the scroll room still unused, so it always sits right under the stack — no gap
-    if (!w._fol){ w._fol = []; for (let el = w; el && el.id !== 'spBody' && el !== document.body; el = el.parentElement) for (let x = el.nextElementSibling; x; x = x.nextElementSibling) w._fol.push(x); }
-    const lift = ((n-1) - p) * WAL.step; w._fol.forEach(x=>{ x.style.translate = lift > .5 ? `0 ${-lift}px` : ''; });
+    const h = cardH + top; if (inn._h !== h){ inn._h = h; inn.style.paddingTop = h + 'px'; }
+    const p = Math.min(n-1, Math.max(0, scrollY / WAL.step));   // the whole page is held still (walPin) while the first (n-1)·step px of scroll flip the cards
     const at = d => ({ y: top - d * WAL.peek, k: 1 - d * .05 });   // depth 0 = front (lowest, full size); deeper cards peek above, smaller
     cards.forEach((c,i)=>{ const f = ((i - p) % n + n) % n; let y, k, r = 0, z;
       if (f <= n-1){ const a = at(f); y = a.y; k = a.k; z = Math.round((n - f) * 10); }
@@ -9546,6 +9543,16 @@ function walPaint(){
       c.style.transform = `translate(${(W - 260 * sc * k) / 2}px, ${y}px) scale(${sc * k}) rotateX(${r}deg)`; });
   });
 }
+// The page stands still while the cards flip: the Accounts body is made sticky at its own spot and a spacer under it
+// gives exactly the scroll room the flips use — the browser holds it in place (no per-frame moving, so nothing shivers),
+// and once the last card is in front the page scrolls on as usual.
+function walPin(){ const b = document.getElementById('spBody'); if (!b) return; const w = b.querySelector('.ccwal'); let wr = document.getElementById('walWrap');
+  if (!w){ if (wr){ wr.before(b); wr.remove(); } if (b.style.position){ b.style.position = ''; b.style.top = ''; } return; }
+  const n = w.firstElementChild.querySelectorAll(':scope > .ccv').length, room = Math.max(0, (n-1) * WAL.step);
+  if (!wr){ wr = document.createElement('div'); wr.id = 'walWrap'; b.before(wr); const sp = document.createElement('div'); sp.className = 'walsp'; sp.setAttribute('aria-hidden', 'true'); wr.append(b, sp); }   // the body + its scroll room, nothing else, so it lets go right after the last card
+  wr.lastElementChild.style.height = room + 'px';
+  if (!b.style.position){ const st = scrollY; b.style.position = 'sticky'; b.style.top = Math.round(b.getBoundingClientRect().top + st) + 'px'; } }
+{ const b = document.getElementById('spBody'); if (b) new MutationObserver(()=>{ walPin(); walPaint(); }).observe(b, { childList:true }); }
 let walRaf = 0; const walKick = () => { if (!walRaf) walRaf = requestAnimationFrame(()=>{ walRaf = 0; walPaint(); }); };
 window.addEventListener('scroll', walKick, { passive:true }); window.addEventListener('resize', walKick);
 function ccCarousel(list){

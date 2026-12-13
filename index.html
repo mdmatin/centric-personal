@@ -2569,13 +2569,33 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 .ccsm{align-self:flex-start;display:inline-flex;align-items:center;gap:2px;padding:6px 10px 6px 12px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--ink-2);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .ccsm svg{width:13px;height:13px;opacity:.7}.ccpayrow{display:flex;justify-content:flex-end;margin:-4px 16px 18px}
 .acsh .cchd{margin-left:auto;margin-right:10px;align-self:center;margin-top:0;margin-bottom:0;padding:4px 8px 4px 10px;font-size:11px}
-.ccsum{position:static;margin:-2px 16px 18px;box-shadow:none}
+
 .ccprow{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:-2px 16px 18px;padding:10px 20px 10px 14px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);color:var(--ink-2);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
 .ccprow .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 6%,transparent)}.ccprow .ic svg{width:18px;height:18px}.ccprow .t{flex:1;text-align:left}.ccprow>svg{width:14px;height:14px;opacity:.6}
 .ccpg .ccsm.ccin{align-self:flex-end;margin:12px 0 0 auto;display:flex}
-.ccbar{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;margin:20px 16px 0;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 20px;border-radius:999px;background:color-mix(in srgb,var(--ink) 92%,transparent);color:var(--parchment);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.ccbar .l{flex:1;min-width:0;white-space:nowrap}.ccbar .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.65;margin-right:4px}.ccbar .v{font-size:15px;font-weight:600}
-.ccbar .ccgo{padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;background:var(--parchment);color:var(--ink)}
+.ccbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;margin:20px 12px 0;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 20px;border-radius:var(--r-pill);isolation:isolate}
+.ccbar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
+.ccbar .l{flex:1;min-width:0;white-space:nowrap}.ccbar .k{font:700 9px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase;margin-right:6px}.ccbar .v{font-size:15px;font-weight:600;letter-spacing:-.2px}
+.ccbar .ccgo{height:44px;padding:0 20px;border-radius:999px;font:700 11px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase}
+.ccbar.ccsum{position:static;margin:-2px 16px 18px}
+/* card page: scrolling down tucks the bar in a little (narrower, shorter), scrolling up or reaching the top brings it back */
+.ccbar:not(.ccsum){transition:margin .35s cubic-bezier(.32,.72,0,1),padding .35s cubic-bezier(.32,.72,0,1)}
+.ccbar .v,.ccbar .ccgo{transition:font-size .35s cubic-bezier(.32,.72,0,1),height .35s cubic-bezier(.32,.72,0,1),padding .35s cubic-bezier(.32,.72,0,1)}
+.ccbar.mini{margin-left:44px;margin-right:44px;padding:5px 5px 5px 18px}
+.ccbar.mini .v{font-size:14px}.ccbar.mini .ccgo{height:36px;padding:0 16px}
+/* the same pill as the tab bar: its surface, edge, shadow and top sheen; the button is the selected tab's raised dot */
+html[data-ui=black] .ccbar{background:linear-gradient(150deg,#18181b,#0c0c0e);box-shadow:var(--raise),0 20px 40px rgba(0,0,0,.9);border:1px solid rgba(255,255,255,.05);color:#f3f1ec}
+html[data-ui=black] .ccbar::after{background:linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 34%)}
+html[data-ui=black] .ccbar .k{color:#a09d97}
+html[data-ui=black] .ccbar .ccgo{background:radial-gradient(120% 120% at 30% 20%,#2c2c30,#121214 70%);box-shadow:-1px -1px 3px rgba(255,255,255,.05),3px 4px 10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.12);color:#e4d6b6}
+html[data-ui=black][data-theme=light] .ccbar{background:#0b0b0c;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+html[data-ui=black][data-theme=light] .ccbar::after{opacity:.35}
+html[data-ui=black][data-theme=light] .ccbar .ccgo{color:#fff}
+/* Accounts page: Total due sits with the card rows, so it wears their surface (white in light) */
+html[data-ui=black] .ccbar.ccsum{color:var(--ink);border:1px solid rgba(255,255,255,.06);background:radial-gradient(140% 100% at 100% 0%,rgba(255,255,255,.07),transparent 55%),linear-gradient(160deg,#1c1c1f,#0d0d0f);box-shadow:-2px -2px 6px rgba(255,255,255,.03),6px 8px 18px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.07)}
+html[data-ui=black] .ccbar.ccsum::after{display:none}html[data-ui=black] .ccbar.ccsum .k{color:var(--ink-3)}
+html[data-ui=black][data-theme=light] .ccbar.ccsum{background:linear-gradient(160deg,#fff,#efede8);border-color:rgba(0,0,0,.06);box-shadow:0 6px 16px rgba(0,0,0,.08)}
+html[data-ui=black][data-theme=light] .ccbar.ccsum .ccgo{background:#0b0b0c;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.18)}
 #txv .tv-ed.tv-del{color:var(--down)}#txv .tv-ed.tv-del.arm{font-weight:600}
 #txv .tv-ed{margin-left:auto;align-self:flex-start;font-size:16px;color:var(--ink);padding:4px 2px}
 #txv .tv-amt{font-size:26px;font-weight:700;letter-spacing:-.6px;color:var(--ink);margin:0 4px 14px}#txv .tv-amt.up{color:var(--up)}
@@ -3000,7 +3020,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14a';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14b';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -10039,6 +10059,10 @@ function accPageTitle(name){ const a = accByName(name); if (!a) return name;
   const k = accKind(a); return k==='card' ? 'Credit card' : k==='wallet' ? 'Wallet' : k==='construction' ? 'Account' : 'Bank'; }   // a construction account opens from the Construction page, so its own page just says Account
 function wireAccPage(p){
   const rerender = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
+  { const pg = $('#page');   // the card page's Due bar shrinks while you scroll down, like Safari's bar
+    if (!pg._ccb){ pg._ccb = { y: 0 }; pg.addEventListener('scroll', ()=>{ const b = pg.querySelector('.ccbar'), y = pg.scrollTop, d = y - pg._ccb.y; if (!b) return;
+      if (y < 40) b.classList.remove('mini'); else if (d > 6) b.classList.add('mini'); else if (d < -6) b.classList.remove('mini');
+      if (Math.abs(d) > 6 || y < 40) pg._ccb.y = y; }, { passive:true }); } }
   const am = $('#page [data-accmenu]'); if (am) am.onclick = e=>{ e.stopPropagation(); p.accMenu = !p.accMenu; rerender(); };
   if (p.accMenu) setTimeout(()=>document.addEventListener('click', function off(e){
     if (e.target.closest && e.target.closest('.accmenu,[data-accmenu]')) return;

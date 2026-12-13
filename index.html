@@ -2579,12 +2579,16 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 .ccbar .ccgo{height:44px;padding:0 20px;border-radius:999px;font:700 11px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase}
 .ccbar.ccsum{position:static;margin:-2px 16px 18px}
 .ccwal{position:relative;margin:0 16px 12px}
-#walWrap{position:relative}.walsnap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none}
-html.walsnapon{scroll-snap-type:y proximity}   /* let go mid-flip and it settles on the nearest card */
-@media (prefers-reduced-motion: reduce){ html.walsnapon{scroll-snap-type:none} }
-.ccwal-in{position:relative;z-index:1;perspective:1400px}   /* its own layer, under the title bar */
+
+.ccwal{timeline-scope:--wal}
+.ccwal-in{position:relative;z-index:1;perspective:1400px;pointer-events:none}   /* the cards: drawn only, touches go to the scroller on top */
+/* the stack has its own little vertical scroller: a swipe on the cards flips them (native momentum, snapping card by card);
+   a swipe anywhere else scrolls the page as usual. Past the last card the next swipe carries on to the page. */
+.ccwal-sc{position:absolute;inset:0;z-index:2;overflow-y:auto;overscroll-behavior-y:auto;scroll-snap-type:y mandatory;scroll-timeline:--wal y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ccwal-sc::-webkit-scrollbar{display:none}
+.ccwal-tr i{display:block;scroll-snap-align:start;scroll-snap-stop:always}
 .ccwal .ccv{position:absolute;left:0;top:0;width:260px;height:160px;flex:none;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
-.ccwal-in > .ccbar.ccsum,html[data-ui] .ccwal-in > .ccbar.ccsum{margin:12px 0 0}   /* Total due rides with the stack, 12px under it */
+.ccwal + .ccbar.ccsum,html[data-ui] .ccwal + .ccbar.ccsum{margin-top:0}   /* 12px under the stack (its margin), as between cards */
 .cccar + .ccpayrow,.cccar + .ccbar.ccsum,html[data-ui] .cccar + .ccbar.ccsum{margin-top:4px}   /* card view: 12px below the cards (their 4px + 4px + this), the same as between them */
 /* every credit card's page: the Due bar is fixed exactly where the OG tab bar sits (10px above the safe area); it lives on <body>
    so the page's own transform can't move it, and follows the page when it slides or is dragged */
@@ -3054,7 +3058,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14h';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14i';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9547,38 +9551,30 @@ function walCss(w, n, W){ const key = n + ':' + W; if (w._css === key) return; w
     const ps = []; for (let s = 0; s <= steps; s++) ps.push(s / 24);
     if (i + .5 <= n-1) ps.push(i + .499, i + .501);   // the card jumps behind exactly halfway through its flip (z-index would otherwise fade between)
     ps.sort((a,b)=>a-b).forEach(p=>{ const q = walPose(i, p, n, W); kf += `${(p / (n-1) * 100).toFixed(3)}%{transform:${q.t};z-index:${q.z}}`; });
-    css += `@keyframes walc${i}{${kf}}.ccwal-in>.ccv:nth-of-type(${i+1}){animation:walc${i} linear both;animation-timeline:scroll(root block);animation-range:0px ${room}px}`; }
+    css += `@keyframes walc${i}{${kf}}.ccwal-in>.ccv:nth-of-type(${i+1}){animation:walc${i} linear both;animation-timeline:--wal}`; }
   let st = document.getElementById('walStyle'); if (!st){ st = document.createElement('style'); st.id = 'walStyle'; document.head.appendChild(st); } st.textContent = css; }
 function walPaint(){
   document.querySelectorAll('.ccwal').forEach(w=>{ const inn = w.firstElementChild;
-    if (w.nextElementSibling && w.nextElementSibling.classList.contains('ccsum')) inn.appendChild(w.nextElementSibling);
-    const cards = [...inn.querySelectorAll(':scope > .ccv')], n = cards.length; if (!n) return;
+    const sc = w.querySelector('.ccwal-sc'); const cards = [...inn.querySelectorAll(':scope > .ccv')], n = cards.length; if (!n) return;
     const W = inn.clientWidth; if (!W) return;
-    const h = 160 * W / 260 + (n-1) * WAL.peek; if (inn._h !== h){ inn._h = h; inn.style.paddingTop = h + 'px'; }
+    const h = 160 * W / 260 + (n-1) * WAL.peek; if (inn._h !== h){ inn._h = h; inn.style.paddingTop = h + 'px';
+      sc.querySelectorAll('i').forEach((m,k)=>{ m.style.height = (k < n-1 ? WAL.step : h) + 'px'; }); }   // one stop per card, WAL.step px apart
+    if (!sc._on){ sc._on = true;
+      sc.addEventListener('click', ()=>{ const i = Math.round(sc.scrollTop / WAL.step) % n; cards[i] && cards[i].click(); });   // a tap opens the card in front
+      if (!WAL_CSS) sc.addEventListener('scroll', ()=>{ if (!sc._raf) sc._raf = requestAnimationFrame(()=>{ sc._raf = 0; walPaint(); }); }, { passive:true }); }
     if (WAL_CSS){ walCss(w, n, W); return; }
-    const p = Math.min(n-1, Math.max(0, scrollY / WAL.step));   // the whole page is held still (walPin) while the first (n-1)·step px of scroll flip the cards
+    const p = Math.min(n-1, Math.max(0, sc.scrollTop / WAL.step));
     cards.forEach((c,i)=>{ const q = walPose(i, p, n, W); c.style.zIndex = q.z; c.style.transform = q.t; });
   });
 }
-// The page stands still while the cards flip: the Accounts body is made sticky at its own spot and a spacer under it
-// gives exactly the scroll room the flips use — the browser holds it in place (no per-frame moving, so nothing shivers),
-// and once the last card is in front the page scrolls on as usual.
-function walPin(){ const b = document.getElementById('spBody'); if (!b) return; const w = b.querySelector('.ccwal'); let wr = document.getElementById('walWrap');
-  if (!w){ document.documentElement.classList.remove('walsnapon'); if (wr){ wr.before(b); wr.remove(); } if (b.style.position){ b.style.position = ''; b.style.top = ''; } return; }
-  const n = w.firstElementChild.querySelectorAll(':scope > .ccv').length, room = Math.max(0, (n-1) * WAL.step);
-  if (!wr){ wr = document.createElement('div'); wr.id = 'walWrap'; b.before(wr); const sp = document.createElement('div'); sp.className = 'walsp'; sp.setAttribute('aria-hidden', 'true'); wr.append(b, sp); }   // the body + its scroll room, nothing else, so it lets go right after the last card
-  wr.lastElementChild.style.height = room + 'px';
-  if (wr._n !== n){ wr._n = n; wr.querySelectorAll('.walsnap').forEach(x=>x.remove()); const t0 = Math.round(wr.getBoundingClientRect().top + scrollY);
-    for (let k = 0; k < n; k++){ const m = document.createElement('i'); m.className = 'walsnap'; m.style.top = (k * WAL.step - t0) + 'px'; wr.appendChild(m); } }
-  document.documentElement.classList.add('walsnapon');
-  if (!b.style.position){ const st = scrollY; b.style.position = 'sticky'; b.style.top = Math.round(b.getBoundingClientRect().top + st) + 'px'; } }
-{ const b = document.getElementById('spBody'); if (b) new MutationObserver(()=>{ walPin(); walPaint(); }).observe(b, { childList:true }); }
+{ const b = document.getElementById('spBody'); if (b) new MutationObserver(()=>walPaint()).observe(b, { childList:true }); }
 let walRaf = 0; const walKick = () => { if (!walRaf) walRaf = requestAnimationFrame(()=>{ walRaf = 0; walPaint(); }); };
-window.addEventListener('scroll', walKick, { passive:true }); window.addEventListener('resize', walKick);
+window.addEventListener('resize', walKick);
 function ccCarousel(list){
   const ord = list.slice().sort((a,b)=>(/sbi\s*cashback/i.test(b.name)) - (/sbi\s*cashback/i.test(a.name)));
   if ((CC_WALLET || load('inv.ccv')==='wallet') && ord.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches){ setTimeout(walPaint, 0);
-    return `<div class="ccwal ccgrp"><div class="ccwal-in">${ord.map(a=>ccVisual(a)).join('')}</div></div>`; }
+    return `<div class="ccwal ccgrp" style="--n:${ord.length}"><div class="ccwal-in">${ord.map(a=>ccVisual(a)).join('')}</div>
+      <div class="ccwal-sc" aria-label="Swipe up and down to flip through your cards"><div class="ccwal-tr">${ord.map(()=>'<i></i>').join('')}</div></div></div>`; }
   return `<div class="cccar ccgrp${ord.length===1?' one':''}">${ord.map(a=>ccVisual(a)).join('')}</div>`;
 }
 // one card drawn like the real thing; big = the top of the card's own page (with the edit pencil)

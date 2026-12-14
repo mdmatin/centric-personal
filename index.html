@@ -2627,6 +2627,12 @@ html[data-ui=black][data-theme=light] .ccbar:not(.ccsum) .ccgo{background:#0b0b0
 html[data-ui=black] .ccbar.ccsum .ccgo:disabled{background:rgba(243,241,236,.08);color:rgba(243,241,236,.32)}
 html[data-ui=black][data-theme=light] .ccbar.ccsum .ccgo:disabled{background:rgba(11,11,12,.06);color:rgba(11,11,12,.3)}
 html[data-ui=og] .ccbar .ccgo:disabled{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink-3)}
+/* Home: Liquid + Spent, two up */
+.hmny{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 16px 14px}.hmny:empty{display:none}
+.hmny .card{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;color:inherit;font:inherit;min-width:0}
+.hmny .k{display:inline-flex;align-items:center;gap:3px}.hmny .k svg{width:11px;height:11px;opacity:.6}
+html[data-ui] .hmny .card.liq .big{font-size:22px!important;margin-top:2px;white-space:nowrap}
+.hmny .s{font-size:12px;color:var(--ink-3)}.hmny .s b{font-weight:600;color:var(--ink-2)}
 /* Black: the card page's bar is glass, like OG's tab bar, tinted to the theme */
 html[data-ui=black] .ccbar:not(.ccsum){background:rgba(24,24,27,.55);border:0;backdrop-filter:blur(15px) saturate(200%) brightness(1.07);-webkit-backdrop-filter:blur(15px) saturate(200%) brightness(1.07);
   box-shadow:inset 0 1px .5px rgba(255,255,255,.22),inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 -10px 18px -14px rgba(0,0,0,.6),0 14px 34px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.4)}
@@ -2898,6 +2904,7 @@ svg[viewBox="0 0 24 24"][stroke="currentColor"],svg[viewBox="0 0 24 24"][stroke=
         <div class="ranges" id="homeRanges"></div>
       </div>
 
+      <div class="hmny" id="homeMoney"></div>
       <div id="logWarn"></div>
       <div class="hwrap" id="homeWrap"></div>
       <div class="sechead"><h2>Assets</h2><div class="shr"><div class="ccy vtg" id="assetView" role="group" aria-label="Layout"></div><button id="goPlatforms" hidden>Platforms</button></div></div>
@@ -3063,7 +3070,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14o';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14q';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -3398,7 +3405,19 @@ function nwSpark(daily){
     <path d="${line} L${xy[n-1][0].toFixed(1)} ${H} L${xy[0][0].toFixed(1)} ${H} Z" fill="url(#nwsg)"/><path d="${line}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="${xy[n-1][0].toFixed(1)}" cy="${xy[n-1][1].toFixed(1)}" r="3" fill="${c}"/></svg><span>1 month</span>`;
 }
+// Home, under Assets: Liquid (as on Accounts: banks + wallets − what the cards owe) and this month's spend, side by side;
+// each opens its own tab
+function homeMoneyHtml(){
+  const acc = xAccounts(); if (!acc.length || !xd()) return '';
+  const lx = new Set(load('inv.liqEx')||[]); let liq = 0, owed = 0;
+  acc.forEach(a=>{ const k = accKind(a); if (k==='construction' || lx.has(a.name)) return; const b = accBalance(a.name);
+    if (k==='card'){ if (b < 0) owed += -b; } else liq += b; });
+  liq -= owed;
+  const ym = ymNow(), sp = lsSpent([ym]), pv = lsSpent([ymAdd(ym,-1)]), chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  return `<button class="card liq" data-hm="acc"><span class="k">Liquid${chev}</span><span class="big num money">${bigAmt(fINR2(liq))}</span><span class="s">Cards owe <b class="num money">${fKL(owed)}</b></span></button>
+    <button class="card liq" data-hm="spend"><span class="k">Spent · ${MON3[+ym.slice(5,7)-1]}${chev}</span><span class="big num money">${bigAmt(fINR2(sp))}</span><span class="s">${MON3[+ymAdd(ym,-1).slice(5,7)-1]} <b class="num money">${fKL(pv)}</b></span></button>`; }
 function renderHome(d){
+  { const hm = $('#homeMoney'); if (hm){ hm.innerHTML = homeMoneyHtml(); hm.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>show(b.dataset.hm)); } }
   const nw = d.netWorth, h = nw.head||{}, cash = liveCash();
   if (!cash && cfg && !xLoading) loadExpenses();
   const nwVal = cash && h.netWorth!=null && h.runningBalance!=null ? h.netWorth - h.runningBalance + cash.total : h.netWorth;
@@ -9559,7 +9578,7 @@ function walCss(w, n, W){ const key = n + ':' + W; if (w._css === key) return; w
     const ps = []; for (let s = 0; s <= steps; s++) ps.push(s / 24);
     if (i + .5 <= n-1) ps.push(i + .499, i + .501);   // the card jumps behind exactly halfway through its flip (z-index would otherwise fade between)
     ps.sort((a,b)=>a-b).forEach(p=>{ const q = walPose(i, p, n, W); kf += `${(p / (n-1) * 100).toFixed(3)}%{transform:${q.t}}`; });
-    css += `@keyframes walc${i}{${kf}}.ccwal-in>.ccv:nth-of-type(${i+1}){animation:walc${i} linear both;animation-timeline:--wal}`; }
+    css += `@keyframes walc${i}{${kf}}.ccwal.walon .ccwal-in>.ccv:nth-of-type(${i+1}){animation:walc${i} linear both;animation-timeline:--wal}`; }
   let st = document.getElementById('walStyle'); if (!st){ st = document.createElement('style'); st.id = 'walStyle'; document.head.appendChild(st); } st.textContent = css; }
 function walPaint(){
   document.querySelectorAll('.ccwal').forEach(w=>{ const inn = w.firstElementChild;
@@ -9568,6 +9587,10 @@ function walPaint(){
     const h = 160 * W / 260 + (n-1) * WAL.peek; if (inn._h !== h){ inn._h = h; inn.style.paddingTop = h + 'px';
       sc.querySelectorAll('i').forEach((m,k)=>{ m.style.height = (k < n-1 ? WAL.step : h) + 'px'; }); }   // one stop per card, WAL.step px apart
     if (!sc._on){ sc._on = true;
+      // the scroll-driven flips switch on only once you touch the stack: until then the cards sit in the pose written
+      // below, so a redraw (opening a filter menu…) can never show a different card while Safari's timeline settles
+      const arm = ()=>{ if (!w.classList.contains('walon')) w.classList.add('walon'); };
+      ['touchstart','pointerdown','wheel','scroll'].forEach(t=>sc.addEventListener(t, arm, { passive:true }));
       sc.addEventListener('click', ()=>{ const i = Math.round(sc.scrollTop / WAL.step) % n; cards[i] && cards[i].click(); });   // a tap opens the card in front
       // stacking order is set here, not in the CSS keyframes: Safari doesn't animate z-index from a scroll timeline, which
       // left the cards in page order (the back two swapped). Only the order is touched on scroll; the motion stays native.

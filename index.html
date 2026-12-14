@@ -3063,7 +3063,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14n';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14o';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9558,7 +9558,7 @@ function walCss(w, n, W){ const key = n + ':' + W; if (w._css === key) return; w
   for (let i = 0; i < n; i++){ let kf = '';
     const ps = []; for (let s = 0; s <= steps; s++) ps.push(s / 24);
     if (i + .5 <= n-1) ps.push(i + .499, i + .501);   // the card jumps behind exactly halfway through its flip (z-index would otherwise fade between)
-    ps.sort((a,b)=>a-b).forEach(p=>{ const q = walPose(i, p, n, W); kf += `${(p / (n-1) * 100).toFixed(3)}%{transform:${q.t};z-index:${q.z}}`; });
+    ps.sort((a,b)=>a-b).forEach(p=>{ const q = walPose(i, p, n, W); kf += `${(p / (n-1) * 100).toFixed(3)}%{transform:${q.t}}`; });
     css += `@keyframes walc${i}{${kf}}.ccwal-in>.ccv:nth-of-type(${i+1}){animation:walc${i} linear both;animation-timeline:--wal}`; }
   let st = document.getElementById('walStyle'); if (!st){ st = document.createElement('style'); st.id = 'walStyle'; document.head.appendChild(st); } st.textContent = css; }
 function walPaint(){
@@ -9569,11 +9569,17 @@ function walPaint(){
       sc.querySelectorAll('i').forEach((m,k)=>{ m.style.height = (k < n-1 ? WAL.step : h) + 'px'; }); }   // one stop per card, WAL.step px apart
     if (!sc._on){ sc._on = true;
       sc.addEventListener('click', ()=>{ const i = Math.round(sc.scrollTop / WAL.step) % n; cards[i] && cards[i].click(); });   // a tap opens the card in front
-      if (!WAL_CSS) sc.addEventListener('scroll', ()=>{ if (!sc._raf) sc._raf = requestAnimationFrame(()=>{ sc._raf = 0; walPaint(); }); }, { passive:true }); }
-    if (WAL_CSS && n > 1){ walCss(w, n, W); return; }
-    { const st = document.getElementById('walStyle'); if (st && st.textContent){ st.textContent = ''; w._css = ''; } }   // one card: nothing to flip, it just sits full width
+      // stacking order is set here, not in the CSS keyframes: Safari doesn't animate z-index from a scroll timeline, which
+      // left the cards in page order (the back two swapped). Only the order is touched on scroll; the motion stays native.
+      sc.addEventListener('scroll', ()=>{ if (!sc._raf) sc._raf = requestAnimationFrame(()=>{ sc._raf = 0;
+        if (!WAL_CSS) return walPaint(); const n2 = cards.length, p2 = Math.min(n2-1, Math.max(0, sc.scrollTop / WAL.step)), W2 = inn.clientWidth;
+        cards.forEach((c,i)=>{ const z = String(walPose(i, p2, n2, W2).z); if (c.style.zIndex !== z) c.style.zIndex = z; }); }); }, { passive:true }); }
+    // the pose is always written on the cards as well, so the stack keeps its order even on the frame a re-render
+    // (e.g. picking banks in a filter) draws before the scroll-driven animation picks up again
     const p = Math.min(n-1, Math.max(0, sc.scrollTop / WAL.step));
     cards.forEach((c,i)=>{ const q = walPose(i, p, n, W); c.style.zIndex = q.z; c.style.transform = q.t; });
+    if (WAL_CSS && n > 1){ walCss(w, n, W); return; }
+    { const st = document.getElementById('walStyle'); if (st && st.textContent){ st.textContent = ''; w._css = ''; } }   // one card: nothing to flip, it just sits full width
   });
 }
 { const b = document.getElementById('spBody'); if (b) new MutationObserver(()=>walPaint()).observe(b, { childList:true }); }

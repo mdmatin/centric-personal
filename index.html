@@ -2578,6 +2578,7 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 .ccbar .l{flex:1;min-width:0;white-space:nowrap}.ccbar .k{font:700 9px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase;margin-right:6px}.ccbar .v{font-size:15px;font-weight:600;letter-spacing:-.2px}
 .ccbar .ccgo{height:44px;padding:0 20px;border-radius:999px;font:700 11px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase}
 .ccbar.ccsum{position:static;margin:-2px 16px 18px}
+.arinv{cursor:pointer}.arinv > span{display:inline-flex;align-items:center;gap:3px}.arinv > span svg{width:10px;height:10px;opacity:.6}
 .ccwal{position:relative;margin:0 16px 12px}
 
 .ccwal{timeline-scope:--wal}
@@ -2586,7 +2587,7 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
    a swipe anywhere else scrolls the page as usual. Past the last card the next swipe carries on to the page. */
 .ccwal-sc{position:absolute;inset:0;z-index:2;overflow-y:auto;overscroll-behavior-y:auto;scroll-snap-type:y mandatory;scroll-timeline:--wal y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .ccwal-sc::-webkit-scrollbar{display:none}
-.ccwal-tr i{display:block;scroll-snap-align:start;scroll-snap-stop:always}
+.ccwal-sc{container-type:size}.ccwal-tr i{display:block;height:150px;scroll-snap-align:start;scroll-snap-stop:always}.ccwal-tr i:last-child{height:100cqh}
 .ccwal .ccv{position:absolute;left:0;top:0;width:260px;height:160px;flex:none;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
 .ccwal + .ccbar.ccsum,html[data-ui] .ccwal + .ccbar.ccsum{margin-top:0}   /* 12px under the stack (its margin), as between cards */
 .cccar + .ccpayrow,.cccar + .ccbar.ccsum,html[data-ui] .cccar + .ccbar.ccsum{margin-top:4px}   /* card view: 12px below the cards (their 4px + 4px + this), the same as between them */
@@ -3070,7 +3071,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14q';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14t';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4116,11 +4117,12 @@ function renderAssets(holdings, usdInr){
         <div class="albl">Current value</div><div class="big num money">${bigAmt(usdOut ? mo(total) : fINR2(total))}</div>
         ${day!=null ? `<div class="dd num money"><span class="tipv" data-full="${esc((day>0?'+':'') + full(day))}">${dayPill(day, mo, dp)}</span> <span class="k">today</span></div>` : ''}
         <div class="arow num">
-          <div><span>Invested</span><b class="money tipv" data-full="${esc(full(invested))}">${km(invested)}</b></div>
+          <div class="arinv" role="button" data-invyr aria-label="Invested per year"><span>Invested<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><b class="money tipv" data-full="${esc(full(invested))}">${km(invested)}</b></div>
           <div><span>Current P&amp;L</span><b class="money tipv ${cls(ret)}" data-full="${esc((ret>0?'+':'') + full(ret))}">${skm(ret)}${rp!=null?` <i>(${fPct(rp)})</i>`:''}</b></div>
         </div>
         ${histInner(ck, assetChart, 'assetChart')}`;
       $$('#assetSum [data-ccy]').forEach(b=>b.onclick=()=>{ usInr = b.dataset.ccy==='inr'; renderAssets(all, usdInr); });
+      { const iv = $('#assetSum [data-invyr]'); if (iv) iv.onclick = () => pushPage({ kind:'invyr' }); }   // as on Net worth: Invested opens the per-year page
       const tg = $('#assetSum [data-loadchart]');
       if (tg) tg.onclick = ()=>{ assetChart = !assetChart; save('inv.assetChart', assetChart); renderAssets(all, usdInr); };
       $$('#assetSum [data-hr]').forEach(b=>b.onclick=()=>{ histRange=b.dataset.hr; renderAssets(all, usdInr); });
@@ -8242,9 +8244,13 @@ function invYrBody(p){
     return `<div class="r ivd ${o.y===so.y?'cur':''}" role="button" data-ivy="${o.y}"><div class="a">${esc(lbl(o.y))}${o.y===cur?' <span class="faint">so far</span>':''}<small class="num money">${fINR(cum[o.y])}</small></div>
       <div class="z num money ${cls(v)}">${fChg(v)}${pc!=null?` <span class="p">${fPct(Math.abs(pc),false)}</span>`:''}<small>Bought ${fCompact(o.b)} · Sold ${fCompact(o.s)}</small></div></div>`; }).join('');
   return `<div class="card pg-card pg-hero ivhero">
-      <div class="k">Net new money, all years</div><div class="pg-big num money">${bigAmt(fINR2(totNet))}</div>
-      <div class="ivsub num money">${tipS(totB, fCompact(totB))} bought · ${tipS(totB - totNet, fCompact(totB - totNet))} sold since ${esc(lbl(ys[0].y))}</div>
+      ${(()=>{ const nw = D && D.data && D.data.netWorth, tot = ((nw && nw.assets)||[]).find(a=>a.isTotal) || {};   // the same Invested as on Net worth: what your holdings cost
+        return tot.invested!=null ? `<div class="k">Invested</div><div class="pg-big num money">${bigAmt(fINR2(tot.invested))}</div>`
+        : `<div class="k">Net new money, all years</div><div class="pg-big num money">${bigAmt(fINR2(totNet))}</div>
+      <div class="ivsub num money">${tipS(totB, fCompact(totB))} bought · ${tipS(totB - totNet, fCompact(totB - totNet))} sold since ${esc(lbl(ys[0].y))}</div>`; })()}
       <div class="ivscroll"><svg class="ivchart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" class="base"/>${bars}</svg></div>
+      ${(()=>{ const nw = D && D.data && D.data.netWorth, tot = ((nw && nw.assets)||[]).find(a=>a.isTotal) || {};   // under the chart: the money in and out behind it
+        return tot.invested!=null ? `<div class="kpirow lcr ivkpi">${[['Net new money', totNet], ['Bought', totB], ['Sold', totB - totNet]].map(([k,v])=>`<div><div class="k">${k}</div><div class="v num money">${tipS(v, fCompact(v))}</div></div>`).join('')}</div>` : ''; })()}
     </div>
     <div class="sechead"><h2>${esc(lbl(so.y))}${so.y===cur?' so far':''}</h2><span class="cnt num money">${so.n} trade${so.n===1?'':'s'}</span></div>
     <div class="card ivsel">
@@ -9584,9 +9590,10 @@ function walPaint(){
   document.querySelectorAll('.ccwal').forEach(w=>{ const inn = w.firstElementChild;
     const sc = w.querySelector('.ccwal-sc'); const cards = [...inn.querySelectorAll(':scope > .ccv')], n = cards.length; if (!n) return;
     const W = inn.clientWidth; if (!W) return;
-    const h = 160 * W / 260 + (n-1) * WAL.peek; if (inn._h !== h){ inn._h = h; inn.style.paddingTop = h + 'px';
-      sc.querySelectorAll('i').forEach((m,k)=>{ m.style.height = (k < n-1 ? WAL.step : h) + 'px'; }); }   // one stop per card, WAL.step px apart
-    if (!sc._on){ sc._on = true;
+    const h = 160 * W / 260 + (n-1) * WAL.peek; if (inn._h !== h){ inn._h = h; inn.style.paddingTop = h + 'px'; }
+    // the stops (one per card, WAL.step px apart) are sized in CSS from the start: Safari keeps a scroller snapped to the
+    // same stop across layout changes, so stops that only got their heights later sent it to the last card
+    if (!sc._on){ sc._on = true; sc.scrollTop = 0;
       // the scroll-driven flips switch on only once you touch the stack: until then the cards sit in the pose written
       // below, so a redraw (opening a filter menu…) can never show a different card while Safari's timeline settles
       const arm = ()=>{ if (!w.classList.contains('walon')) w.classList.add('walon'); };

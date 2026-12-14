@@ -3075,7 +3075,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14u';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14v';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -10151,7 +10151,7 @@ function ziPageBody(p){
       <div class="taxhd"><div class="k">Zakat to pay</div><span class="taxup">${n.owing ? `1 Jan ${n.yr}` : `Estimate · 1 Jan ${n.yr} · in ${n.days} day${n.days===1?'':'s'}`}</span></div>
       <div class="pg-big num money">${bigAmt(fINR2(Math.max(0, c.left)))}</div>
       <div class="zpb"><div class="pbar"><i style="width:${(c.due > 0 ? Math.min(100, (c.paid||0) / c.due * 100) : 0).toFixed(1)}%"></i></div></div>
-      <div class="kpirow lcr">${kv(n.owing ? 'Net worth 1 Jan' : 'Net worth', n.owing ? c.base : Z.nw)}${kv('Total', c.due)}${kv('Paid', c.paid)}</div></div>
+      <div class="kpirow lcr">${kv('Net worth', n.owing ? c.base : Z.nw)}${kv('Total', c.due)}${kv('Paid', c.paid)}</div></div>
     ${(()=>{ const fz = frozen.filter(y=>y!==c);   // the year still owed is the top card itself
       return fz.length ? `<div class="sechead"><h2>Snapshots</h2></div>
     <div class="card tight">${fz.map(y=>row('1 Jan ' + y.date.slice(0,4), `Net worth ${fINR(y.base)} · due ${fINR(y.due)}`, y.left > 0.5 ? fINR(y.left) + ' to pay' : 'Paid ✓', y.left > 0.5 ? 'down' : '')).join('')}</div>` : ''; })()}

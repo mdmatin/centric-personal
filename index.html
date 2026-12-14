@@ -337,7 +337,7 @@ b.money,b.num,strong.money{font-weight:600}
 .dl .more{display:block;width:100%;text-align:center;color:var(--blue);font-size:14px;padding:12px 0 8px;border-top:1px solid var(--hairline)}
 .nwhero .k{font-size:13px;color:var(--ink-2);font-weight:400;letter-spacing:-.1px}
 .bghero .k{font-size:12px}.bghero .pg-big{font-size:26px;letter-spacing:-.6px;margin-top:1px}   /* Budgets: the same size as Spend › Budget's Remaining */
-.nwhero .pg-big{margin-top:4px}
+.nwhero .pg-big,.ivhero .pg-big{margin-top:4px}   /* label then amount, as on Net worth and the Liquid card */
 .nwmg{padding:16px 16px 6px}
 /* Monthly gains › bucket picker: ticks sum the chosen buckets; Total is the whole net worth (incl. NPS) */
 .mgsh{position:relative}
@@ -549,6 +549,7 @@ html[data-theme=dark] .mpick-g button,html[data-theme=dark] .mpick-h button{back
 .taxreg .rg.on{border-color:var(--pc0)}
 .taxreg .rg span{display:block;font-size:12px;color:var(--ink-2)}.taxreg .rg b{display:block;font:600 19px var(--font-disp);letter-spacing:-.4px;margin-top:3px}
 .taxreg .rg small{display:block;font-size:11.5px;color:var(--pc0);margin-top:2px}
+html[data-ui=black] .taxreg .rg.on{border-color:var(--blue)}html[data-ui=black] .taxreg .rg.on small{color:var(--blue)}   /* Black has no blue: its accent (ink in light, gold in dark) */
 .taxnext{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline);font-size:13.5px;color:var(--ink-2)}
 .taxnext b{color:var(--ink)}.taxnext .pill{margin-left:auto;flex:none;white-space:nowrap}
 .taxnext .tn-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1702,7 +1703,7 @@ em .arrow{font-size:.8em;margin-right:1px;color:inherit}
 .asum .hchart + .hlg + .ranges + .arow,.asum .ranges + .arow{margin-top:16px}
 /* Overview hero figures: left · centre · right, like the Assets card */
 .kpirow.lcr > div{border-left:0;padding:0}
-.kpirow.lcr > div:nth-child(2){text-align:center}
+.kpirow.lcr > div:nth-child(2){text-align:center}.kpirow.lcr > div:nth-child(2):last-child{text-align:right}   /* two figures: left and right */
 .kpirow.lcr > div:last-child{text-align:right}
 .asum{position:relative}
 .asum .ccy{position:absolute;top:13px;right:14px;display:flex;background:var(--sunken);border-radius:999px;padding:2px}
@@ -2258,6 +2259,7 @@ html[data-theme=dark] .lg .lgh1{color:#ffd60a}
 
 /* Invested per year */
 .ivhero .k{font-size:13px;color:var(--ink-2)}
+.taxhd{display:flex;align-items:center;gap:8px}.taxhd .k{flex:1}.taxup{font-size:11px;color:var(--ink-3)}
 .ivsub{font-size:12.5px;color:var(--ink-2);margin-top:2px}
 .ivscroll{margin:14px -20px 0;overflow-x:auto;scrollbar-width:none;padding:0 12px}.ivscroll::-webkit-scrollbar{display:none}
 .ivchart{display:block;margin:0 auto}
@@ -2579,6 +2581,8 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 .ccbar .ccgo{height:44px;padding:0 20px;border-radius:999px;font:700 11px/1 var(--font);letter-spacing:1.4px;text-transform:uppercase}
 .ccbar.ccsum{position:static;margin:-2px 16px 18px}
 .arinv{cursor:pointer}.arinv > span{display:inline-flex;align-items:center;gap:3px}.arinv > span svg{width:10px;height:10px;opacity:.6}
+.zbkrow{width:100%;text-align:left;color:inherit;font:inherit}.zbkrow .n{display:inline-flex;align-items:center;gap:4px}.zbchev{width:13px;height:13px;opacity:.6;transition:transform .2s ease-out}.zbchev.open{transform:rotate(180deg)}
+@media (prefers-reduced-motion: reduce){.zbchev{transition:none}}
 .ccwal{position:relative;margin:0 16px 12px}
 
 .ccwal{timeline-scope:--wal}
@@ -3071,7 +3075,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14t';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-14u';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6383,6 +6387,7 @@ function renderPage(){
       <button class="pg-back" id="pgBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span>${esc(back)}</span></button>
       <div class="pg-title">${esc(pageTitle(p))}</div>${p.kind==='recurring' ? '<button class="pg-add" id="pgAdd" aria-label="Add recurring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>'
         : p.kind==='recdetail' ? '<button class="pg-edit" id="pgEdit">Edit</button>'
+        : p.kind==='tax' ? `<button class="pg-add" data-taxrebuild aria-label="Recompute tax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>`   // recompute sits in the top bar, like Books' check-again
         : p.kind==='books' ? `<button class="pg-add ${booksBusy?'spin':''}" id="pgRefresh" aria-label="Check again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>` : ((p.kind==='expcat' || p.kind==='expsub') && p.tf) ? '' : p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' || p.kind==='incsub' ? catPill(p) : stepper(p)}</div>` + body;
   $('#pgBack').onclick = popPage;
   if (p.kind==='league'){ wireLeague(p); return; }
@@ -9051,16 +9056,15 @@ function taxBody(p){
   const yr = `<div class="tabsw taxyr"><div class="seg epseg">${years.map(k=>`<button data-taxy="${k}" class="${String(k)===String(Y.fy)?'on':''}">${esc(T.years[k].label)}</button>`).join('')}</div></div>`;
   const refund = R.balance < 0, live = String(Y.fy)===String(T.fy);
   const next = A && A.next ? A.next : null, days = next ? Math.ceil((new Date(next.date) - new Date(todayISO())) / 864e5) : null;
-  const hero = `<div class="card pg-card pg-hero">
-      <div class="pg-id"><div class="tile cr">${S(TAX_ICON)}</div><div class="grow"><div class="t">${refund ? 'Refund due' : 'Balance to pay'}</div><div class="s">${esc(taxUpdated(T))}</div></div>
-        <button class="taxre" data-taxrebuild aria-label="Recompute tax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button></div>
+  // Black-style hero: a short label (no icon), what's still to pay, then Tax · Paid · Balance; the next instalment
+  // only when one is actually due
+  const hero = `<div class="card pg-card pg-hero ivhero taxhero">
+      <div class="taxhd"><div class="k">${refund ? 'Refund due' : 'Tax to pay'}</div><span class="taxup">${esc(taxUpdated(T))}</span></div>
       <div class="pg-big num money ${refund ? 'up' : ''}">${bigAmt(fINR2(Math.abs(R.balance)))}</div>
-      <div class="pg-sub num money"><span class="grp"><span class="k kn">Tax ${fINR(R.tax)} · paid ${fINR(R.credits)}${live ? ' so far' : ''}</span></span></div>
-      <div class="spstats lcr"><div><span>Income</span><b class="num money">${tipS(R.normal, fKL(R.normal))}</b></div>
-        <div><span>Gains</span><b class="num money ${cls(g.net.eqLT + g.net.eqST + g.net.otherLT + g.net.otherST + g.net.crypto)}">${(()=>{ const v = g.net.eqLT + g.net.eqST + g.net.otherLT + g.net.otherST + g.net.crypto; return tipS(v, fKL(v), true); })()}</b></div>
-        <div><span>Tax</span><b class="num money">${tipS(R.tax, fKL(R.tax))}</b></div></div>
-      ${next ? `<div class="taxnext"><span class="tn-t">Next instalment <b class="num money">${fINR(next.amount)}</b> by ${esc(next.date.slice(0,4)===todayISO().slice(0,4) ? fDateY(next.date).replace(/ \d{4}$/,'') : fDateY(next.date))}</span><span class="pill sm ${days < 15 ? 'down' : ''}">${days <= 0 ? 'today' : days===1 ? '1 day' : days + ' days'}</span></div>`
-        : A && A.needed && live ? `<div class="taxnext"><span>Pay the balance with the return</span></div>` : ''}
+      <div class="kpirow lcr"><div><div class="k">Tax</div><div class="v num money">${tipS(R.tax, fKL(R.tax))}</div></div>
+        <div><div class="k">Paid</div><div class="v num money">${tipS(R.credits, fKL(R.credits))}</div></div>
+        </div>
+      ${next && next.amount > 0.5 ? `<div class="taxnext"><span class="tn-t">Next instalment <b class="num money">${fINR(next.amount)}</b> by ${esc(next.date.slice(0,4)===todayISO().slice(0,4) ? fDateY(next.date).replace(/ \d{4}$/,'') : fDateY(next.date))}</span><span class="pill sm ${days < 15 ? 'down' : ''}">${days <= 0 ? 'today' : days===1 ? '1 day' : days + ' days'}</span></div>` : ''}
     </div>`;
   const regime = `<div class="taxreg">${['new','old'].map(k=>{ const r = Y.regimes[k]; return `<div class="rg ${Y.chosen===k?'on':''}"><span>${k==='new' ? 'New regime' : 'Old regime'}</span><b class="num money">${fINR(r.tax)}</b>${Y.chosen===k ? '<small>Lower, used above</small>' : `<small style="color:var(--ink-3)">${fINRs(r.tax - R.tax)} more</small>`}</div>`; }).join('')}</div>`;
   return yr + hero + regime + taxTabs(p, Y);
@@ -9104,8 +9108,8 @@ function taxTabs(p, Y){
       ${g.net.carry.st || g.net.carry.lt ? row('Loss carried forward', fINR(g.net.carry.st + g.net.carry.lt), 'Short ' + fINR(g.net.carry.st) + ' · long ' + fINR(g.net.carry.lt) + ', for 8 years') : ''}</div>`;
   } else {
     const inst = (A && A.inst) || [], paidRows = (inc.advance||[]).map(a=>row(esc(fDateY(a.date)), fINR(a.amount), esc(a.note || 'Advance tax')));
-    const st = x => !x.past ? '<span class="pill sm">upcoming</span>' : x.short > 0 ? `<span class="pill sm down">short ${tipS(x.short, fKL(x.short))}</span>` : '<span class="pill sm up">paid</span>';
-    body = `<div class="cmhead taxsec" style="--sec:#f9ab00"><h3>Already paid</h3><span class="num money">${fINR(R.credits)}</span></div><div class="card tight">
+    const st = x => !x.past ? '<span class="pill sm">upcoming</span>' : x.short > 0 ? `<span class="pill sm down">short ${tipS(x.short, fKL(x.short))}</span>` : '<span class="pill sm">paid</span>';
+    body = `<div class="cmhead taxsec" style="--sec:#f9ab00"><h3>Paid</h3><span class="num money">${fINR(R.credits)}</span></div><div class="card tight">
       ${inc.tds ? row('TDS on salary', fINR(inc.tds)) : ''}${inc.epfTds ? row('TDS on EPF payout', fINR(inc.epfTds)) : ''}
       ${paidRows.join('') || row('Advance tax', '—', 'Nothing recorded yet', 'sub')}${R.ftc ? row('US tax credit', fINR(R.ftc), 'Form 67 with the return') : ''}
       <button class="row tap epaddrow" data-taxpay><span class="epai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><div class="l"><div class="n">Record a tax payment</div><div class="m">Goes to Money as Bills/Utility › Taxes</div></div></button></div>
@@ -10107,16 +10111,16 @@ function ziYearsHtml(p, n, pay){
     .forEach(y=>yrs.push({ y, h:past[y], pays:(by[y]||[]).slice().reverse() }));
   const head = Y => {
     if (Y.t){ const t = Y.t, est = !!t.live, done = !est && t.left <= 0.5;
-      if (done) return `<div class="zyr"><div class="zyr-t"><span>Due 1 Jan ${Y.y}</span><span class="up">Paid ✓</span></div>
-        <div class="zyr-s num money">${fINR(t.due)}${Y.pays.length ? ' · given in ' + cnt(Y.pays.length) : ''}</div></div>`;
+      if (done) return `<div class="zyr"><div class="zyr-t"><span>Due 1 Jan ${Y.y}</span><span>Paid ✓</span></div>
+        <div class="zyr-s num money">${fINR(t.due)}${Y.pays.length ? ' · paid in ' + cnt(Y.pays.length) : ''}</div></div>`;
       const dd = Math.max(0, Math.ceil((new Date(t.date+'T00:00:00') - new Date(todayISO()+'T00:00:00'))/864e5));
       return `<div class="zyr"><div class="zyr-t"><span>Due 1 Jan ${Y.y}</span>${est ? `<span class="k">in ${dd} day${dd===1?'':'s'}</span>` : '<span class="k">due now</span>'}</div>
         <div class="zyr-s num money">${fINR(t.due)} · ${est ? 'estimated from today’s net worth' : 'from net worth on 1 Jan'}</div>
         <div class="cclim"><div class="pbar"><i style="width:${(t.due > 0 ? Math.min(100, (t.paid||0) / t.due * 100) : 0).toFixed(1)}%"></i></div>
-          <div class="ln"><span><b class="num money">${fINR(t.paid||0)}</b> given</span><span><b class="num money">${fINR(Math.max(0, t.left))}</b> to go</span></div></div></div>`; }
+          <div class="ln"><span><b class="num money">${fINR(t.paid||0)}</b> paid</span><span class="${t.left > 0.5 ? 'down' : ''}"><b class="num money">${fINR(Math.max(0, t.left))}</b> to pay</span></div></div></div>`; }
     const given = Y.pays.reduce((s,x)=>s + (x.amount||0), 0), paid = Y.h && /paid/i.test(Y.h.note || '');
-    return `<div class="zyr"><div class="zyr-t"><span>${Y.h ? 'Due 1 Jan ' + Y.y : 'Given in ' + Y.y}</span>${paid ? '<span class="up">Paid ✓</span>' : Y.h && Y.h.note ? `<span class="k">${esc(Y.h.note)}</span>` : ''}</div>
-      <div class="zyr-s num money">${Y.h ? fINR(Y.h.due) + (Y.pays.length ? ' · given in ' + cnt(Y.pays.length) : '') : fINR(given) + ' · ' + cnt(Y.pays.length)}</div></div>`;
+    return `<div class="zyr"><div class="zyr-t"><span>${Y.h ? 'Due 1 Jan ' + Y.y : 'Paid in ' + Y.y}</span>${paid ? '<span>Paid ✓</span>' : Y.h && Y.h.note ? `<span class="k">${esc(Y.h.note)}</span>` : ''}</div>
+      <div class="zyr-s num money">${Y.h ? fINR(Y.h.due) + (Y.pays.length ? ' · paid in ' + cnt(Y.pays.length) : '') : fINR(given) + ' · ' + cnt(Y.pays.length)}</div></div>`;
   };
   const rows = (Y, all) => Y.pays.slice(0, all ? 999 : 8).map(x=>x.row != null || x.account != null ? pay(x)
     : `<div class="row"><div class="l"><div class="n">${esc(x.note || 'Zakat')}</div><div class="m">${esc(fDate(x.date))}</div></div><div class="r"><div class="v num money">${fINR2(x.amount)}</div></div></div>`).join('');
@@ -10127,7 +10131,7 @@ function ziYearsHtml(p, n, pay){
   if (sel === 3 && yrs.length > 3)   // Earlier: each older year in its own card
     return seg + yrs.slice(3).map(Y=>`<div class="card tight">${head(Y)}${rows(Y, true) || ''}</div>`).join('');
   const Y = yrs[sel], top = Y.y===curY ? '' : head(Y);   // the year in the top card has no summary here: just its payments
-  return `${seg}<div class="card tight">${top}${rows(Y, p.allZ) || `<div class="empty">Nothing given toward ${Y.y} yet</div>`}
+  return `${seg}<div class="card tight">${top}${rows(Y, p.allZ) || `<div class="empty">Nothing paid toward ${Y.y} yet</div>`}
       ${Y.pays.length > 8 && !p.allZ ? `<button class="zmore" data-zall="Z">Show all ${Y.pays.length}</button>` : ''}</div>`;
 }
 // the Zakat page and the Interest page (one builder, p.kind picks which)
@@ -10141,33 +10145,34 @@ function ziPageBody(p){
   let h = '';
   if (p.kind==='zakat' && n){
     const Z = n.Z, c = n.cur, frozen = Z.years.filter(y=>!y.live).slice().reverse(), start = fDate(Z.start);
-    h += `<div class="card pg-card pg-hero">
-      <div class="pg-id">${document.documentElement.dataset.ui==='black' ? `<div class="tile ch">${MOON_IC}</div>` : `<span class="zico">${MOON_IC}</span>`}<div class="grow"><div class="t">Zakat</div><div class="s">${(Z.rate*100).toFixed(1).replace(/\.0$/,'')}% of net worth · every 1 Jan</div></div></div>
-      <div class="pg-big num money">${bigAmt(fINR2(n.owing ? c.left : c.due))}</div>
-      <div class="pg-sub"><span class="k">${n.owing ? `left of ${fINR(c.due)} due 1 Jan ${n.yr}` : `estimated for 1 Jan ${n.yr} · in ${n.days} day${n.days===1?'':'s'}`}</span></div>
+    // same top card as Tax: a short label (no icon), the amount, then the figures in one row
+    const kv = (k, v, cls) => `<div><div class="k">${k}</div><div class="v num money ${cls||''}">${tipS(v, fKL(v))}</div></div>`;
+    h += `<div class="card pg-card pg-hero ivhero taxhero">
+      <div class="taxhd"><div class="k">Zakat to pay</div><span class="taxup">${n.owing ? `1 Jan ${n.yr}` : `Estimate · 1 Jan ${n.yr} · in ${n.days} day${n.days===1?'':'s'}`}</span></div>
+      <div class="pg-big num money">${bigAmt(fINR2(Math.max(0, c.left)))}</div>
       <div class="zpb"><div class="pbar"><i style="width:${(c.due > 0 ? Math.min(100, (c.paid||0) / c.due * 100) : 0).toFixed(1)}%"></i></div></div>
-      <div class="spstats lcr"><div><span>${n.owing ? 'Net worth 1 Jan' : 'Net worth now'}</span>${kq(n.owing ? c.base : Z.nw)}</div>
-        <div><span>Paid</span>${kq(c.paid, c.paid>0?'up':'')}</div><div><span>To pay</span>${kq(Math.max(0, c.left))}</div></div></div>
+      <div class="kpirow lcr">${kv(n.owing ? 'Net worth 1 Jan' : 'Net worth', n.owing ? c.base : Z.nw)}${kv('Total', c.due)}${kv('Paid', c.paid)}</div></div>
     ${(()=>{ const fz = frozen.filter(y=>y!==c);   // the year still owed is the top card itself
       return fz.length ? `<div class="sechead"><h2>Snapshots</h2></div>
-    <div class="card tight">${fz.map(y=>row('1 Jan ' + y.date.slice(0,4), `Net worth ${fINR(y.base)} · due ${fINR(y.due)}`, y.left > 0.5 ? fINR(y.left) + ' left' : 'Paid ✓', y.left > 0.5 ? '' : 'up')).join('')}</div>` : ''; })()}
-    <div class="sechead"><h2>Zakat given</h2></div>${ziYearsHtml(p, n, pay)}`;
+    <div class="card tight">${fz.map(y=>row('1 Jan ' + y.date.slice(0,4), `Net worth ${fINR(y.base)} · due ${fINR(y.due)}`, y.left > 0.5 ? fINR(y.left) + ' to pay' : 'Paid ✓', y.left > 0.5 ? 'down' : '')).join('')}</div>` : ''; })()}
+    <div class="sechead"><h2>Zakat paid</h2></div>${ziYearsHtml(p, n, pay)}`;
   } else if (p.kind==='zakat' && z.zakatError) h += `<div class="card"><div class="empty">Zakat: ${esc(z.zakatError)}</div></div>`;
   if (p.kind==='interest' && I){
     const b = I.banks || { cols:[], rows:[] }, per = b.cols.map(c=>[c, b.rows.reduce((s,r)=>s+(r.v[c]||0),0)]);
-    h += `<div class="card pg-card pg-hero">
-      <div class="pg-id">${document.documentElement.dataset.ui==='black' ? `<div class="tile ch">${PCT_IC}</div>` : `<span class="zico iq">${PCT_IC}</span>`}<div class="grow"><div class="t">Interest</div><div class="s">${I.left < 0 ? esc(fINR(-I.left)) + ' given ahead' : 'To purify'}</div></div></div>
+    const kv = (k, v, cls) => `<div><div class="k">${k}</div><div class="v num money ${cls||''}">${tipS(v, fKL(v))}</div></div>`;
+    h += `<div class="card pg-card pg-hero ivhero taxhero">
+      <div class="taxhd"><div class="k">Interest to pay</div>${I.left < 0 ? `<span class="taxup">${esc(fINR(-I.left))} paid ahead</span>` : ''}</div>
       <div class="pg-big num money">${bigAmt(fINR2(Math.max(0, I.left)))}</div>
-      <div class="spstats lcr"><div><span>Earned</span>${kq(I.earned)}</div><div><span>Given</span>${kq(I.given, 'up')}</div></div></div>
-    <div class="card tight zsrc">${row('Banks', b.cols.length + ' accounts · from the quarterly entries', fINR(I.sources.banks))}
-      <div class="zbk">${per.map(([c,v])=>`<div class="hrow"><span>${esc(ziLabel(c))}</span><b class="num money">${fINR(v)}</b></div>`).join('')}</div>
-      <button class="zmore zadd" data-ziq="${esc(ziAddQ())}">${PLUS_I}Add ${esc(qLabel(ziAddQ()).replace(/ \d+$/,''))} interest</button>
+      <div class="kpirow lcr">${kv('Earned', I.earned)}${kv('Paid', I.given)}</div></div>
+    <div class="card tight zsrc"><button class="row zbkrow" data-zbk aria-expanded="${p.zbOpen ? 'true' : 'false'}"><div class="l"><div class="n">Banks<svg class="zbchev${p.zbOpen ? ' open' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div><div class="r"><div class="v num money">${fINR(I.sources.banks)}</div></div></button>
+      ${p.zbOpen ? `<div class="zbk">${per.map(([c,v])=>`<div class="hrow"><span>${esc(ziLabel(c))}</span><b class="num money">${fINR(v)}</b></div>`).join('')}</div>
+      <button class="zmore zadd" data-ziq="${esc(ziAddQ())}">${PLUS_I}Add ${esc(qLabel(ziAddQ()).replace(/ \d+$/,''))} interest</button>` : ''}
       ${row('Indian Stocks', '', fINR(I.sources.stocks))}${row('Mutual Funds', '', fINR(I.sources.mf))}${row('Dividends', '', fINR(I.sources.dividends))}</div>
-    <div class="sechead"><h2>Interest given</h2><span class="zsub">Donation · Interest</span></div>
-    <div class="card tight">${I.pays.length ? I.pays.slice(0, p.allI ? 999 : 8).map(pay).join('') : '<div class="empty">Nothing given yet</div>'}
+    <div class="sechead"><h2>Interest paid</h2><span class="zsub">Donation · Interest</span></div>
+    <div class="card tight">${I.pays.length ? I.pays.slice(0, p.allI ? 999 : 8).map(pay).join('') : '<div class="empty">Nothing paid yet</div>'}
       ${I.pays.length > 8 && !p.allI ? `<button class="zmore" data-zall="I">Show all ${I.pays.length}</button>` : ''}</div>`;
   } else if (p.kind==='interest' && z.interestError) h += `<div class="card"><div class="empty">Interest: ${esc(z.interestError)}</div></div>`;
-  return h + (p.kind==='zakat' ? `<div class="zbtns"><button data-zgive="Jakat">${PLUS_I}Give zakat</button></div>` : `<div class="zbtns"><button data-zgive="Interest">${PLUS_I}Give interest</button></div>`);
+  return h + (p.kind==='zakat' ? `<div class="zbtns"><button data-zgive="Jakat">${PLUS_I}Pay zakat</button></div>` : `<div class="zbtns"><button data-zgive="Interest">${PLUS_I}Pay interest</button></div>`);
 }
 function wireZiPage(p){
   const again = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
@@ -10175,6 +10180,7 @@ function wireZiPage(p){
   $$('#page [data-zhist]').forEach(b=>b.onclick=()=>{ p.histOpen = !p.histOpen; again(); });
   $$('#page [data-zyr]').forEach(b=>b.onclick=()=>{ p.zyr = +b.dataset.zyr; p.allZ = false; again(); });
   $$('#page [data-ziq]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.ziq));
+  { const zb = $('#page [data-zbk]'); if (zb) zb.onclick = ()=>{ p.zbOpen = !p.zbOpen; const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; }; }   // Banks folds open to each bank and the add button
   $$('#page [data-zx]').forEach(b=>b.onclick=()=>{ const x = ZI_OPEN[+b.dataset.zx]; if (x) ziOpen(x); });
   $$('#page [data-zgive]').forEach(b=>b.onclick=()=>{
     const subs = ((xd().categories||[]).find(c=>/^donation$/i.test(c.name))||{}).subs || [];

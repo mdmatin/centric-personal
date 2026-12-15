@@ -2583,6 +2583,8 @@ html[data-ui=black][data-theme=light] .tbar i{background:var(--wave) 0 0/10px 6p
 .arinv{cursor:pointer}.arinv > span{display:inline-flex;align-items:center;gap:3px}.arinv > span svg{width:10px;height:10px;opacity:.6}
 .zbkrow{width:100%;text-align:left;color:inherit;font:inherit}.zbkrow .n{display:inline-flex;align-items:center;gap:4px}.zbchev{width:13px;height:13px;opacity:.6;transition:transform .2s ease-out}.zbchev.open{transform:rotate(180deg)}
 @media (prefers-reduced-motion: reduce){.zbchev{transition:none}}
+#assetSum .foldtap,.tkfold .foldtap{cursor:pointer}#assetSum.foldable .capmore2,.tkfold .capmore2{display:none}.pg-id .t .albchev{width:13px;height:13px;margin-left:5px;vertical-align:1px;opacity:.6;transition:transform .2s ease-out}.pg-id .t .albchev.open{transform:rotate(180deg)}.albl .albchev{width:12px;height:12px;margin-left:4px;vertical-align:-1px;opacity:.6;transition:transform .2s ease-out}.albl .albchev.open{transform:rotate(180deg)}
+@media (prefers-reduced-motion: reduce){.albl .albchev{transition:none}}
 .ccwal{position:relative;margin:0 16px 12px}
 
 .ccwal{timeline-scope:--wal}
@@ -3075,7 +3077,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-14w';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-15a';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -4166,7 +4168,7 @@ function renderAssets(holdings, usdInr){
         <div class="hrow"><span>Holdings</span><b>${n}</b></div>
         <div class="hrow"><span>Share of Indian Stocks</span><b>${all.value ? fPct(st.value/all.value,false) : '—'}</b></div>
         <div class="hrow"><span>Share of portfolio</span><b>${st.alloc!=null ? fPct(st.alloc,false) : '—'}</b></div></div><button class="capmore2 ${capOpen?'on':''}" data-capmore aria-expanded="${capOpen}">${capOpen ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>`); }
-    const cm = $('#assetSum [data-capmore]'); if (cm) cm.onclick = ()=>{ capOpen = !capOpen; renderAssets(all0, usdInr); };
+    const cm = $('#assetSum [data-capmore]'); if (cm) cm.onclick = ()=>{ capOpen = !capOpen; renderAssets(all0, usdInr); }; assetSumFold(cm, capOpen);
   } else $('#capWrap').innerHTML = '';
   // every other card (All, a category, Indian Stocks › All): the same More / Less figures at its foot
   { const card = $('#assetSum'), F = card && card._fig;
@@ -4182,7 +4184,7 @@ function renderAssets(holdings, usdInr){
         <div class="hrow"><span>XIRR</span><b class="${F.xr!=null?cls(F.xr):''}">${F.xr!=null?fPct(F.xr,false):'—'}</b></div>
         <div class="hrow"><span>Holdings</span><b>${n}</b></div>
         ${share!=null ? `<div class="hrow"><span>Share of portfolio</span><b>${fPct(share,false)}</b></div>` : ''}${F.ccy||''}</div><button class="capmore2 ${capOpen?'on':''}" data-capmore aria-expanded="${capOpen}">${capOpen ? 'Less' : 'More'}${chev('M6 9l6 6 6-6')}</button>`);
-      const cm = $('#assetSum [data-capmore]'); if (cm) cm.onclick = ()=>{ capOpen = !capOpen; renderAssets(all0, usdInr); };
+      const cm = $('#assetSum [data-capmore]'); if (cm) cm.onclick = ()=>{ capOpen = !capOpen; renderAssets(all0, usdInr); }; assetSumFold(cm, capOpen);
       $$('#assetSum [data-ccy]').forEach(b=>b.onclick=()=>{ usInr = b.dataset.ccy==='inr'; renderAssets(all0, usdInr); });
     } }
   // Crypto: the card's total is the balance you type on the Crypto tab (Net Worth), the coins are units × price.
@@ -6473,11 +6475,13 @@ function renderPage(){
     $$('#page [data-hccy]').forEach(b=>b.onclick=()=>{ p.inr = b.dataset.hccy==='inr'; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
     $$('#page [data-pdiv]').forEach(b=>b.onclick=()=>pushPage({ kind:'dividends', platform:p.platform }));
     $$('#page [data-hmore]').forEach(b=>b.onclick=()=>{ p.more = !p.more; const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; });
+    $$('#page [data-hmoretap]').forEach(t=>t.onclick=()=>{ const b = $('#page [data-hmore]'); if (b) b.click(); });   // ticker: its name or value opens / closes the extra figures
     $$('#page [data-ht]').forEach(b=>b.onclick=()=>{ if (p.tab!==b.dataset.ht){ p.q=''; p.sf=false; } p.tab=b.dataset.ht; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
     $$('#page [data-hr]').forEach(b=>b.onclick=()=>{ histRange=b.dataset.hr; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
   }
   if (p.kind==='bucket'){
     $$('#page [data-hmore]').forEach(b=>b.onclick=()=>{ p.more = !p.more; const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; });
+    $$('#page [data-hmoretap]').forEach(t=>t.onclick=()=>{ const b = $('#page [data-hmore]'); if (b) b.click(); });   // ticker: its name or value opens / closes the extra figures
     // like a platform: the chart and the order list come in one call, made when you ask for either
     if (p.showChart || p.tab==='orders') loadBucket(p.bucket);
     wireSearch($('#pgSearch'), ()=>$('#pgList'), ()=>p.q||'', v=>p.q=v);
@@ -6498,6 +6502,7 @@ function renderPage(){
     if (p.showChart) drawHist(p.ticker, usdRow);
     $$('#page [data-div]').forEach(b=>b.onclick=()=>pushPage({ kind:'dividends', ticker:p.ticker }));
     $$('#page [data-hmore]').forEach(b=>b.onclick=()=>{ p.more = !p.more; const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; });
+    $$('#page [data-hmoretap]').forEach(t=>t.onclick=()=>{ const b = $('#page [data-hmore]'); if (b) b.click(); });   // ticker: its name or value opens / closes the extra figures
     $$('#page [data-ht]').forEach(b=>b.onclick=()=>{ p.tab=b.dataset.ht; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
     $$('#page [data-hr]').forEach(b=>b.onclick=()=>{ histRange=b.dataset.hr; const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; });
   }
@@ -6528,6 +6533,12 @@ function histPts(ticker){
 // small round button at the right of the title row: shows / hides the chart
 const chartToggle = on => `<button class="chart-tg ${on?'on':''}" data-loadchart aria-label="${on?'Hide':'Show'} chart" aria-pressed="${on?'true':'false'}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg></button>`;
+// Holdings' top card: a chevron beside "Current value"; the title or the amount opens / closes the extra
+// figures when you tap the title or the amount (the More button stays as the hidden switch).
+function assetSumFold(cm, open){ const card = $('#assetSum'); if (!card || !cm) return;
+  const lb = card.querySelector('.albl'); if (lb && !lb.querySelector('.albchev')) lb.insertAdjacentHTML('beforeend', `<svg class="albchev${open ? ' open' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`);
+  card.classList.add('foldable');
+  [lb, card.querySelector(':scope > .big')].forEach(el=>{ if (el){ el.classList.add('foldtap'); el.onclick = ()=>cm.click(); } }); }   // only the title and the amount open / close it
 function histInner(ticker, show, cid='histChart'){
   if (!show) return '';
   const c = histCache[ticker] || {};
@@ -6746,11 +6757,11 @@ function holdingBody(ticker){
     const sk = v => { if (v==null) return '—'; const x = Math.abs(v*k); if (usdRow) return '$' + (x>=1e6 ? +(x/1e6).toFixed(2)+'M' : x>=1e3 ? +(x/1e3).toFixed(x>=1e4?1:2)+'k' : x.toFixed(0)); return fKL(x); };
     const xr = c.txns && (!isUS || fx) ? platXirr(txns, toInr(h)) : null, top1 = pageStack[pageStack.length-1] || {};
     // 1 · value, today, then Invested · P&L · XIRR, the chart, and the rest under More — like a category's card
-    card = `<div class="card pg-card pg-hero">
+    card = `<div class="card pg-card pg-hero tkfold">
       <div class="pg-id">${tickerTile({ticker, category:cat})}
-        <div class="grow"><div class="t">${esc(ticker)}</div>${h.ltp!=null?`<div class="s"><span class="num money">${pm(h.ltp)}</span></div>`:''}</div>   <!-- just the price under the name -->
+        <div class="grow"><div class="t foldtap" data-hmoretap>${esc(ticker)}<svg class="albchev${top1.more ? ' open' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>${h.ltp!=null?`<div class="s"><span class="num money">${pm(h.ltp)}</span></div>`:''}</div>   <!-- just the price under the name -->
         ${chartToggle((pageStack[pageStack.length-1]||{}).showChart)}${ccy}</div>   <!-- as on the US Stocks card: chart button, then $ / ₹ at the edge -->
-      <div class="pg-big num money">${bigAmt(m(h.value))}</div>
+      <div class="pg-big num money foldtap" data-hmoretap>${bigAmt(m(h.value))}</div>
       ${day!=null?`<div class="pg-sub num money"><span class="grp">${dayPill(day*k, m0, h.dayPct)} <span class="k">today</span></span></div>`:''}
       <div class="arow num">
         <div><span>Invested</span><b class="money tipv" data-full="${esc(sgn(inv,m))}">${sk(inv)}</b></div>

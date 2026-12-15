@@ -563,6 +563,7 @@ html[data-ui=black] .taxreg .rg.on{border-color:var(--blue)}html[data-ui=black] 
 .tile.npk b{font:700 16px var(--font-disp)}
 .npsf .row .r .s{font-size:12px;color:var(--ink-2)}
 .tabbody{min-height:calc(100vh - 150px)}
+html .tabbody > .sechead:first-child{padding-top:4px}   /* a heading right under the tabs: the tabs' own gap is enough, as when a card follows them */
 .epform .btns .del{flex:0 0 auto;padding:11px 14px;background:var(--down-bg);color:var(--down)}.epform .ttl{font-size:15px;font-weight:600;margin-bottom:10px}
 .epform .epdate{width:100%;font-size:16px;background:var(--parchment);border:0;border-radius:12px;padding:10px 12px;color:var(--ink)}
 .pg-hero{position:relative}
@@ -3077,7 +3078,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-15a';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-15b';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

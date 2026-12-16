@@ -3078,7 +3078,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-16a';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-16b';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9842,7 +9842,8 @@ function cashbackHtml(a, p){
     if (bill){ const due = cbDue(a, m), pend = due > T, sm = pend ? `Earned so far · credits ${esc(fDate(due))}` : es.length>1 ? `${es.length} entries` : es[0].date!==due ? `Logged ${esc(fDate(es[0].date))}` : '';
       const mon = x => ymShort(x).slice(0,3), lab = `${mon(ymAdd(m,-1))}–${mon(m)} ${ordinal(+due.slice(8,10))}${m.slice(0,4)!==ymNow().slice(0,4) ? ' ’' + m.slice(2,4) : ''}`;   // the bill's cycle: "Sep–Oct 15th"
       return cbRow(es, `<span>${esc(lab)}${sm ? `<small>${sm}</small>` : ''}</span><b class="num money ${pend?'pend':''}">+${fINR2(byM[m])}</b>`, m); }
-    return cbRow(es, `<span>${esc(ymLabel(m).split(' ')[0])}<small>${t!=null ? `Total ${fINR(t)}` : es.length>1 ? `${es.length} entries` : `Logged ${esc(fDate(es[0].date))}`}</small></span><b class="num money">+${fINR2(byM[m])}</b>`, m); }).join('');
+    const run = m===allM[0] && t!=null ? cbLastTotal(a.name) : null, tt = run ? Math.round((run.total + run.since)*100)/100 : t;   // the newest month's total includes cashback logged since (e.g. on the Amazon Pay wallet)
+    return cbRow(es, `<span>${esc(ymLabel(m).split(' ')[0])}<small>${tt!=null ? `Total ${fINR(tt)}` : es.length>1 ? `${es.length} entries` : `Logged ${esc(fDate(es[0].date))}`}</small></span><b class="num money">+${fINR2(byM[m])}</b>`, m); }).join('');
   let form = '';
   if (p.cb){
     const last = cbLastTotal(a.name);
@@ -9850,7 +9851,7 @@ function cashbackHtml(a, p){
       const tot = Number(p.cbTot)||0, delta = last ? Math.round((tot - last.total - last.since)*100)/100 : (p.cbAmt!=null ? Number(p.cbAmt)||0 : tot);
       form = `<div class="cbform">
         <label>Total cashback shown in the card app</label>
-        <div class="inwrap"><span>₹</span><input data-cbtot inputmode="decimal" value="${p.cbTot ? esc(groupNum(String(p.cbTot),'en-IN')) : ''}" placeholder="${last ? esc(String(last.total)) : '0'}"></div>
+        <div class="inwrap"><span>₹</span><input data-cbtot inputmode="decimal" value="${p.cbTot ? esc(groupNum(String(p.cbTot),'en-IN')) : ''}" placeholder="${last ? esc(String(Math.round((last.total + last.since)*100)/100)) : '0'}"></div>
         ${last ? `<div class="calc"><div><span>Last total · ${esc(fDate(last.date))}</span><span class="num money">${fINR2(last.total)}</span></div>
           ${last.since ? `<div><span>Logged since, with purchases</span><span class="num money">${fINR2(last.since)}</span></div>` : ''}
           <div class="t"><span>New cashback</span><b class="num money ${p.cbTot && delta<0?'down':''}" data-cbdelta>${p.cbTot ? (delta>=0?'+':'') + fINR2(delta) : '—'}</b></div></div>`

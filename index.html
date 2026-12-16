@@ -916,6 +916,10 @@ html[data-theme=dark] .xpb > .xgrid.tiles .xsubrow, html[data-theme=dark] .xpb >
 .xa-ins .xfr.xa-in input::placeholder{color:var(--ink-3)}
 .xa-x{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:0;padding:0;background:#c7c7cc;color:#fff;display:none;align-items:center;justify-content:center}
 .xa-x.show{display:flex}
+.xa-ins .xfr.xa-in .v:has(.xiw){position:relative}.xiw{appearance:none;-webkit-appearance:none;width:100%;border:0;background:none;outline:none;font:inherit;font-size:16px;color:var(--ink);text-align:right;text-align-last:right;padding:0 22px 0 0;direction:rtl}.xiw option{direction:ltr}.xiwdd{position:absolute;right:0;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
+.xa-ins .xfr.xa-ro .v{text-align:right;font-size:15px;color:var(--ink-3);font-variant-numeric:tabular-nums}.xa-ins .xfr.xa-ro{padding-top:9px;padding-bottom:9px}
+.xusd-s{display:block;font-size:12px;color:var(--ink-3);margin-top:2px;white-space:nowrap}.xusd-c{text-align:right;padding-right:30px}
+.xusdn{display:flex;justify-content:space-between;gap:12px;margin:8px 4px 0;font-size:13px;color:var(--ink-3)}.xusdn span{white-space:nowrap}.xusdn b{color:var(--ink-2);font-weight:600}
 .xa-x svg{width:12px;height:12px}
 html[data-theme=dark] .xa-x{background:#636366}
 .xfr{display:grid;grid-template-columns:92px 1fr;align-items:center;min-height:48px;border-bottom:1px solid var(--hairline);font-size:16px}
@@ -2191,6 +2195,7 @@ html[data-theme=dark] .lg .lgh1{color:#ffd60a}
 .xextras{margin:4px 2px 12px;display:flex;flex-direction:column;gap:6px}
 .xxck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2);padding:4px 2px;cursor:pointer}
 .xxck input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+.xkwadd{margin:-6px 2px 12px}.xa-ins + .xkwadd,.xusdn + .xkwadd,.xform + .xkwadd{margin-top:10px}.xkwadd b{color:var(--ink);font-weight:600}
 .xxrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--sunken);font-size:14px;color:var(--ink-2)}
 .xxrow select{flex:1;min-width:0;font-family:inherit;font-size:14px;font-weight:500;color:var(--ink);background:var(--canvas);border:0;border-radius:9px;padding:8px 8px}
 .xxrow input{width:96px;text-align:right;font-family:inherit;font-size:15px;font-weight:600;border:0;background:var(--canvas);border-radius:9px;padding:8px 10px;color:var(--ink)}
@@ -2919,7 +2924,7 @@ svg[viewBox="0 0 24 24"][stroke="currentColor"],svg[viewBox="0 0 24 24"][stroke=
       <div class="card tight" id="assets"></div>
 
 
-      <div class="sechead" id="walHead" hidden><h2>Wallets</h2></div>
+      <div class="sechead" id="walHead" hidden><h2>I-Wallets</h2></div>
       <div class="card tight" id="wallets" hidden></div>
 
       <div class="sechead" id="mktHead" hidden><h2>Markets</h2></div>
@@ -3078,7 +3083,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-16b';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-17e';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5427,8 +5432,8 @@ $('#btnSave').onclick = async ()=>{
     // the INDmoney bucket wallet, when the save moved one
     const w = res && res.wallet;
     const wallet = !w ? '' : w.skipped ? ' · ' + w.skipped
-      : ' · ' + w.bucket + ' wallet ' + (w.delta<0?'−':'+') + usd.format(Math.abs(w.delta))
-        + ' → ' + usd.format(w.after);
+      : ' · ' + (w.ccy==='INR' ? 'Kite' : 'INDmoney') + ' I-Wallet ' + (w.delta<0?'−':'+') + (w.ccy==='INR' ? fINR(Math.abs(w.delta)) : usd.format(Math.abs(w.delta)))
+        + ' → ' + (w.ccy==='INR' ? fINR(w.after) : usd.format(w.after));
 
     // Part of a contract note? Tick it off and move to the next rather than closing.
     if (!editing && scanAt >= 0 && scanQueue[scanAt]){
@@ -5489,7 +5494,7 @@ async function tradeBg(op){
     catch(e){ if (!(op.checking && op.act==='addTxn' && /already in the sheet at row/i.test(e.message||''))) throw e; }   // a resend found the first one did arrive
     if (res && res.books) applyBooks(res.books);
     const w = res && res.wallet, wallet = !w ? '' : w.skipped ? ' · ' + w.skipped
-      : ' · ' + w.bucket + ' wallet ' + (w.delta<0?'−':'+') + usd.format(Math.abs(w.delta)) + ' → ' + usd.format(w.after);
+      : ' · ' + (w.ccy==='INR' ? 'Kite' : 'INDmoney') + ' I-Wallet ' + (w.delta<0?'−':'+') + (w.ccy==='INR' ? fINR(Math.abs(w.delta)) : usd.format(Math.abs(w.delta))) + ' → ' + (w.ccy==='INR' ? fINR(w.after) : usd.format(w.after));
     toast((op.act==='deleteTxn' ? 'Transaction deleted' : op.act==='editTxn' ? 'Transaction updated' : 'Transaction added') + (res && res.row ? ' · row ' + res.row : '') + wallet);
     refresh(); afterTradeRefresh();
   }catch(e){
@@ -10489,10 +10494,69 @@ const xHint = () => xMode==='expense' ? ''   // nothing under Save for an expens
   : 'Saved to the Income tab in your Money sheet.';
 
 // tpl: a new entry filled in ahead (a due recurring one) — saved as new, not as an edit
-let xRecPend = null, xKitePay = false, xDraftPend = null;
-function xKiteToggle(){
-  const w = xIsLiq() && !xEditing && /^stocks?$/i.test(xSub||'') ? kiteWallet() : null; if (!w) return '';
-  return `<label class="xkw"><input type="checkbox" id="xKw" ${xKitePay?'checked':''}><span>Take it out of the Kite wallet <b class="num">${fINR(w.amount)}</b></span></label>`;
+let xRecPend = null, xKitePay = false, xDraftPend = null, xUsdV = '';
+/* I-Wallets: the cash wallets inside investment apps (Kite ₹, INDmoney $) on Net Worth — not the Wallet accounts.
+   Any investment, or money back from one, can move one: an I-Wallet row on the form, Kite for Indian Stocks and
+   INDmoney for US Stocks by default, None otherwise. The entry says so at the end of its Description
+   ("I-Wallet Kite", "I-Wallet INDmoney $1,070.46"), so an edit moves the I-Wallet by the difference and a delete
+   takes it back — no extra column. A dollar I-Wallet moves by the dollars typed, a rupee one by the amount. */
+const iWallets = () => ((D && D.data && D.data.netWorth && D.data.netWorth.wallets) || []).filter(w=>w.ok && !w.formula);
+const iwByKey = k => iWallets().find(w=>w.key===k);
+const iwByName = n => iWallets().find(w=>w.name.toLowerCase()===String(n||'').trim().toLowerCase());
+const IW_RE = /\s*·?\s*I-Wallet (.+?)(?: \$([\d,.]+))?\s*$/i;
+const iwStrip = d => String(d||'').replace(IW_RE, '').trim();
+const iwMark = (w, usdAmt) => w ? `I-Wallet ${w.name}` + (w.ccy==='USD' ? ` $${(Math.round(usdAmt*100)/100).toFixed(2)}` : '') : '';
+// what an entry put into (+) or took out of (−) an I-Wallet: { key, amt } in the I-Wallet's own currency
+function iwIn(e){
+  if (!e || !isInvest(e.category)) return null;
+  const m = IW_RE.exec(String(e.desc||'')); if (!m) return null;
+  const w = iwByName(m[1]); if (!w) return null;
+  const sign = e.amount < 0 ? -1 : 1, amt = w.ccy==='USD' ? sign * (Number(String(m[2]||'').replace(/,/g,''))||0) : e.amount;
+  return amt ? { key:w.key, amt } : null;
+}
+const iwDefault = sub => /^(indian )?stocks?$/i.test(sub||'') ? 'kite' : /^us\b/i.test(sub||'') ? ((iWallets().find(w=>w.ccy==='USD')||{}).key || '') : '';
+let xIW = '', xIWSet = false;
+const xIWOn = () => (xMode==='expense' && isInvest(xCat)) || xIsLiq();
+const xIWKey = () => !xIWOn() ? '' : xIWSet ? xIW : iwDefault(xSub);
+const xIWUsd = () => { const w = iwByKey(xIWKey()); return !!w && w.ccy==='USD'; };
+// a US Stocks deposit (Investment › US Stocks): the dollars it bought go on the sheet's US Stocks row
+const xIsUsDep = () => xMode==='expense' && isInvest(xCat) && /^us\b/i.test(xSub||'');
+const xNeedUsd = () => xIsUsDep() || (xIWOn() && xIWUsd());
+// rate and GST for a US Stocks deposit: two quiet read-only rows under Dollars received
+function xUsdExtra(){
+  if (!xIsUsDep()) return '';
+  return `<div class="xfr xa-in xa-ro"><span class="k">Rate</span><span class="v xusd-r"></span></div><div class="xfr xa-in xa-ro"><span class="k">GST</span><span class="v xusd-g"></span></div>`;
+}
+function xUsdNote(el){ const root = el || $('#xsheet'); if (!root) return; const r = xUsdRate(), g = fxGst(xAmt());
+  const rate = r ? `₹${r.toFixed(2)}` : '—', gst = xAmt() > 0 ? fINR2(g) : '—';
+  $$('.xusd-r', root).forEach(n=>n.textContent = rate); $$('.xusd-g', root).forEach(n=>n.textContent = gst); }
+// GST on the currency conversion, worked out as the sheet's US Stocks tab does: 0.18% of the amount with GST inside it, ₹45 at the least
+const fxGst = a => a > 0 ? Math.max(45, Math.round(a * 0.0018 / 1.0018 * 100) / 100) : 0;
+// the exchange rate: what was converted (sent less GST) ÷ the dollars received
+const xUsdRate = () => { const u = Number(numPlain(xUsdV))||0, a = xAmt(); return xIsUsDep() && u > 0 && a > 0 ? (a - fxGst(a)) / u : 0; };
+const usWalletTxt = r => '';
+const xKiteToggle = () => '';
+const xKiteAddToggle = () => '';
+// the I-Wallet select on the form
+function xIWSelect(){
+  const k = xIWKey(), L = iWallets();
+  return `<select id="xIW" class="xiw" aria-label="I-Wallet"><option value="" ${k?'':'selected'}>None</option>${L.map(w=>`<option value="${esc(w.key)}" ${w.key===k?'selected':''}>${esc(w.name)}</option>`).join('')}</select><svg class="xiwdd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>`;
+}
+// an I-Wallet on Net Worth moved by delta, in its own currency (+ in, − out)
+async function iwMove(key, delta){
+  delta = Math.round((Number(delta)||0)*100)/100; if (!delta) return;
+  const w = iwByKey(key), f = v => w && w.ccy==='USD' ? usd.format(v) : fINR(v);
+  if (!w || w.amount==null){ toast('I-Wallet not updated — change it on Net Worth'); return; }
+  const after = Math.round((w.amount + delta) * 100) / 100;
+  if (after < 0){ toast(`${w.name} I-Wallet shows ${f(w.amount)} — update it on Net Worth`); return; }
+  try{ const r = await apiPost('setWallet', { key, amount:after }); w.amount = r && r.after!=null ? r.after : after; if (r && r.books) applyBooks(r.books);
+    if (D) save(LS.data, D); toast(`${w.name} I-Wallet ${delta<0?'−':'+'}${f(Math.abs(delta))} → ${f(w.amount)}`); refresh(false, true); }
+  catch(e){ toast('I-Wallet: ' + (e.message || 'could not update')); }
+}
+// the moves between what an entry did before and what it does now (an edit), one per I-Wallet touched
+function iwDiff(now, before){
+  const m = {}; [[now,1],[before,-1]].forEach(([x,s])=>{ if (x) m[x.key] = (m[x.key]||0) + s*x.amt; });
+  Object.entries(m).forEach(([k,v],i)=>{ if (Math.abs(v) >= 0.005) setTimeout(()=>iwMove(k, v), 1600 + i*1400); });
 }
 // Money back from an investment (Kite's quarterly settlement, a sale withdrawn…):
 // a Liquidation into the bank you last invested from
@@ -10554,13 +10618,15 @@ function openXSheet(e, mode, tpl){
   xEditing = e || null; xMode = mode || 'expense'; xKind = xMode;
   xFunI = null; xRfE = '';
   xSplitOn = false; xSplitV = ''; xSplitFrom = ''; xCbOn = false; xCbV = ''; xCbTo = '';
-  xRecPend = !e && tpl && tpl.rec || null; xKitePay = !e && tpl && tpl.kite || false; xDraftPend = !e && tpl && tpl.draft || null;
+  xRecPend = !e && tpl && tpl.rec || null; xKitePay = false; xDraftPend = !e && tpl && tpl.draft || null;
   const s = e || tpl || null;
   if (e && xMode==='expense' && e.amount < 0){ xMode = 'income'; }   // a refund is a minus expense
   const first = (k)=> (xAccounts().find(a=>accKind(a)===k)||{}).name || '';
   xExpr = s && s.amount ? String(Math.abs(s.amount)) : '';
   xDateV = s && s.date || todayISO();
-  xNoteV = s ? (s.note||'') : ''; xDescV = s ? (s.desc||'') : ''; xTagV = s && s.tag || ''; xSrcV = s && s.source || ''; xTaxV = s && s.tax ? String(s.tax) : '';
+  xNoteV = s ? (s.note||'') : ''; xDescV = s ? (s.desc||'') : ''; xTagV = s && s.tag || ''; xSrcV = s && s.source || ''; xTaxV = s && s.tax ? String(s.tax) : ''; xUsdV = s && s.usd ? String(s.usd) : '';
+  { const iw = e ? iwIn(e) : null, m = e ? IW_RE.exec(String(e.desc||'')) : null; xIWSet = !!e; xIW = iw ? iw.key : '';
+    if (iw && iwByKey(iw.key).ccy==='USD' && !xUsdV) xUsdV = String(Math.abs(iw.amt)); xDescV = iwStrip(xDescV); }   // the I-Wallet mark lives in Description, shown as the I-Wallet row instead
   xCat = s && s.category || ''; xSub = s && s.sub || '';
   xAcc = s && s.account || (xMode==='income' ? xIncomeAcc() : xExpenseAcc());
   const dF = DEF('tr.from'), dT = DEF('tr.to'), lt = xLastTr();
@@ -10619,11 +10685,13 @@ function wireCommon(el){
     if (xMode==='income' && !xEditing){ xAcc = xIncomeAcc(); if (!xType){ xType = xIncomeType(); if (xAsksCompany() && !xSrcV) xSrcV = lastSource(xType); } }
     if (xMode==='income' && !accByName(xAcc)) xAcc=''; xOpenCat=''; xErrMsg='';
     if (ADD_UI==='flow' && xField && !xFields().includes(xField)) xField='amount'; paintXSheet(); });
-  $$('.xchips [data-lq]', el).forEach(b=>b.onclick=()=>{ xCat = invCat(); xSub = b.dataset.lq; if (!/^stocks?$/i.test(xSub)) xKitePay = false; xErrMsg=''; paintXSheet(); });
+  $$('.xchips [data-lq]', el).forEach(b=>b.onclick=()=>{ xCat = invCat(); xSub = b.dataset.lq; xKitePay = /^(indian )?stocks?$/i.test(xSub); xErrMsg=''; paintXSheet(); });
   const kw = $('#xKw', el); if (kw) kw.onchange = ()=>{ xKitePay = kw.checked; };
+  const iws = $('#xIW', el); if (iws) iws.onchange = ()=>{ xIWSet = true; xIW = iws.value; const y = ($('#xsheet .xscroll')||{}).scrollTop; paintXSheet(); const sc = $('#xsheet .xscroll'); if (sc && y!=null) sc.scrollTop = y; };
   const bind = (id, set) => { const i = $('#'+id, el); if (i) i.oninput = ()=>set(i.value); };
-  bind('xDate', v=>xDateV=v); bind('xNote', v=>{ xNoteV=v; noteSuggest(el); }); bind('xDesc', v=>xDescV=v); bind('xSource', v=>xSrcV=v); bind('xTax', v=>xTaxV=numPlain(v));
+  bind('xDate', v=>xDateV=v); bind('xNote', v=>{ xNoteV=v; noteSuggest(el); }); bind('xDesc', v=>xDescV=v); bind('xSource', v=>xSrcV=v); bind('xTax', v=>xTaxV=numPlain(v)); bind('xUsd', v=>{ xUsdV=numPlain(v); xUsdNote(el); });
   const t = $('#xTax', el); if (t) commaInput(t, 'en-IN');
+  const ui = $('#xUsd', el); if (ui) commaInput(ui, 'en-US'); xUsdNote(el);
   const n = $('#xNote', el); if (n){ n.setAttribute('autocomplete','off');
     n.addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); xAfterNote(); } }); n.addEventListener('focus', ()=>noteSuggest(el)); n.addEventListener('blur', ()=>setTimeout(()=>{ const b=$('.xsug', el); if (b) b.remove(); }, 150)); }
   $$('[data-close]', el).forEach(b=>b.onclick=closeXSheet);
@@ -10704,10 +10772,10 @@ function pickCat(c, done){
 
 /* ===== layout 1: flow ===== */
 function xFields(){
-  if (xMode==='expense') return XLAYOUT==='a' ? ['date','amount','category','account','note','desc','tag'] : ['date','amount','note','category','account','desc','tag'];
+  if (xMode==='expense') return (XLAYOUT==='a' ? ['date','amount','category','account','note','desc','tag'] : ['date','amount','note','category','account','desc','tag']).concat(xIWOn() ? ['iw'] : [], xNeedUsd() ? ['usd'] : []);
   if (xMode==='transfer') return ['date','amount','from','to','note','desc'];
   if (xIsRefund()) return ['date','amount','type','refof','category','account','note','desc'];
-  if (xIsLiq()) return ['date','amount','type','category','account','note','desc'];
+  if (xIsLiq()) return ['date','amount','type','category','account','note','desc','iw'].concat(xNeedUsd() ? ['usd'] : []);
   return ['date','amount','type','account'].concat(xAsksCompany() ? ['source'] : [], ['note','desc','tax']);   // Tax paid last
 }
 // Company is only asked for salary
@@ -10728,7 +10796,7 @@ function xDropOpts(f){
 }
 function xLabel(f){
   return { date:'Date', amount:'Amount', refof:'Refund for', category: xIsLiq() ? 'From' : 'Category', account: xMode==='income' ? 'Into' : 'Paid via',
-    from:'From', to:'To', type:'Type', source:'Company', tax:'Tax paid', note:'Note', desc:'Description', tag:'Tag' }[f];
+    from:'From', to:'To', type:'Type', source:'Company', tax:'Tax paid', iw:'I-Wallet', usd: xIsLiq() ? 'Dollars withdrawn' : 'Dollars received', note:'Note', desc:'Description', tag:'Tag' }[f];
 }
 function xValue(f){
   const ph = t => `<span class="ph">${t}</span>`;
@@ -10748,6 +10816,8 @@ function xValue(f){
   if (f==='type') return xType ? esc(xType) : ph('Pick one');
   if (f==='source') return xSrcV ? esc(xSrcV) : ph('None');
   if (f==='tag') return xTagV ? esc(xTagV) : ph('optional');
+  if (f==='iw') return xIWSelect();
+  if (f==='usd') return `<input id="xUsd" inputmode="decimal" placeholder="${xEditing ? 'unchanged' : '$0.00'}" value="${xUsdV ? esc(groupNum(xUsdV,'en-US')) : ''}">`;
   if (f==='tax') return `<input id="xTax" inputmode="decimal" placeholder="optional" value="${xTaxV ? esc(groupNum(xTaxV,'en-IN')) : ''}">`;
   if (f==='note') return `<input id="xNote" placeholder="optional" enterkeyhint="next" value="${esc(xNoteV)}">`;
   if (f==='desc') return `<input id="xDesc" placeholder="optional" enterkeyhint="done" value="${esc(xDescV)}">`;
@@ -10977,19 +11047,19 @@ function xaBody(){
     const v = filled ? xValue(f) : ph(esc(xLabel(f)));
     return `<button class="xfr tap xa-chip ${xField===f?'on':''} ${ic?'':'noic'}" data-f="${f}">${ic}<span class="v">${v}</span></button>`;
   }).join('');
-  const boxes = fs.filter(f => f==='note' || f==='desc' || f==='tax' || f==='tag')   // Tag: optional, last, opens its pills
-    .map(f => { const has = { note:xNoteV, desc:xDescV, tax:xTaxV, tag:xTagV }[f];
-      return `<div class="xfr xa-in ${f==='tag' ? 'tap xa-tag' + (xField==='tag' ? ' on' : '') : ''}" data-f="${f}"><span class="k">${esc(xLabel(f))}</span><span class="v">${xValue(f)}</span><button type="button" class="xa-x ${has?'show':''}" aria-label="Clear ${esc(xLabel(f))}"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg></button></div>`; }).join('');
+  const boxes = fs.filter(f => f==='note' || f==='desc' || f==='tax' || f==='iw' || f==='usd' || f==='tag')   // Tag: optional, last, opens its pills
+    .map(f => { const has = { note:xNoteV, desc:xDescV, tax:xTaxV, usd:xUsdV, tag:xTagV }[f];   // iw: a select, no clear button
+      return `<div class="xfr xa-in ${f==='tag' ? 'tap xa-tag' + (xField==='tag' ? ' on' : '') : ''}" data-f="${f}"><span class="k">${esc(xLabel(f))}</span><span class="v">${xValue(f)}</span><button type="button" class="xa-x ${has?'show':''}" aria-label="Clear ${esc(xLabel(f))}"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg></button></div>` + (f==='usd' ? xUsdExtra() : ''); }).join('');
   return `<div class="xa"><div class="xfr tap xa-amt ${xField==='amount'?'on':''}" data-f="amount"><span class="v">${amt}</span></div>${xFunHtml()}
     <label class="xa-date"><span>${esc(xaDateLabel())}</span><input type="date" id="xDate" value="${esc(xDateV)}" aria-label="Date"></label>
-    <div class="xa-chips">${chips}</div><div class="xa-ins">${boxes}</div>${xExtrasHtml()}</div>`;
+    <div class="xa-chips">${chips}</div><div class="xa-ins">${boxes}</div>${xExtrasHtml()}${xKiteAddToggle()}${xKiteToggle()}</div>`;
 }
 function paintFlow(){
   const el = $('#xsheet');
   const rows = xFields().map(f=>`<div class="xfr ${xField===f?'on':''} ${xGridField(f)?'tap':''} ${xIsDrop(f)?'drop':''}" data-f="${f}"><span class="k">${esc(xLabel(f))}</span><span class="v">${xValue(f)}</span></div>`).join('');
-  const body = XLAYOUT==='a' ? xaBody() : `<div class="xform">${rows}</div>`;
+  const body = XLAYOUT==='a' ? xaBody() : `<div class="xform">${rows}</div>${xKiteAddToggle()}${xKiteToggle()}`;
   el.innerHTML = `<div class="grab"></div><div class="xhd"><h3>${esc(xTitle())}</h3><button data-close>Cancel</button></div>
-    <div class="xscroll">${xModeSeg()}${xErrHtml()}${body}${xKiteToggle()}
+    <div class="xscroll">${xModeSeg()}${xErrHtml()}${body}
       <div class="btnrow">${xEditing?`<button class="btn danger" data-del>Delete</button>`:''}<button class="btn" data-save ${xField==='amount'?'hidden':''}>Save</button></div>
       </div>${flowPanel()}`;   // no note under the buttons
   wireCommon(el); xFunWire(el);
@@ -11032,7 +11102,7 @@ function paintFlow(){
     if (k==='OK'){ if (xHasOp(xExpr)) xExpr = String(xAmt()); xNext(); return; }
     xKey(k); const v = $('.xfr[data-f="amount"] .v', el); if (v) v.innerHTML = xValue('amount'); xFreshMark(); xFunPaint(el); });
   $$('.xgrid [data-c]', el).forEach(b=>b.onclick=()=>pickCat(b.dataset.c, xNext));
-  $$('.xgrid [data-lq]', el).forEach(b=>b.onclick=()=>{ xCat = invCat(); xSub = b.dataset.lq; if (!/^stocks?$/i.test(xSub)) xKitePay = false; xNext(); });
+  $$('.xgrid [data-lq]', el).forEach(b=>b.onclick=()=>{ xCat = invCat(); xSub = b.dataset.lq; xKitePay = /^(indian )?stocks?$/i.test(xSub); xNext(); });
   $$('.xgrid [data-sub]', el).forEach(b=>b.onclick=()=>{ xSub=b.dataset.sub; xCat=xOpenCat||xCat; xOpenCat=''; xNext(); });
   $$('.xgrid [data-a]', el).forEach(b=>b.onclick=()=>{ const v=b.dataset.a;
     if (xField==='from'){ xFrom=v; if (xTo===v) xTo=''; xNext(); return; }
@@ -11148,7 +11218,11 @@ async function saveXSheet(){
         await saveMove('income', { date, account:cbInto, type, source:'', tax:0, remark:n, note:n, amount: cb }, null); }
       return;
     }
-    return saveMove('expense', { date, account:xAcc, category:xCat, sub:xSub, note, desc: xDescV.trim(), tag: xTagV, amount }, xEditing);
+    const usdP = xNeedUsd() && Number(xUsdV) > 0 ? { usd: Math.round(Number(xUsdV)*100)/100 } : {};   // dollars bought: the script puts them on the US Stocks row and in the INDmoney wallet
+    const iwW = iwByKey(xIWKey()), dol = Math.round((Number(xUsdV)||0)*100)/100;
+    if (iwW && iwW.ccy==='USD' && !(dol > 0)) return xErr(`Enter the dollars, or set I-Wallet to None.`, null, 3);
+    const desc = [xDescV.trim(), iwMark(iwW, dol)].filter(Boolean).join(' · ');
+    return saveMove('expense', { date, account:xAcc, category:xCat, sub:xSub, note, desc, tag: xTagV, amount, ...usdP }, xEditing);
   }
   if (xMode==='transfer'){
     if (!xFrom || !xTo) return xErr('Pick both accounts.', !xFrom ? 'from' : 'to', 2);
@@ -11159,7 +11233,9 @@ async function saveXSheet(){
   if (!xAcc) return xErr('Pick the account it went into.', 'account', 3);
   if (xType===XLIQ){
     if (!xSub) return xErr('Pick which investment it came from.', 'category', 3);
-    return saveMove('expense', { date, account:xAcc, category:invCat(), sub:xSub, note: note || 'Liquidation', desc: xDescV.trim(), amount:-amount }, xEditing);
+    const iwW = iwByKey(xIWKey()), dol = Math.round((Number(xUsdV)||0)*100)/100;
+    if (iwW && iwW.ccy==='USD' && !(dol > 0)) return xErr(`Enter the dollars, or set I-Wallet to None.`, null, 3);
+    return saveMove('expense', { date, account:xAcc, category:invCat(), sub:xSub, note: note || 'Liquidation', desc: [xDescV.trim(), iwMark(iwW, dol)].filter(Boolean).join(' · '), amount:-amount }, xEditing);
   }
   if (xType===XREFUND){
     if (!xCat) return xErr('Pick the category this refund is for.', 'category', 3);
@@ -11304,7 +11380,7 @@ async function saveMove(kind, rec, was, rq){   // rq: a retry from the banner { 
     if (t!=null && t===t0){ const nt = Math.round((t + rec.amount - was.amount)*100)/100, fx = v => String(v||'').replace(/(total\s*)₹?\s*[\d,]+(?:\.\d+)?/i, '$1' + fINR(nt));
       rec.note = fx(rec.note); if (rec.remark!=null) rec.remark = fx(rec.remark); }
   }
-  const draftDone = was ? null : rq ? (rq.draftId || null) : xDraftPend, recDone = was || rq ? null : xRecPend, kiteDone = !was && !rq && xKitePay && /^(indian )?stocks?$/i.test(rec.sub||'');   // only a Stocks liquidation comes out of the Kite wallet
+  const draftDone = was ? null : rq ? (rq.draftId || null) : xDraftPend, recDone = was || rq ? null : xRecPend, kiteDone = !was && !rq && xKitePay && /^(indian )?stocks?$/i.test(rec.sub||'') && !!kiteWallet();   // only a Stocks liquidation comes out of the Kite wallet
   const d = xd(), key = kind==='expense' ? 'entries' : kind==='income' ? 'incomes' : 'transfers';
   const list = d[key] = d[key] || [];
   let tmp = null, prev = null;
@@ -11323,11 +11399,12 @@ async function saveMove(kind, rec, was, rq){   // rq: a retry from the banner { 
     held = false; xPending--; xSeq++;
     applyBooks(reply && reply.books); save('inv.exp', X);
     const what = kind==='transfer' ? `${rec.from} → ${rec.to}` : kind==='income' ? `${rec.type} into ${rec.account}` : rec.category;
-    const us = reply && reply.us && !reply.us.existed ? ` · ${rec.amount<0?'withdrawal':'transfer'} added to US Stocks` : '';
+    const us = (reply && reply.us && !reply.us.existed ? ` · ${rec.amount<0?'withdrawal':'transfer'} added to US Stocks` : '') + usWalletTxt(reply);
     toast(`${was?'Updated':'Saved'} · ${what} ${fINR2(Math.abs(rec.amount))}` + (kind==='expense' ? budgetAlert(rec, was ? prev : null) : '') + us);
     if (recDone) recMarkDone(recDone.id, recDone.ym);
     if (kind==='expense' && !rq){ const self = was || tmp, why = oddCheck(rec, self); oddNote(rec, why, was ? prev : null); if (why.some(w=>w.mosque)) setTimeout(()=>toast('⚠ Mosque goes under Donation › Sadka, not Interest or Zakat'), 1800); paintDfab(); if (activeView==='spend') renderSpend(); }
     if (kiteDone && rec.amount < 0) setTimeout(()=>kiteWalletDown(Math.abs(rec.amount)), 1600);
+    if (kind==='expense') iwDiff(iwIn(rec), was ? iwIn(prev) : null);   // the I-Wallet follows the entry (an edit by the difference)
     loadExpenses(true);                        // rows below an insert have moved; re-read them
   }catch(e){
     if (held){ held = false; xPending--; xSeq++; }
@@ -11355,7 +11432,8 @@ async function delEntry(kind, e, cid){
   try{
     const reply = await qSend(op);
     xPending--; xSeq++;
-    toast('Deleted'); applyBooks(reply && reply.books); loadExpenses(true);
+    toast('Deleted' + usWalletTxt(reply)); applyBooks(reply && reply.books); loadExpenses(true);
+    if (kind==='expense') iwDiff(null, iwIn(e));   // undo what it did to an I-Wallet
   }catch(err){ xPending--; xSeq++; list.splice(Math.max(0,i), 0, e); save('inv.exp', X); rerenderSpendViews(); qFail(op, err); if (!xLoading) loadExpenses(true); }
 }
 
@@ -11536,7 +11614,9 @@ async function selDelete(){
   try{
     const reply = await apiPost('deleteMany', { items: items.map(x=>({ kind:x.kind, row:x.e.row, date:x.e.date, amount:x.e.amount, account:x.e.account, from:x.e.from, to:x.e.to })) });
     xPending--; xSeq++;
-    toast(`Deleted ${items.length} · ${fINR2(total)}`); applyBooks(reply && reply.books); loadExpenses(true);
+    toast(`Deleted ${items.length} · ${fINR2(total)}` + usWalletTxt(reply)); applyBooks(reply && reply.books); loadExpenses(true);
+    { const m = {}; items.forEach(x=>{ const v = x.kind==='expense' ? iwIn(x.e) : null; if (v) m[v.key] = (m[v.key]||0) + v.amt; });
+      Object.entries(m).forEach(([k,v],i)=>setTimeout(()=>iwMove(k, -v), 1500 + i*1400)); }
   }catch(err){
     xPending--; xSeq++;
     gone.sort((a,b)=>a.i-b.i).forEach(g=>g.x.pool.splice(Math.max(0,g.i), 0, g.x.e));

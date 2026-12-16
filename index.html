@@ -3078,7 +3078,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-15c';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-16a';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9812,8 +9812,14 @@ function cbTo(name){ let w = (PREF.cbTo||{})[name]; if (w==='__card') return nul
   if (w==null && /icici/i.test(name||'')) w = (xAccounts().find(x=>accKind(x)==='wallet' && /amazon\s*pay/i.test(x.name))||{}).name;
   const a = w && accByName(w); return a && accKind(a)==='wallet' ? w : null; }
 const cbTagged = (i, name) => new RegExp('·\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*$').test(String(i.note||i.remark||''));
+// a card's cashback: entries on the card itself, plus every Cashback entry into the wallet it pays into (Amazon Pay for
+// ICICI A-Pay) — tagged by Update total, logged from an email (source = the card), or added by hand with no source.
+// Only a wallet entry whose source names something else stays out. So a cashback added on the wallet already counts
+// toward the card's total, and the next "Update total" adds only what's new beyond it (never twice).
+const cbNorm = v => String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function cbList(name){ const w = cbTo(name);
-  return (((xd()||{}).incomes)||[]).filter(i=>isCashback(i.type) && i.amount>0 && (i.account===name || (i.account===w && cbTagged(i, name)))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0); }
+  return (((xd()||{}).incomes)||[]).filter(i=>isCashback(i.type) && i.amount>0 && (i.account===name
+    || (w && i.account===w && (cbTagged(i, name) || !i.source || cbNorm(i.source)===cbNorm(name))))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0); }
 const cbTotalOf = i => { const m = /total\s*₹?\s*([\d,]+(?:\.\d+)?)/i.exec(String(i.note||i.remark||'')); return m ? Number(m[1].replace(/,/g,'')) : null; };
 // the last running total, plus cashback logged since without a total (expected cashback added
 // with a purchase) — so the next total only counts what's new beyond both

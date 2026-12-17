@@ -1561,7 +1561,7 @@ html[data-theme=dark] .bkpill .bk-ic.iq,html[data-theme=dark] .zqh .bk-ic.iq{bac
 .cbk .lr.sub{padding-left:28px;font-size:14px}.cbk .lr.sub span{color:var(--ink-2)}
 .cbk .lst .more{display:block;width:100%;text-align:center;border:0;border-top:.5px solid var(--hairline);background:none;color:var(--blue);font-size:14px;padding:12px 0 10px;cursor:pointer}
 /* Cashback on a card's page: one summary row (opens the Cashback page), then this cycle and its spend */
-.cbd3{margin:0 16px 18px}.ccpg ~ .cbk.cbd3{margin-bottom:0}.cbd3 .hd{padding:14px 8px 8px}
+.cbd3{margin:0 16px 18px}.ccpg ~ .cbk.cbd3,html[data-ui=black] .cbk.cbd3.zint{margin-bottom:0}.cbd3 .hd{padding:14px 8px 8px}
 .cbd3 .rw{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;background:var(--canvas);border-radius:var(--r-card);padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cbd3 .ic,.cbp .who .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent);flex:none}.cbd3 .ic svg{width:19px;height:19px}
 .cbd3 .pr span{display:block;font-size:11.5px;color:var(--ink-2)}.cbd3 .pr b{display:block;font-size:16px;font-weight:600;margin-top:2px;color:var(--ink)}
@@ -1587,6 +1587,7 @@ html[data-ui=black] .cbp .big{font-family:var(--font-serif);font-weight:400;lett
 .cbp .r .n{font-size:15px}.cbp .r .m{font-size:12px;color:var(--ink-2);margin-top:2px}.cbp .r .v{margin-left:auto;text-align:right}.cbp .r .v b{font-size:15px;font-weight:600;color:var(--up)}
 .cbp .r.pend .n{color:var(--ink-2)}.cbp .r .tag{font-size:10.5px;font-weight:600;color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent);padding:3px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
 .cbp .r .zpend{font-style:normal;font-size:12.5px;font-weight:600;color:#c77700;background:rgba(255,159,10,.16);padding:3px 9px;border-radius:999px}html[data-theme=dark] .cbp .r .zpend{color:#ffb340}   /* amber, like Books' Mismatch */
+.zint .hd .zpend.zt{font-style:normal;font-weight:600;color:#c77700;background:rgba(255,159,10,.16);border-radius:999px;font-size:11px;padding:2px 8px;margin-left:8px;vertical-align:2px;letter-spacing:0;text-transform:none}html[data-theme=dark] .zint .hd .zpend.zt{color:#ffb340}
 .cbp .r .zpend.zt{font-size:10.5px;padding:2px 7px;margin-left:7px;vertical-align:1px}
 .cbp .r.sub{padding-left:28px}.cbp .r.sub .m{margin:0}
 /* credit card: Spending */
@@ -3114,7 +3115,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-17m';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-17o';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -10178,9 +10179,9 @@ function ziBankHtml(a, p){ p = p || {};
   const cPend = pend ? `<div class="cyc" role="button" tabindex="0" data-ziq="${next}"><span>${short(next)} · due</span><b class="num money" style="color:var(--ink-3)">Pending</b><small>${next===due ? 'Due now' : 'From 25 ' + qMon(next)} · tap to add</small><i class="cpen">${CB_PEN}</i></div>` : '';
   const nFy = qs.filter(r=>qFY(r.date)===fy).length;
   const cFy = `<div><span>${esc(fy)} so far</span><b class="num money">${fINR2(fySum)}</b><small>${nFy} quarter${nFy===1?'':'s'}</small></div>`;
-  return `<div class="cbk cbd3 zint"><div class="hd"><h2>Interest</h2>${pend ? `<button class="hadd" data-ziq="${next}">${PLUS_I}Add ${short(next)}</button>` : ''}</div>
-    <div class="rw" data-zipage role="button" tabindex="0">${xtTile('Interest')}<span class="pr"><span>All time</span><b class="num money">${fINR2(all)}</b></span>${cbSpark(qs.map(r=>r.v[col]||0).slice(-8))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
-    <div class="cbc">${pend ? cPend + cLast : cLast + cFy}</div></div>`;
+  // a quarter whose credit date has come shows as due (amber) by the title; adding it is the + button
+  return `<div class="cbk cbd3 zint"><div class="hd"><h2>Interest${pend && due ? `<em class="zpend zt">${short(next)} due</em>` : ''}</h2>${pend ? `<button class="hadd" data-ziq="${next}">${PLUS_I}Add ${short(next)}</button>` : ''}</div>
+    <div class="rw" data-zipage role="button" tabindex="0">${xtTile('Interest')}<span class="pr"><span>All time</span><b class="num money">${fINR2(all)}</b></span>${cbSpark(qs.map(r=>r.v[col]||0).slice(-8))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div></div>`;
 }
 // a bank's Interest page (from its page): all time, this FY, the quarters as bars, then every quarter (tap to edit)
 function ziBankPage(p){

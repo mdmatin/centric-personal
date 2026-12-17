@@ -1560,6 +1560,32 @@ html[data-theme=dark] .bkpill .bk-ic.iq,html[data-theme=dark] .zqh .bk-ic.iq{bac
 .cbk .lr .cbch{margin-left:auto;margin-right:6px;display:grid;place-items:center;color:var(--ink-3)}.cbk .lr .cbch svg{width:14px;height:14px;transition:transform .2s}.cbk .lr .cbch.open svg{transform:rotate(180deg)}
 .cbk .lr.sub{padding-left:28px;font-size:14px}.cbk .lr.sub span{color:var(--ink-2)}
 .cbk .lst .more{display:block;width:100%;text-align:center;border:0;border-top:.5px solid var(--hairline);background:none;color:var(--blue);font-size:14px;padding:12px 0 10px;cursor:pointer}
+/* Cashback on a card's page: one summary row (opens the Cashback page), then this cycle and its spend */
+.cbd3{margin:0 16px 18px}.ccpg ~ .cbk.cbd3{margin-bottom:0}.cbd3 .hd{padding:14px 8px 8px}
+.cbd3 .rw{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;background:var(--canvas);border-radius:var(--r-card);padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cbd3 .ic,.cbp .who .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent);flex:none}.cbd3 .ic svg{width:19px;height:19px}
+.cbd3 .pr span{display:block;font-size:11.5px;color:var(--ink-2)}.cbd3 .pr b{display:block;font-size:16px;font-weight:600;margin-top:2px;color:var(--ink)}
+.cbd3 svg.sp{width:84px;height:34px;margin-left:auto;flex:none;overflow:visible}.cbd3 .cbchv{width:16px;height:16px;flex:none;color:var(--ink-3)}
+.cbd3 .cbc{display:flex;gap:8px;margin-top:10px}.cbd3 .cbc>div{flex:1;min-width:0;background:var(--canvas);border-radius:16px;padding:11px 12px;position:relative;text-align:left}.cbd3 .cbc>.cyc{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cbd3 .cbc span{display:block;font-size:11.5px;color:var(--ink-2)}.cbd3 .cbc b{display:block;font-size:17px;font-weight:600;margin-top:2px;color:var(--ink)}.cbd3 .cbc b.up{color:var(--up)}.cbd3 .cbc small{display:block;font-size:11.5px;color:var(--ink-2);margin-top:1px}
+.cbd3 .cbc .cpen{position:absolute;right:12px;top:11px;color:var(--ink-3);line-height:0}.cbd3 .cbc .cpen svg{width:15px;height:15px}
+.cbd3 .cbform{margin:10px 0 0!important}
+/* the Cashback page */
+.cbp .hero{margin:8px 16px 0;background:var(--canvas);border-radius:var(--r-card);padding:18px 18px 16px}
+.cbp .who{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-2)}.cbp .who .ic{width:30px;height:30px}.cbp .who .ic svg{width:15px;height:15px}
+.cbp .k{font-size:12px;color:var(--ink-2);margin-top:14px}.cbp .big{font-family:var(--font-disp);font-size:34px;font-weight:600;letter-spacing:-1px;line-height:1.12}.cbp .sub{font-size:12.5px;color:var(--ink-2)}
+html[data-ui=black] .cbp .big{font-family:var(--font-serif);font-weight:400;letter-spacing:-.7px}html[data-ui=black] .cbp .big .bcs{font-family:var(--font-disp);font-weight:700}html[data-ui=black] .cbp .big .bdc{color:var(--ink-3)}
+.cbp .st3{display:flex;margin-top:16px;padding-top:14px;border-top:.5px solid var(--hairline)}.cbp .st3>div{flex:1}.cbp .st3>div:nth-child(2){text-align:center}.cbp .st3>div:last-child:not(:first-child){text-align:right}
+.cbp .st3 span{display:block;font-size:11.5px;color:var(--ink-2)}.cbp .st3 b{font-size:16px;font-weight:600;display:block;margin-top:3px}
+.cbp .ch{display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:18px;padding-top:14px}.cbp .ch .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.cbp .ch em{font-style:normal;font-size:9px;color:var(--ink-3);margin-bottom:3px}.cbp .ch i{width:100%;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--up) 28%,transparent)}.cbp .ch .on i{background:var(--up)}.cbp .ch .on em{color:var(--ink);font-weight:600}
+.cbp .bl{display:flex;gap:5px;margin-top:5px}.cbp .bl span{flex:1;text-align:center;font-size:9.5px;color:var(--ink-3)}
+.cbp .sh{display:flex;justify-content:space-between;align-items:baseline;padding:22px 24px 8px}.cbp .sh h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2);font-weight:600;margin:0}.cbp .sh .hadd{font-size:14px;color:var(--blue);padding:0}
+.cbp .lst{margin:0 16px 30px;background:var(--canvas);border-radius:var(--r-card);overflow:hidden}
+.cbp .r{display:flex;align-items:center;gap:12px;padding:13px 16px}.cbp .r[data-mv],.cbp .r[data-cbm],.cbp .r[data-cbpadd]{cursor:pointer}.cbp .r+.r{border-top:.5px solid var(--hairline)}
+.cbp .r .n{font-size:15px}.cbp .r .m{font-size:12px;color:var(--ink-2);margin-top:2px}.cbp .r .v{margin-left:auto;text-align:right}.cbp .r .v b{font-size:15px;font-weight:600;color:var(--up)}
+.cbp .r.pend .n{color:var(--ink-2)}.cbp .r .tag{font-size:10.5px;font-weight:600;color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent);padding:3px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.cbp .r.sub{padding-left:28px}.cbp .r.sub .m{margin:0}
 /* credit card: Spending */
 .ccsp{padding:16px}
 .ccsp .cctop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -2747,6 +2773,8 @@ html[data-ui=black] .bkc::before{content:'';position:absolute;right:-26px;bottom
 html[data-ui=black] .bkc-t{display:flex;align-items:center;gap:10px;min-width:0}
 html[data-ui=black] .bkc .tile{width:28px!important;height:28px!important;flex:0 0 28px;color:#f3f1ec!important;background:radial-gradient(120% 120% at 30% 20%,#2c2c30,#121214 70%)!important;border:0!important;border-radius:50%!important;box-shadow:-1px -1px 3px rgba(255,255,255,.04),2px 3px 6px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)!important}
 html[data-ui=black] .bkc .tile svg{width:14px;height:14px}
+/* Activity & category lists: the icon takes its category's colour (same hue as its bars); the tile stays as it is */
+html[data-ui=black] :is(.trow,.prow) .tile.us.us.us{color:var(--pc0)!important}html[data-ui=black] :is(.trow,.prow) .tile.rt.rt.rt{color:var(--pc1)!important}html[data-ui=black] :is(.trow,.prow) .tile.lq.lq.lq{color:var(--pc2)!important}html[data-ui=black] :is(.trow,.prow) .tile.in.in.in{color:var(--pc3)!important}html[data-ui=black] :is(.trow,.prow) .tile.mf.mf.mf{color:var(--pc4)!important}html[data-ui=black] :is(.trow,.prow) .tile.pk.pk.pk{color:var(--pc5)!important}html[data-ui=black] :is(.trow,.prow) .tile.cr.cr.cr{color:var(--pc6)!important}html[data-ui=black] :is(.trow,.prow) .tile.gd.gd.gd{color:var(--pc7)!important}html[data-ui=black] :is(.trow,.prow) .tile.bk.bk.bk{color:var(--pc8)!important}html[data-ui=black] :is(.trow,.prow) .tile.ep.ep.ep{color:var(--pc9)!important}html[data-ui=black] :is(.trow,.prow) .tile.bu.bu.bu{color:var(--pc15)!important}html[data-ui=black] :is(.trow,.prow) .tile.ch.ch.ch{color:var(--pc11)!important}html[data-ui=black] :is(.trow,.prow) .tile.mg.mg.mg{color:var(--pc12)!important}html[data-ui=black] :is(.trow,.prow) .tile.lm.lm.lm{color:var(--pc13)!important}html[data-ui=black] :is(.trow,.prow) .tile.br.br.br{color:var(--pc14)!important}
 html[data-ui=black] .bkc-n{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#e9e6df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-ui=black] .bkc-k{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:2px}
 html[data-ui=black] .bkc-v{font-family:var(--font-serif);font-size:18px;color:#f6f3ec;white-space:nowrap}
@@ -3084,7 +3112,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-17i';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-17k';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6344,7 +6372,7 @@ function stepper(p){
 // a ticker's page is titled by its asset type (US Stocks, Gold…); the ticker itself is on the card
 function holdTitle(t){ const h = ((D && D.data && D.data.holdings) || []).find(x=>String(x.ticker)===String(t)); const c = h && h.category; return c ? (CAT_LABEL[c] || c) : t; }
 function pageTitle(p){ return p.kind==='league' ? 'XIRR League' : p.kind==='xsearch' ? 'Search' : p.kind==='platlist' ? 'Platforms' : p.kind==='bklist' ? 'Buckets' : p.kind==='holding' ? holdTitle(p.ticker) : p.kind==='bucket' ? p.bucket : p.kind==='dividends' ? 'Dividends'
-  : p.kind==='invyr' ? 'Invested' : p.kind==='tags' ? 'Tags' : p.kind==='expcat' || p.kind==='inccat' ? 'Category' : p.kind==='expsub' || p.kind==='incsub' ? 'Sub-category' : p.kind==='exptag' ? 'Tag' : p.kind==='budgets' ? 'Budgets' : p.kind==='acct' ? accPageTitle(p.acc) : p.kind==='zakat' ? 'Zakat' : p.kind==='interest' ? 'Interest' : p.kind==='intq' ? 'Interest' : p.kind==='constr' ? 'Construction' : p.kind==='epf' ? 'Assets' : p.kind==='nps' ? 'Assets' : p.kind==='tax' ? 'Tax' : p.kind==='books' ? 'Books' : p.kind==='bklog' ? 'Activity log'
+  : p.kind==='invyr' ? 'Invested' : p.kind==='tags' ? 'Tags' : p.kind==='expcat' || p.kind==='inccat' ? 'Category' : p.kind==='expsub' || p.kind==='incsub' ? 'Sub-category' : p.kind==='exptag' ? 'Tag' : p.kind==='budgets' ? 'Budgets' : p.kind==='acct' ? accPageTitle(p.acc) : p.kind==='zakat' ? 'Zakat' : p.kind==='interest' ? 'Interest' : p.kind==='intq' ? 'Interest' : p.kind==='constr' ? 'Construction' : p.kind==='epf' ? 'Assets' : p.kind==='nps' ? 'Assets' : p.kind==='tax' ? 'Tax' : p.kind==='books' ? 'Books' : p.kind==='bklog' ? 'Activity log' : p.kind==='cashback' ? 'Cashback'
   : p.kind==='accform' ? (p.acc ? 'Edit account' : 'New account') : p.kind==='profile' ? 'Profile' : p.kind==='defaults' ? 'Defaults' : p.kind==='recurring' ? 'Recurring' : p.kind==='recdetail' ? 'Details' : p.kind==='recform' ? (p.id ? 'Edit recurring' : 'New recurring') : p.platform; }
 // Payouts logged on the US Stocks tab for one ticker, newest first
 function divsFor(ticker){
@@ -6391,7 +6419,7 @@ function renderPage(){
   const body = p.kind==='league' ? leagueBody(p) : p.kind==='platlist' ? '<div class="card tight" id="pgPlatList"></div>' : p.kind==='bklist' ? '<div class="card tight" id="pgBkList"></div>' : p.kind==='holding' ? holdingBody(p.ticker) : p.kind==='dividends' ? dividendsBody(p.ticker, p.platform)
     : p.kind==='invyr' ? invYrBody(p) : p.kind==='incsub' ? incsubBody(p) : p.kind==='expcat' ? withAcf(p, ()=>expcatBody(p)) : p.kind==='expsub' ? withAcf(p, ()=>expsubBody(p)) : p.kind==='exptag' ? exptagBody(p) : p.kind==='tags' ? tagsBody(p) : p.kind==='inccat' ? inccatBody(p) : p.kind==='budgets' ? budgetsBody(p) : p.kind==='acct' ? accBody(p) : p.kind==='zakat' || p.kind==='interest' ? ziPageBody(p) : p.kind==='intq' ? ziQBody(p) : p.kind==='constr' ? constrBody(p) : p.kind==='epf' ? epfBody(p) : p.kind==='nps' ? npsBody(p) : p.kind==='tax' ? taxBody(p) : p.kind==='books' ? booksBody() : p.kind==='bklog' ? bkLogBody()
     : p.kind==='accform' ? accFormBody(p) : p.kind==='profile' ? profileBody() : p.kind==='defaults' ? defaultsBody() : p.kind==='recurring' ? recurringBody()
-    : p.kind==='recform' ? recFormBody(p) : p.kind==='xsearch' ? xSearchBody(p) : p.kind==='recdetail' ? recDetailBody(p) : p.kind==='bucket' ? bucketBody(p.bucket) : platformBody(p.platform);
+    : p.kind==='recform' ? recFormBody(p) : p.kind==='xsearch' ? xSearchBody(p) : p.kind==='recdetail' ? recDetailBody(p) : p.kind==='cashback' ? cbPageBody(p) : p.kind==='bucket' ? bucketBody(p.bucket) : platformBody(p.platform);
   const asSheet = p.kind==='profile' && pageStack.length===1;
   $('#page').innerHTML = asSheet ? `<div class="pg-head sheethd"><div class="pg-title">Profile</div><button class="pg-done" id="pgBack">Done</button></div>` + body : `<div class="pg-head">
       <button class="pg-back${/^(expcat|expsub|exptag|inccat|incsub)$/.test(p.kind) ? ' pb-short' : ''}" id="pgBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span>${esc(back)}</span></button>
@@ -6413,6 +6441,7 @@ function renderPage(){
       $$('#page [data-step]').forEach(b=>b.onclick=()=>pgSlide && pgSlide(Number(b.dataset.step))); }
     wireAccPage(p); wireCashback(p); wirePots(p); $$('#page [data-ziq]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.ziq));
     $$('#page [data-zie]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.zie)); return; }
+  if (p.kind==='cashback'){ wireCbPage(p); return; }
   if (p.kind==='zakat' || p.kind==='interest'){ wireZiPage(p); return; }
   if (p.kind==='intq'){ wireZiQ(p); return; }
   if (p.kind==='constr'){ wireConstr(p); return; }
@@ -9885,14 +9914,77 @@ function cashbackHtml(a, p){
         <div class="btns"><button class="cancel" data-cbx>Cancel</button><button class="save" data-cbsave>Save</button></div></div>`;
     }
   }
-  return `<div class="cbk"><div class="hd"><h2>Cashback</h2>${form ? '' : `<button class="hadd" data-cbadd>${mode==='total' ? 'Update total' : PLUS_I + 'Add'}</button>`}</div>
-    <div class="cbx">${(()=>{ const lt = cbLastTotal(a.name), all = lt ? lt.total + lt.since : got.reduce((x,i)=>x+i.amount,0);
-      return `<div class="st"><div><span>All time</span><b class="num money">${all > 0 ? fINR(all) : '—'}</b></div><div><span>${yr} so far</span><b class="num money">${fINR(yearSum)}</b></div>${bill ? `<div><span>Last bill · ${esc(fDate(cbDue(a, lastB)))}</span><b class="num money ${byM[lastB]?'up':''}">${byM[lastB] ? fINR(byM[lastB]) : '—'}</b></div>` : `<div><span>This month</span><b class="num money ${tm?'up':''}">${tm ? fINR(tm) : '—'}</b></div>`}</div>`; })()}
-    ${L.length ? `<div class="bars">${vals.map((x,i)=>`<i class="${i===5?'cur':''}" style="height:${x ? Math.max(4, x/mx*100) : 2}%"></i>`).join('')}</div>
-    <div class="bl">${months.map(m=>`<span>${bill ? esc(fDate(cbDue(a, m)).replace(/ \d{4}$/,'')) : esc(ymShort(m).slice(0,3))}</span>`).join('')}</div>` : ''}
-    ${rows ? `<div class="lst">${rows}${allM.length > 1 ? `<button class="more" data-cball>${p.cbAll ? 'Show fewer' : 'Show all ' + Math.min(12, allM.length) + (bill ? ' cycles' : ' months')}</button>` : ''}</div>` : ''}</div>
+  // the summary row (opens the Cashback page), then this cycle's cashback (tap to edit) and this cycle's spend
+  const S = cbStats(a), c = S.cur, crate = c.sp > 0 ? c.cb / c.sp * 100 : null;
+  const one = c.es.length===1 && c.es[0].row!=null ? c.es[0] : null;   // tap: edit that entry, else add one
+  return `<div class="cbk cbd3"><div class="hd"><h2>Cashback</h2>${form ? '' : `<button class="hadd" data-cbadd>${mode==='total' ? 'Update total' : PLUS_I + 'Add'}</button>`}</div>
+    <div class="rw" data-cbpage role="button" tabindex="0"><span class="ic">${CB_COIN}</span><span class="pr"><span>All time</span><b class="num money">${S.all > 0 ? fINR2(S.all) : '—'}</b></span>${cbSpark(S.P.filter(x=>!x.open).slice(-8).map(x=>x.cb))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="cbc"><div class="cyc" role="button" tabindex="0" ${one ? `data-mv="income:${one.row}"` : 'data-cbadd'}><span>${S.bill ? 'This cycle · ' + esc(cbSd(c.to)) : 'This month'}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>
+      <div><span>Spent this ${S.bill ? 'cycle' : 'month'}</span><b class="num money">${c.sp > 0 ? fINR2(c.sp) : '—'}</b><small>${crate!=null ? crate.toFixed(1) + '% back' : 'No spends yet'}</small></div></div>
     ${form || ''}
   </div>`;
+}
+const CB_COIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1.2 1.7 2.8 2 2.8.8 2.8 2-1.2 2-2.8 2c-1.3 0-2.4-.5-2.9-1.5M12 6.3v1.5M12 16.2v1.5"/></svg>';
+const CB_PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const cbSd = d => { const x = new Date(d + 'T00:00:00'); return x.getDate() + ' ' + x.toLocaleString('en-US',{month:'short'}); };   // 15 Dec
+// a card's cashback in periods (its bills, or months): the last 12, oldest first, each with its cashback, entries and the
+// card's spend in it. cur: the period in progress when something is logged for it, else the latest one.
+function cbStats(a){
+  const L = cbList(a.name), mode = cbMode(a.name), bill = mode==='bill', T = todayISO(), yr = T.slice(0,4), ym = ymNow();
+  const got = L.filter(i=>i.date<=T), lt = cbLastTotal(a.name), all = lt ? lt.total + lt.since : got.reduce((x,i)=>x+i.amount,0);
+  const year = got.filter(i=>i.date.slice(0,4)===yr).reduce((t,i)=>t+i.amount,0);
+  const ex = accMoves(a.name).filter(m=>m.kind==='expense');
+  const spend = (f, t) => Math.round(ex.filter(m=>m.date>f && m.date<=t).reduce((x,m)=>x-m.amt,0)*100)/100;
+  const per = (m, from, to, open) => { const es = L.filter(i=>i.date.slice(0,7)===m); return { m, from, to, open, es, cb: Math.round(es.reduce((t,i)=>t+i.amount,0)*100)/100, sp: spend(from, to < T ? to : T) }; };
+  let P, nextDue = null;
+  if (bill){ const last = cbBills(a,1)[0], nx = ymAdd(last,1); nextDue = cbDue(a, nx);
+    P = []; for (let k=11;k>=0;k--){ const m = ymAdd(last,-k); P.push(per(m, cbDue(a, ymAdd(m,-1)), cbDue(a, m), false)); }
+    P.push(per(nx, cbDue(a, last), nextDue, true)); }
+  else { P = []; for (let k=11;k>=0;k--){ const m = ymAdd(ym,-k); P.push(per(m, m + '-00', m + '-32', m===ym)); } }
+  const op = P[P.length-1], cur = !bill || op.es.length ? op : P[P.length-2];
+  return { L, mode, bill, all, year, yr, P, cur, nextDue };
+}
+// the summary row's trend: a smooth line with a soft fill, ending on a dot
+function cbSpark(v){
+  if (v.length < 2) return '';
+  const mx = Math.max(1, ...v), mn = Math.min(...v), W = 84, H = 34, X = i => 2 + i/(v.length-1)*(W-6), Y = x => H - 4 - (x-mn)/Math.max(1, mx-mn)*(H-12);
+  const P = v.map((x,i)=>[X(i), Y(x)]); let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+  for (let i=1;i<P.length;i++){ const [x0,y0] = P[i-1], [x1,y1] = P[i], cx = ((x0+x1)/2).toFixed(1); d += ` C${cx} ${y0.toFixed(1)} ${cx} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+  const [lx, ly] = P[P.length-1], area = d + ` L${lx.toFixed(1)} ${H} L${P[0][0].toFixed(1)} ${H} Z`;
+  return `<svg class="sp" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="cbsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--up)" stop-opacity=".32"/><stop offset="1" stop-color="var(--up)" stop-opacity="0"/></linearGradient><linearGradient id="cbsl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--up)" stop-opacity=".35"/><stop offset="1" stop-color="var(--up)"/></linearGradient></defs>`
+    + [0.33,0.66].map(f=>`<line x1="0" x2="${W}" y1="${(H*f).toFixed(1)}" y2="${(H*f).toFixed(1)}" stroke="var(--hairline)" stroke-width=".6" stroke-dasharray="2 3"/>`).join('')
+    + `<path d="${area}" fill="url(#cbsg)"/><path d="${d}" fill="none" stroke="url(#cbsl)" stroke-width="1.8" stroke-linecap="round"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="5.5" fill="var(--up)" opacity=".18"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.6" fill="var(--up)"/></svg>`;
+}
+// the Cashback page (from a card's page): all time, this cycle, 12 bars, then every cycle (tap one to edit it)
+function cbPageBody(p){
+  const a = accByName(p.acc); if (!a) return '<div class="pg-load">Account not found</div>';
+  const S = cbStats(a), c = S.cur, bill = S.bill, mx = Math.max(1, ...S.P.map(x=>x.cb)), bars = S.P.filter(x=>!x.open || x.cb);
+  const how = bill ? 'credited on each bill' : S.mode==='total' ? 'from the card app’s total' : 'logged each month';
+  const lab = x => bill ? `${cbSd(x.from)} – ${cbSd(x.to)}` : ymLabel(x.m);
+  const row = x => { const one = x.es.length===1 && x.es[0].row!=null, many = x.es.length>1, open = many && (p.cbOpen||[]).includes(x.m);
+    const tap = one ? `data-mv="income:${x.es[0].row}"` : many ? `data-cbm="${x.m}"` : x.open ? 'data-cbpadd' : '';
+    const sub = x.open && !x.cb ? (x.sp > 0 ? `Spent ${fINR2(x.sp)} so far` : 'No spends yet') : x.sp > 0 ? `Spent ${fINR2(x.sp)} · Returns ${(x.cb/x.sp*100).toFixed(1)}%` : '';
+    return `<div class="r${x.open && !x.cb ? ' pend' : ''}" ${tap} role="button"><div><div class="n">${esc(lab(x))}${x.open && bill ? '<span class="tag">In progress</span>' : ''}</div>${sub ? `<div class="m num money">${sub}</div>` : ''}</div>
+      <div class="v"><b class="num money" ${x.cb ? '' : 'style="color:var(--ink-3)"'}>${x.cb ? '+' + fINR2(x.cb) : '—'}</b></div></div>`
+      + (open ? x.es.filter(e=>e.row!=null).map(e=>`<div class="r sub" data-mv="income:${e.row}" role="button"><div class="m">${esc(fDate(e.date))}</div><div class="v"><b class="num money">+${fINR2(e.amount)}</b></div></div>`).join('') : ''); };
+  const list = S.P.slice().reverse().filter(x=>x.open || x.cb);
+  return `<div class="cbp"><div class="hero"><div class="who"><span class="ic">${CB_COIN}</span>${esc(a.name)} · ${how}</div>
+      <div class="k">All time</div><div class="big num money">${bigAmt(S.all > 0 ? fINR2(S.all) : fINR2(0))}</div><div class="sub num money">${fINR2(S.year)} in ${S.yr}</div>
+      <div class="st3"><div><span>${bill ? 'This cycle' : 'This month'}</span><b class="num money up">${c.cb ? '+' + fINR(c.cb) : '—'}</b></div><div><span>Spent this ${bill ? 'cycle' : 'month'}</span><b class="num money">${c.sp > 0 ? fINR2(c.sp) : '—'}</b></div>${bill ? `<div><span>Next credit</span><b>${esc(cbSd(S.nextDue))}</b></div>` : ''}</div>
+      <div class="ch">${bars.map(x=>`<div class="c ${x===c?'on':''}"><em>${x.cb ? Math.round(x.cb) : ''}</em><i style="height:${x.cb ? Math.max(5, x.cb/mx*78) : 3}px"></i></div>`).join('')}</div>
+      <div class="bl">${bars.map(x=>`<span>${esc(new Date((bill ? x.to : x.m + '-01') + 'T00:00:00').toLocaleString('en-US',{month:'short'}).slice(0,1))}</span>`).join('')}</div></div>
+    <div class="sh"><h2>${bill ? 'Cycles' : 'Months'}</h2><button class="hadd" data-cbpadd>${PLUS_I}${S.mode==='total' ? 'Update total' : 'Add'}</button></div>
+    <div class="lst">${list.length ? list.map(row).join('') : '<div class="r"><div class="m">Nothing logged yet</div></div>'}</div></div>`;
+}
+function wireCbPage(p){
+  const again = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
+  $$('#page [data-mv]').forEach(r=>r.onclick=()=>{ const [kind,row] = r.dataset.mv.split(':'), d = xd();
+    viewEntry(((kind==='income' ? d.incomes : kind==='expense' ? d.entries : d.transfers)||[]).find(e=>String(e.row)===row), kind); });
+  $$('#page [data-cbm]').forEach(b=>b.onclick=()=>{ const m = b.dataset.cbm, o = p.cbOpen = p.cbOpen||[]; o.includes(m) ? o.splice(o.indexOf(m),1) : o.push(m); again(); });
+  // Add: back to the card's page with its cashback form open
+  $$('#page [data-cbpadd]').forEach(b=>b.onclick=()=>{ const u = pageStack[pageStack.length-2];
+    if (u && u.kind==='acct'){ Object.assign(u, { cb:true, cbTot:'', cbAmt:null, cbYm:ymNow(), cbErr:'' }); popPage();
+      setTimeout(()=>{ const f = $('#page .cbform'); if (f) revealForm(f); }, 420); } });
 }
 // bring a just-opened form fully into view above the keyboard: its bottom (the Save button) just
 // above the keyboard, its top never under the page header. Run again once the keyboard has opened.
@@ -9968,10 +10060,11 @@ function wirePots(p){
 function wireCashback(p){
   const a = accByName(p.acc); if (!a) return;
   const again = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
-  const add = $('#page [data-cbadd]'); if (add) add.onclick = ()=>{ p.cb = true; p.cbTot = ''; p.cbAmt = null; p.cbYm = ymNow(); p.cbErr = ''; again();
+  $$('#page [data-cbadd]').forEach(add=>add.onclick = ()=>{ p.cb = true; p.cbTot = ''; p.cbAmt = null; p.cbYm = ymNow(); p.cbErr = ''; again();
     // focus inside the tap itself: iPhone only raises the keyboard for a focus made during the tap, not after a timeout
-    const i = $('#page [data-cbtot]') || $('#page [data-cbamt]'); if (i){ i.focus({ preventScroll:true }); revealForm($('#page .cbform')); } };
+    const i = $('#page [data-cbtot]') || $('#page [data-cbamt]'); if (i){ i.focus({ preventScroll:true }); revealForm($('#page .cbform')); } });
   const x = $('#page [data-cbx]'); if (x) x.onclick = ()=>{ p.cb = false; again(); };
+  const cbp = $('#page [data-cbpage]'); if (cbp) cbp.onclick = ()=>pushPage({ kind:'cashback', acc:a.name });
   $$('#page [data-cbm]').forEach(b=>b.onclick=()=>{ const m = b.dataset.cbm, o = p.cbOpen = p.cbOpen||[]; o.includes(m) ? o.splice(o.indexOf(m),1) : o.push(m); again(); });
   const tot = $('#page [data-cbtot]'); if (tot){ commaInput(tot,'en-IN');
     // the difference shows as you type, not only after leaving the box

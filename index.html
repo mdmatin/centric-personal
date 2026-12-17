@@ -1579,12 +1579,14 @@ html[data-ui=black] .cbp .big{font-family:var(--font-serif);font-weight:400;lett
 .cbp .st3 span{display:block;font-size:11.5px;color:var(--ink-2)}.cbp .st3 b{font-size:16px;font-weight:600;display:block;margin-top:3px}
 .cbp .ch{display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:18px;padding-top:14px}.cbp .ch .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
 .cbp .ch em{font-style:normal;font-size:9px;color:var(--ink-3);margin-bottom:3px}.cbp .ch i{width:100%;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--up) 28%,transparent)}.cbp .ch .on i{background:var(--up)}.cbp .ch .on em{color:var(--ink);font-weight:600}
+.cbp .ch,.cbp .bl{justify-content:center}.cbp .ch>.c,.cbp .bl>span{flex:0 1 44px!important}   /* a few bars stay bar-width, centred */
 .cbp .bl{display:flex;gap:5px;margin-top:5px}.cbp .bl span{flex:1;text-align:center;font-size:9.5px;color:var(--ink-3)}
 .cbp .sh{display:flex;justify-content:space-between;align-items:baseline;padding:22px 24px 8px}.cbp .sh h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2);font-weight:600;margin:0}.cbp .sh .hadd{font-size:14px;color:var(--blue);padding:0}
 .cbp .lst{margin:0 16px 30px;background:var(--canvas);border-radius:var(--r-card);overflow:hidden}
-.cbp .r{display:flex;align-items:center;gap:12px;padding:13px 16px}.cbp .r[data-mv],.cbp .r[data-cbm],.cbp .r[data-cbpadd]{cursor:pointer}.cbp .r+.r{border-top:.5px solid var(--hairline)}
+.cbp .r{display:flex;align-items:center;gap:12px;padding:13px 16px}.cbp .r[data-mv],.cbp .r[data-cbm],.cbp .r[data-cbpadd],.cbp .r[data-zie],.cbp .r[data-ziq]{cursor:pointer}.cbp .r+.r{border-top:.5px solid var(--hairline)}
 .cbp .r .n{font-size:15px}.cbp .r .m{font-size:12px;color:var(--ink-2);margin-top:2px}.cbp .r .v{margin-left:auto;text-align:right}.cbp .r .v b{font-size:15px;font-weight:600;color:var(--up)}
 .cbp .r.pend .n{color:var(--ink-2)}.cbp .r .tag{font-size:10.5px;font-weight:600;color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent);padding:3px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.cbp .r .zpend{font-style:normal;font-size:12.5px;font-weight:600;color:#c77700;background:rgba(255,159,10,.16);padding:3px 9px;border-radius:999px}html[data-theme=dark] .cbp .r .zpend{color:#ffb340}   /* amber, like Books' Mismatch */
 .cbp .r.sub{padding-left:28px}.cbp .r.sub .m{margin:0}
 /* credit card: Spending */
 .ccsp{padding:16px}
@@ -1625,6 +1627,7 @@ html[data-theme=dark] .ccic .hsbtn.on{background:rgba(41,151,255,.18);border-col
 .cbform label{display:block;font-size:12.5px;color:var(--ink-2);margin-bottom:6px}
 .cbform .cbm{position:relative;font-size:16px}.cbform .cbm input{position:absolute;inset:0;opacity:0;width:100%}.cbform .cbm select{position:absolute;inset:0;opacity:0;width:100%}
 .pots .sum{padding:12px 16px 12px}.pots .sum .pbar{margin-top:0}.pots .sum .ln{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-2);margin-top:8px}.pots .sum .ln b{color:var(--ink);font-weight:600}.pots .sum .ln b.down{color:var(--down)}
+.cbk.pots:not(:has(.cbx)):not(:has(.cbform)){margin-bottom:0}   /* no allocations yet: just the title, so the next title sits at the usual gap */
 .pots .lst:first-child{border-top:0}.pots .lr b{color:var(--ink)}.pots .empty{padding:12px 16px;font-size:14px;color:var(--ink-2)}
 .cbform .pch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.cbform .pch .chip small{font-weight:400;margin-left:4px;opacity:.8}.cbform .pch .chip:disabled{opacity:.4}
 .cbform .ntx{width:100%;box-sizing:border-box;background:var(--parchment);border:0;outline:0;border-radius:12px;padding:12px 14px;font-size:17px;color:var(--ink);margin-bottom:12px}
@@ -3112,7 +3115,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-17k';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-17l';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -6372,7 +6375,7 @@ function stepper(p){
 // a ticker's page is titled by its asset type (US Stocks, Gold…); the ticker itself is on the card
 function holdTitle(t){ const h = ((D && D.data && D.data.holdings) || []).find(x=>String(x.ticker)===String(t)); const c = h && h.category; return c ? (CAT_LABEL[c] || c) : t; }
 function pageTitle(p){ return p.kind==='league' ? 'XIRR League' : p.kind==='xsearch' ? 'Search' : p.kind==='platlist' ? 'Platforms' : p.kind==='bklist' ? 'Buckets' : p.kind==='holding' ? holdTitle(p.ticker) : p.kind==='bucket' ? p.bucket : p.kind==='dividends' ? 'Dividends'
-  : p.kind==='invyr' ? 'Invested' : p.kind==='tags' ? 'Tags' : p.kind==='expcat' || p.kind==='inccat' ? 'Category' : p.kind==='expsub' || p.kind==='incsub' ? 'Sub-category' : p.kind==='exptag' ? 'Tag' : p.kind==='budgets' ? 'Budgets' : p.kind==='acct' ? accPageTitle(p.acc) : p.kind==='zakat' ? 'Zakat' : p.kind==='interest' ? 'Interest' : p.kind==='intq' ? 'Interest' : p.kind==='constr' ? 'Construction' : p.kind==='epf' ? 'Assets' : p.kind==='nps' ? 'Assets' : p.kind==='tax' ? 'Tax' : p.kind==='books' ? 'Books' : p.kind==='bklog' ? 'Activity log' : p.kind==='cashback' ? 'Cashback'
+  : p.kind==='invyr' ? 'Invested' : p.kind==='tags' ? 'Tags' : p.kind==='expcat' || p.kind==='inccat' ? 'Category' : p.kind==='expsub' || p.kind==='incsub' ? 'Sub-category' : p.kind==='exptag' ? 'Tag' : p.kind==='budgets' ? 'Budgets' : p.kind==='acct' ? accPageTitle(p.acc) : p.kind==='zakat' ? 'Zakat' : p.kind==='interest' ? 'Interest' : p.kind==='intq' ? 'Interest' : p.kind==='constr' ? 'Construction' : p.kind==='epf' ? 'Assets' : p.kind==='nps' ? 'Assets' : p.kind==='tax' ? 'Tax' : p.kind==='books' ? 'Books' : p.kind==='bklog' ? 'Activity log' : p.kind==='cashback' ? 'Cashback' : p.kind==='bankint' ? 'Interest'
   : p.kind==='accform' ? (p.acc ? 'Edit account' : 'New account') : p.kind==='profile' ? 'Profile' : p.kind==='defaults' ? 'Defaults' : p.kind==='recurring' ? 'Recurring' : p.kind==='recdetail' ? 'Details' : p.kind==='recform' ? (p.id ? 'Edit recurring' : 'New recurring') : p.platform; }
 // Payouts logged on the US Stocks tab for one ticker, newest first
 function divsFor(ticker){
@@ -6419,7 +6422,7 @@ function renderPage(){
   const body = p.kind==='league' ? leagueBody(p) : p.kind==='platlist' ? '<div class="card tight" id="pgPlatList"></div>' : p.kind==='bklist' ? '<div class="card tight" id="pgBkList"></div>' : p.kind==='holding' ? holdingBody(p.ticker) : p.kind==='dividends' ? dividendsBody(p.ticker, p.platform)
     : p.kind==='invyr' ? invYrBody(p) : p.kind==='incsub' ? incsubBody(p) : p.kind==='expcat' ? withAcf(p, ()=>expcatBody(p)) : p.kind==='expsub' ? withAcf(p, ()=>expsubBody(p)) : p.kind==='exptag' ? exptagBody(p) : p.kind==='tags' ? tagsBody(p) : p.kind==='inccat' ? inccatBody(p) : p.kind==='budgets' ? budgetsBody(p) : p.kind==='acct' ? accBody(p) : p.kind==='zakat' || p.kind==='interest' ? ziPageBody(p) : p.kind==='intq' ? ziQBody(p) : p.kind==='constr' ? constrBody(p) : p.kind==='epf' ? epfBody(p) : p.kind==='nps' ? npsBody(p) : p.kind==='tax' ? taxBody(p) : p.kind==='books' ? booksBody() : p.kind==='bklog' ? bkLogBody()
     : p.kind==='accform' ? accFormBody(p) : p.kind==='profile' ? profileBody() : p.kind==='defaults' ? defaultsBody() : p.kind==='recurring' ? recurringBody()
-    : p.kind==='recform' ? recFormBody(p) : p.kind==='xsearch' ? xSearchBody(p) : p.kind==='recdetail' ? recDetailBody(p) : p.kind==='cashback' ? cbPageBody(p) : p.kind==='bucket' ? bucketBody(p.bucket) : platformBody(p.platform);
+    : p.kind==='recform' ? recFormBody(p) : p.kind==='xsearch' ? xSearchBody(p) : p.kind==='recdetail' ? recDetailBody(p) : p.kind==='cashback' ? cbPageBody(p) : p.kind==='bankint' ? ziBankPage(p) : p.kind==='bucket' ? bucketBody(p.bucket) : platformBody(p.platform);
   const asSheet = p.kind==='profile' && pageStack.length===1;
   $('#page').innerHTML = asSheet ? `<div class="pg-head sheethd"><div class="pg-title">Profile</div><button class="pg-done" id="pgBack">Done</button></div>` + body : `<div class="pg-head">
       <button class="pg-back${/^(expcat|expsub|exptag|inccat|incsub)$/.test(p.kind) ? ' pb-short' : ''}" id="pgBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span>${esc(back)}</span></button>
@@ -6440,8 +6443,10 @@ function renderPage(){
         Object.keys(p).forEach(k=>{ if (k!=='kind' && k!=='list') delete p[k]; }); p.acc = n; renderPage(); $('#page').scrollTop = 0; return true; };
       $$('#page [data-step]').forEach(b=>b.onclick=()=>pgSlide && pgSlide(Number(b.dataset.step))); }
     wireAccPage(p); wireCashback(p); wirePots(p); $$('#page [data-ziq]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.ziq));
-    $$('#page [data-zie]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.zie)); return; }
+    $$('#page [data-zie]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.zie));
+    $$('#page [data-zipage]').forEach(b=>b.onclick=()=>pushPage({ kind:'bankint', acc:p.acc })); return; }
   if (p.kind==='cashback'){ wireCbPage(p); return; }
+  if (p.kind==='bankint'){ $$('#page [data-ziq]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.ziq)); $$('#page [data-zie]').forEach(b=>b.onclick=()=>ziOpenQ(b.dataset.zie)); return; }
   if (p.kind==='zakat' || p.kind==='interest'){ wireZiPage(p); return; }
   if (p.kind==='intq'){ wireZiQ(p); return; }
   if (p.kind==='constr'){ wireConstr(p); return; }
@@ -10166,11 +10171,34 @@ function ziBankHtml(a, p){ p = p || {};
   const list = (pend ? `<div class="lr due"><span>${esc(qLabel(next))}<small>${next===due ? 'Due now' : 'From 25 ' + qMon(next)}</small></span><em>Pending</em></div>` : '')
     + rows.slice().reverse().slice(0, p.ziAll ? 99 : (pend ? 0 : 1)).map(r=>{ const inner = `<span>${esc(label(r))}<small>${meta(r)}</small></span><b class="num money ${r.v[col]>0?'':'nil'}">${r.v[col]>0 ? '+' + fINR2(r.v[col]) : fINR2(0)}</b>`;
       return mLink(r) ? `<button class="lr" data-zie="${r.date}">${inner}</button>` : `<div class="lr">${inner}</div>`; }).join('');   // a quarter saved from the app (its Money entry carries the quarter) opens to edit
-  return `<div class="cbk zint"><div class="hd"><h2>Interest</h2>${pend ? `<button class="hadd" data-ziq="${next}">${PLUS_I}Add ${esc(qLabel(next).replace(/ \d+$/,''))}</button>` : ''}</div>
-    <div class="cbx"><div class="st"><div><span>All time</span><b class="num money">${fINR(all)}</b></div><div><span>${esc(fy)}</span><b class="num money">${fINR(fySum)}</b></div><div><span>Last quarter</span><b class="num money up">${lastQ && lastQ.v[col] ? fINR(lastQ.v[col]) : '—'}</b></div></div>
-    <div class="bars">${sv.map((v,i)=>`<i class="${i===curI?'cur':''} ${v?'':'nil'}" style="height:${v ? Math.max(4, v/mx*100) : 2}%"></i>`).join('')}</div>
-    <div class="bl">${slots.map(q=>`<span>${qMon(q)}</span>`).join('')}</div>
-    <div class="lst">${list}${rows.length > (pend ? 0 : 1) ? `<button class="more" data-ziall>${p.ziAll ? 'Show fewer' : 'Show all ' + rows.length}</button>` : ''}</div></div></div>`;
+  // like Cashback: all time (opens the Interest page), then the quarter due (tap to add) or this FY, and the last quarter (tap to edit)
+  const short = q => esc(qLabel(q).replace(/ \d+$/,''));
+  const cLast = lastQ ? `<div class="cyc" role="button" tabindex="0" data-zie="${lastQ.date}"><span>Last quarter · ${short(lastQ.date)}</span><b class="num money up">${lastQ.v[col]>0 ? '+' + fINR2(lastQ.v[col]) : fINR2(0)}</b><small>Credited 25 ${qMon(lastQ.date)}</small>${pend ? '' : `<i class="cpen">${CB_PEN}</i>`}</div>` : '';
+  const cPend = pend ? `<div class="cyc" role="button" tabindex="0" data-ziq="${next}"><span>${short(next)} · due</span><b class="num money" style="color:var(--ink-3)">Pending</b><small>${next===due ? 'Due now' : 'From 25 ' + qMon(next)} · tap to add</small><i class="cpen">${CB_PEN}</i></div>` : '';
+  const nFy = qs.filter(r=>qFY(r.date)===fy).length;
+  const cFy = `<div><span>${esc(fy)} so far</span><b class="num money">${fINR2(fySum)}</b><small>${nFy} quarter${nFy===1?'':'s'}</small></div>`;
+  return `<div class="cbk cbd3 zint"><div class="hd"><h2>Interest</h2>${pend ? `<button class="hadd" data-ziq="${next}">${PLUS_I}Add ${short(next)}</button>` : ''}</div>
+    <div class="rw" data-zipage role="button" tabindex="0"><span class="ic">${PCT_IC}</span><span class="pr"><span>All time</span><b class="num money">${fINR2(all)}</b></span>${cbSpark(qs.map(r=>r.v[col]||0).slice(-8))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="cbc">${pend ? cPend + cLast : cLast + cFy}</div></div>`;
+}
+// a bank's Interest page (from its page): all time, this FY, the quarters as bars, then every quarter (tap to edit)
+function ziBankPage(p){
+  const a = accByName(p.acc), b = ziBanks(), col = a && ziColOf(a.name); if (!a || !b || !col) return '<div class="pg-load">No interest for this account</div>';
+  const rows = b.rows.filter(r=>r.v && (r.v[col]!=null || (r.date >= ZI_QSTART && Object.keys(r.v).length)));
+  const qs = rows.filter(r=>r.date >= ZI_QSTART), lastQ = qs[qs.length-1];
+  const due = ziDue(), next = due || qNext(qOf(todayISO())), fy = qFY(next), fySum = qs.filter(r=>qFY(r.date)===fy).reduce((s,r)=>s+(r.v[col]||0),0);
+  const all = rows.reduce((s,r)=>s+(r.v[col]||0),0), pend = !ziFilled(ziRow(next)), short = q => esc(qLabel(q).replace(/ \d+$/,''));
+  const B = qs.slice(-8), mx = Math.max(1, ...B.map(r=>r.v[col]||0));
+  const label = r => r.date >= ZI_QSTART ? qLabel(r.date) : r.date ? 'Up to ' + qMon(r.date) + ' ' + r.date.slice(0,4) : (r.fy || '').replace('-', '–');
+  const list = (pend ? `<div class="r pend" data-ziq="${next}" role="button"><div><div class="n">${esc(qLabel(next))}</div><div class="m">Credited around 25 ${qMon(next)}</div></div><div class="v"><em class="zpend">${next===due ? 'Due now' : 'Pending'}</em></div></div>` : '')
+    + rows.slice().reverse().map(r=>`<div class="r" ${r.date >= ZI_QSTART ? `data-zie="${r.date}" role="button"` : ''}><div><div class="n">${esc(label(r))}</div>${r.date >= ZI_QSTART ? '' : '<div class="m">Yearly total</div>'}</div><div class="v"><b class="num money" ${r.v[col]>0 ? '' : 'style="color:var(--ink-3)"'}>${r.v[col]>0 ? '+' + fINR2(r.v[col]) : fINR2(0)}</b></div></div>`).join('');
+  return `<div class="cbp"><div class="hero"><div class="who"><span class="ic">${PCT_IC}</span>${esc(a.name)} · savings interest, each quarter</div>
+      <div class="k">All time</div><div class="big num money">${bigAmt(fINR2(all))}</div>
+      <div class="st3"><div><span>Last quarter</span><b class="num money up">${lastQ && lastQ.v[col] ? '+' + fINR(lastQ.v[col]) : '—'}</b></div><div><span>${esc(fy)} so far</span><b class="num money">${fINR2(fySum)}</b></div><div><span>Next credit</span><b>25 ${qMon(next)}</b></div></div>
+      ${B.length ? `<div class="ch">${B.map((r,i)=>`<div class="c ${i===B.length-1?'on':''}"><em>${r.v[col] ? esc(fCompact(r.v[col]).replace('₹','')) : ''}</em><i style="height:${r.v[col] ? Math.max(5, r.v[col]/mx*78) : 3}px"></i></div>`).join('')}</div>
+      <div class="bl">${B.map(r=>`<span>${esc(qMon(r.date).slice(0,3))}</span>`).join('')}</div>` : ''}</div>
+    <div class="sh"><h2>Quarters</h2>${pend ? `<button class="hadd" data-ziq="${next}">${PLUS_I}Add ${short(next)}</button>` : ''}</div>
+    <div class="lst">${list || '<div class="r"><div class="m">Nothing logged yet</div></div>'}</div></div>`;
 }
 
 // the quarter the next entry is for: the one due now, else the coming one

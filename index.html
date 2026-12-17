@@ -1587,6 +1587,7 @@ html[data-ui=black] .cbp .big{font-family:var(--font-serif);font-weight:400;lett
 .cbp .r .n{font-size:15px}.cbp .r .m{font-size:12px;color:var(--ink-2);margin-top:2px}.cbp .r .v{margin-left:auto;text-align:right}.cbp .r .v b{font-size:15px;font-weight:600;color:var(--up)}
 .cbp .r.pend .n{color:var(--ink-2)}.cbp .r .tag{font-size:10.5px;font-weight:600;color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent);padding:3px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
 .cbp .r .zpend{font-style:normal;font-size:12.5px;font-weight:600;color:#c77700;background:rgba(255,159,10,.16);padding:3px 9px;border-radius:999px}html[data-theme=dark] .cbp .r .zpend{color:#ffb340}   /* amber, like Books' Mismatch */
+.cbp .r .zpend.zt{font-size:10.5px;padding:2px 7px;margin-left:7px;vertical-align:1px}
 .cbp .r.sub{padding-left:28px}.cbp .r.sub .m{margin:0}
 /* credit card: Spending */
 .ccsp{padding:16px}
@@ -2776,8 +2777,6 @@ html[data-ui=black] .bkc::before{content:'';position:absolute;right:-26px;bottom
 html[data-ui=black] .bkc-t{display:flex;align-items:center;gap:10px;min-width:0}
 html[data-ui=black] .bkc .tile{width:28px!important;height:28px!important;flex:0 0 28px;color:#f3f1ec!important;background:radial-gradient(120% 120% at 30% 20%,#2c2c30,#121214 70%)!important;border:0!important;border-radius:50%!important;box-shadow:-1px -1px 3px rgba(255,255,255,.04),2px 3px 6px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)!important}
 html[data-ui=black] .bkc .tile svg{width:14px;height:14px}
-/* Activity & category lists: the icon takes its category's colour (same hue as its bars); the tile stays as it is */
-html[data-ui=black] :is(.trow,.prow) .tile.us.us.us{color:var(--pc0)!important}html[data-ui=black] :is(.trow,.prow) .tile.rt.rt.rt{color:var(--pc1)!important}html[data-ui=black] :is(.trow,.prow) .tile.lq.lq.lq{color:var(--pc2)!important}html[data-ui=black] :is(.trow,.prow) .tile.in.in.in{color:var(--pc3)!important}html[data-ui=black] :is(.trow,.prow) .tile.mf.mf.mf{color:var(--pc4)!important}html[data-ui=black] :is(.trow,.prow) .tile.pk.pk.pk{color:var(--pc5)!important}html[data-ui=black] :is(.trow,.prow) .tile.cr.cr.cr{color:var(--pc6)!important}html[data-ui=black] :is(.trow,.prow) .tile.gd.gd.gd{color:var(--pc7)!important}html[data-ui=black] :is(.trow,.prow) .tile.bk.bk.bk{color:var(--pc8)!important}html[data-ui=black] :is(.trow,.prow) .tile.ep.ep.ep{color:var(--pc9)!important}html[data-ui=black] :is(.trow,.prow) .tile.bu.bu.bu{color:var(--pc15)!important}html[data-ui=black] :is(.trow,.prow) .tile.ch.ch.ch{color:var(--pc11)!important}html[data-ui=black] :is(.trow,.prow) .tile.mg.mg.mg{color:var(--pc12)!important}html[data-ui=black] :is(.trow,.prow) .tile.lm.lm.lm{color:var(--pc13)!important}html[data-ui=black] :is(.trow,.prow) .tile.br.br.br{color:var(--pc14)!important}
 html[data-ui=black] .bkc-n{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#e9e6df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-ui=black] .bkc-k{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:2px}
 html[data-ui=black] .bkc-v{font-family:var(--font-serif);font-size:18px;color:#f6f3ec;white-space:nowrap}
@@ -3115,7 +3114,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-17l';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-17m';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9920,16 +9919,18 @@ function cashbackHtml(a, p){
     }
   }
   // the summary row (opens the Cashback page), then this cycle's cashback (tap to edit) and this cycle's spend
-  const S = cbStats(a), c = S.cur, crate = c.sp > 0 ? c.cb / c.sp * 100 : null;
+  const S = cbStats(a), c = S.cur, o = S.op, curLab = S.bill ? (c.open ? 'This cycle' : 'Last cycle') + ' · ' + cbSd(c.to) : 'This month';
+  // spend is always the period running now; its % only once its cashback is in, else the last cycle's
+  const rateTxt = o.cb && o.sp > 0 ? (o.cb/o.sp*100).toFixed(1) + '% back' : c!==o && c.cb && c.sp > 0 ? 'Last cycle ' + (c.cb/c.sp*100).toFixed(1) + '% back' : o.sp > 0 ? 'So far' : 'No spends yet';
   const one = c.es.length===1 && c.es[0].row!=null ? c.es[0] : null;   // tap: edit that entry, else add one
   return `<div class="cbk cbd3"><div class="hd"><h2>Cashback</h2>${form ? '' : `<button class="hadd" data-cbadd>${mode==='total' ? 'Update total' : PLUS_I + 'Add'}</button>`}</div>
-    <div class="rw" data-cbpage role="button" tabindex="0"><span class="ic">${CB_COIN}</span><span class="pr"><span>All time</span><b class="num money">${S.all > 0 ? fINR2(S.all) : '—'}</b></span>${cbSpark(S.P.filter(x=>!x.open).slice(-8).map(x=>x.cb))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
-    <div class="cbc"><div class="cyc" role="button" tabindex="0" ${one ? `data-mv="income:${one.row}"` : 'data-cbadd'}><span>${S.bill ? 'This cycle · ' + esc(cbSd(c.to)) : 'This month'}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>
-      <div><span>Spent this ${S.bill ? 'cycle' : 'month'}</span><b class="num money">${c.sp > 0 ? fINR2(c.sp) : '—'}</b><small>${crate!=null ? crate.toFixed(1) + '% back' : 'No spends yet'}</small></div></div>
+    <div class="rw" data-cbpage role="button" tabindex="0">${xtTile('Cashback')}<span class="pr"><span>All time</span><b class="num money">${S.all > 0 ? fINR2(S.all) : '—'}</b></span>${cbSpark(S.P.filter(x=>!x.open).slice(-8).map(x=>x.cb))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="cbc"><div class="cyc" role="button" tabindex="0" ${one ? `data-mv="income:${one.row}"` : 'data-cbadd'}><span>${esc(curLab)}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>
+      <div><span>Spent this ${S.bill ? 'cycle' : 'month'}</span><b class="num money">${fINR2(Math.max(0, o.sp))}</b><small>${rateTxt}</small></div></div>
     ${form || ''}
   </div>`;
 }
-const CB_COIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1.2 1.7 2.8 2 2.8.8 2.8 2-1.2 2-2.8 2c-1.3 0-2.4-.5-2.9-1.5M12 6.3v1.5M12 16.2v1.5"/></svg>';
+const cbIcon = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${XT_ICON.cashback[0]}"/></svg>`;   // the Cashback income icon
 const CB_PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 const cbSd = d => { const x = new Date(d + 'T00:00:00'); return x.getDate() + ' ' + x.toLocaleString('en-US',{month:'short'}); };   // 15 Dec
 // a card's cashback in periods (its bills, or months): the last 12, oldest first, each with its cashback, entries and the
@@ -9947,7 +9948,7 @@ function cbStats(a){
     P.push(per(nx, cbDue(a, last), nextDue, true)); }
   else { P = []; for (let k=11;k>=0;k--){ const m = ymAdd(ym,-k); P.push(per(m, m + '-00', m + '-32', m===ym)); } }
   const op = P[P.length-1], cur = !bill || op.es.length ? op : P[P.length-2];
-  return { L, mode, bill, all, year, yr, P, cur, nextDue };
+  return { L, mode, bill, all, year, yr, P, cur, op, nextDue };
 }
 // the summary row's trend: a smooth line with a soft fill, ending on a dot
 function cbSpark(v){
@@ -9969,13 +9970,13 @@ function cbPageBody(p){
   const row = x => { const one = x.es.length===1 && x.es[0].row!=null, many = x.es.length>1, open = many && (p.cbOpen||[]).includes(x.m);
     const tap = one ? `data-mv="income:${x.es[0].row}"` : many ? `data-cbm="${x.m}"` : x.open ? 'data-cbpadd' : '';
     const sub = x.open && !x.cb ? (x.sp > 0 ? `Spent ${fINR2(x.sp)} so far` : 'No spends yet') : x.sp > 0 ? `Spent ${fINR2(x.sp)} · Returns ${(x.cb/x.sp*100).toFixed(1)}%` : '';
-    return `<div class="r${x.open && !x.cb ? ' pend' : ''}" ${tap} role="button"><div><div class="n">${esc(lab(x))}${x.open && bill ? '<span class="tag">In progress</span>' : ''}</div>${sub ? `<div class="m num money">${sub}</div>` : ''}</div>
-      <div class="v"><b class="num money" ${x.cb ? '' : 'style="color:var(--ink-3)"'}>${x.cb ? '+' + fINR2(x.cb) : '—'}</b></div></div>`
+    return `<div class="r${x.open && !x.cb ? ' pend' : ''}" ${tap} role="button"><div><div class="n">${esc(lab(x))}${x.open && bill ? '<em class="zpend zt">Pending</em>' : ''}</div>${sub ? `<div class="m num money">${sub}</div>` : ''}</div>
+      <div class="v">${x.cb ? `<b class="num money">+${fINR2(x.cb)}</b>` : '<b class="num money" style="color:var(--ink-3)">—</b>'}</div></div>`
       + (open ? x.es.filter(e=>e.row!=null).map(e=>`<div class="r sub" data-mv="income:${e.row}" role="button"><div class="m">${esc(fDate(e.date))}</div><div class="v"><b class="num money">+${fINR2(e.amount)}</b></div></div>`).join('') : ''); };
   const list = S.P.slice().reverse().filter(x=>x.open || x.cb);
-  return `<div class="cbp"><div class="hero"><div class="who"><span class="ic">${CB_COIN}</span>${esc(a.name)} · ${how}</div>
-      <div class="k">All time</div><div class="big num money">${bigAmt(S.all > 0 ? fINR2(S.all) : fINR2(0))}</div><div class="sub num money">${fINR2(S.year)} in ${S.yr}</div>
-      <div class="st3"><div><span>${bill ? 'This cycle' : 'This month'}</span><b class="num money up">${c.cb ? '+' + fINR(c.cb) : '—'}</b></div><div><span>Spent this ${bill ? 'cycle' : 'month'}</span><b class="num money">${c.sp > 0 ? fINR2(c.sp) : '—'}</b></div>${bill ? `<div><span>Next credit</span><b>${esc(cbSd(S.nextDue))}</b></div>` : ''}</div>
+  return `<div class="cbp"><div class="hero">
+      <div class="k" style="margin-top:0">${esc(a.name)} · All time</div><div class="big num money">${bigAmt(S.all > 0 ? fINR2(S.all) : fINR2(0))}</div>
+      <div class="st3"><div><span>${S.yr} so far</span><b class="num money">${fINR2(S.year)}</b></div><div><span>${bill ? (c.open ? 'This cycle' : 'Last cycle') : 'This month'}</span><b class="num money">${c.cb ? '+' + fINR(c.cb) : '—'}</b></div></div>
       <div class="ch">${bars.map(x=>`<div class="c ${x===c?'on':''}"><em>${x.cb ? Math.round(x.cb) : ''}</em><i style="height:${x.cb ? Math.max(5, x.cb/mx*78) : 3}px"></i></div>`).join('')}</div>
       <div class="bl">${bars.map(x=>`<span>${esc(new Date((bill ? x.to : x.m + '-01') + 'T00:00:00').toLocaleString('en-US',{month:'short'}).slice(0,1))}</span>`).join('')}</div></div>
     <div class="sh"><h2>${bill ? 'Cycles' : 'Months'}</h2><button class="hadd" data-cbpadd>${PLUS_I}${S.mode==='total' ? 'Update total' : 'Add'}</button></div>
@@ -10178,7 +10179,7 @@ function ziBankHtml(a, p){ p = p || {};
   const nFy = qs.filter(r=>qFY(r.date)===fy).length;
   const cFy = `<div><span>${esc(fy)} so far</span><b class="num money">${fINR2(fySum)}</b><small>${nFy} quarter${nFy===1?'':'s'}</small></div>`;
   return `<div class="cbk cbd3 zint"><div class="hd"><h2>Interest</h2>${pend ? `<button class="hadd" data-ziq="${next}">${PLUS_I}Add ${short(next)}</button>` : ''}</div>
-    <div class="rw" data-zipage role="button" tabindex="0"><span class="ic">${PCT_IC}</span><span class="pr"><span>All time</span><b class="num money">${fINR2(all)}</b></span>${cbSpark(qs.map(r=>r.v[col]||0).slice(-8))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="rw" data-zipage role="button" tabindex="0">${xtTile('Interest')}<span class="pr"><span>All time</span><b class="num money">${fINR2(all)}</b></span>${cbSpark(qs.map(r=>r.v[col]||0).slice(-8))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
     <div class="cbc">${pend ? cPend + cLast : cLast + cFy}</div></div>`;
 }
 // a bank's Interest page (from its page): all time, this FY, the quarters as bars, then every quarter (tap to edit)
@@ -10192,8 +10193,8 @@ function ziBankPage(p){
   const label = r => r.date >= ZI_QSTART ? qLabel(r.date) : r.date ? 'Up to ' + qMon(r.date) + ' ' + r.date.slice(0,4) : (r.fy || '').replace('-', '–');
   const list = (pend ? `<div class="r pend" data-ziq="${next}" role="button"><div><div class="n">${esc(qLabel(next))}</div><div class="m">Credited around 25 ${qMon(next)}</div></div><div class="v"><em class="zpend">${next===due ? 'Due now' : 'Pending'}</em></div></div>` : '')
     + rows.slice().reverse().map(r=>`<div class="r" ${r.date >= ZI_QSTART ? `data-zie="${r.date}" role="button"` : ''}><div><div class="n">${esc(label(r))}</div>${r.date >= ZI_QSTART ? '' : '<div class="m">Yearly total</div>'}</div><div class="v"><b class="num money" ${r.v[col]>0 ? '' : 'style="color:var(--ink-3)"'}>${r.v[col]>0 ? '+' + fINR2(r.v[col]) : fINR2(0)}</b></div></div>`).join('');
-  return `<div class="cbp"><div class="hero"><div class="who"><span class="ic">${PCT_IC}</span>${esc(a.name)} · savings interest, each quarter</div>
-      <div class="k">All time</div><div class="big num money">${bigAmt(fINR2(all))}</div>
+  return `<div class="cbp"><div class="hero">
+      <div class="k" style="margin-top:0">${esc(a.name)} · All time</div><div class="big num money">${bigAmt(fINR2(all))}</div>
       <div class="st3"><div><span>Last quarter</span><b class="num money up">${lastQ && lastQ.v[col] ? '+' + fINR(lastQ.v[col]) : '—'}</b></div><div><span>${esc(fy)} so far</span><b class="num money">${fINR2(fySum)}</b></div><div><span>Next credit</span><b>25 ${qMon(next)}</b></div></div>
       ${B.length ? `<div class="ch">${B.map((r,i)=>`<div class="c ${i===B.length-1?'on':''}"><em>${r.v[col] ? esc(fCompact(r.v[col]).replace('₹','')) : ''}</em><i style="height:${r.v[col] ? Math.max(5, r.v[col]/mx*78) : 3}px"></i></div>`).join('')}</div>
       <div class="bl">${B.map(r=>`<span>${esc(qMon(r.date).slice(0,3))}</span>`).join('')}</div>` : ''}</div>

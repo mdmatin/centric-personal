@@ -3123,7 +3123,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-17u';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-17w';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -8959,7 +8959,7 @@ function npsBody(p){
 }
 function npsTabs(p, c){
   const t = p.npsTab = p.npsTab || 'c';
-  const seg = `<div class="tabsw"><div class="seg epseg">${[['c','Contributions'],['x','Charges']].map(([k,l])=>`<button data-npst="${k}" class="${k===t?'on':''}">${l}</button>`).join('')}</div></div>`;
+  const seg = `<div class="tabsw"><div class="seg epseg">${[['c','Deposits'],['x','Charges']].map(([k,l])=>`<button data-npst="${k}" class="${k===t?'on':''}">${l}</button>`).join('')}</div></div>`;
   const open = p.nps===t;
   const add = w => open ? '' : `<button class="row tap epaddrow" data-npsadd="${t}"><span class="epai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><div class="l"><div class="n">Add ${w}</div></div></button>`;
   const unitsTxt = r => NPS_K.map(([k])=>{ const v = Number((r.units||{})[k])||0; return v ? k + ' ' + (v>0?'+':'−') + Math.abs(v).toFixed(2) : ''; }).filter(Boolean).join(' · ');
@@ -8971,8 +8971,8 @@ function npsTabs(p, c){
     const ys = Object.keys(byFY).sort().reverse();
     body = ys.map((s,i)=>{ const L = byFY[s].slice().reverse();
       return `<div class="cmhead"><h3>${esc(fyLbl(+s))}</h3><span class="num money">${fINR(L.reduce((a,r)=>a+r.amount,0))}</span></div>
-        <div class="card tight">${i===0 ? add('contribution') : ''}${L.map(r=>row(r, esc(fDateY(r.date)), [r.remark && !/^voluntary/i.test(r.remark) ? esc(r.remark) : '', r.fee ? 'Fee ' + fINR2(r.fee) : '', NPS_K.reduce((a,[k])=>a+(Number((r.units||{})[k])||0),0).toFixed(2) + ' units'].filter(Boolean).join(' · '), fINR(r.amount))).join('')}</div>`; }).join('')
-      || `<div class="card tight">${add('contribution')}<div class="empty">No contributions yet</div></div>`;
+        <div class="card tight">${i===0 ? add('deposit') : ''}${L.map(r=>row(r, esc(fDateY(r.date)), [r.remark && !/^voluntary/i.test(r.remark) ? esc(r.remark) : '', r.fee ? 'Fee ' + fINR2(r.fee) : '', NPS_K.reduce((a,[k])=>a+(Number((r.units||{})[k])||0),0).toFixed(2) + ' units'].filter(Boolean).join(' · '), fINR(r.amount))).join('')}</div>`; }).join('')
+      || `<div class="card tight">${add('deposit')}<div class="empty">No deposits yet</div></div>`;
   } else {
     // a rebalance comes as two rows a few days apart (sold, then bought): one line, both dates
     const X = []; c.rows.filter(r=>r.kind!=='contrib').forEach(r=>{ const q = X[X.length-1];
@@ -9180,14 +9180,14 @@ function wireTax(p){
   const rb = $('#page [data-taxrebuild]'); if (rb) rb.onclick = async ()=>{ if (rb.classList.contains('spin')) return; rb.classList.add('spin'); toast('Recomputing…'); try{ const r = await apiPost('taxBuild', {}); if (r && r.years && D && D.data){ D.data.tax = r; save(LS.data, D); } again(); toast('Tax recomputed'); }catch(e){ rb.classList.remove('spin'); toast(e.message || 'Could not recompute'); } };
 }
 // Contributions | Interest | Withdrawals under the overview; each tab has its title with + Add beside it
-const EPF_TABS = [['c','Contributions','data-epfc'],['i','Interest','data-epfi'],['w','Withdrawals','data-epfw']];
+const EPF_TABS = [['c','Deposits','data-epfc'],['i','Interest','data-epfi'],['w','Withdrawals','data-epfw']];
 function epfTabs(p, c, ints, wds, contrib){
   const t = p.epfTab = p.epf || p.epfTab || 'c', T = EPF_TABS.find(x=>x[0]===t);
-  const word = t==='c' ? 'contribution' : t==='i' ? 'interest' : 'withdrawal', open = p.epf===t;
+  const word = t==='c' ? 'deposit' : t==='i' ? 'interest' : 'withdrawal', open = p.epf===t;
   const seg = `<div class="tabsw"><div class="seg epseg">${EPF_TABS.map(([k,l])=>`<button data-epft="${k}" class="${k===t?'on':''}">${l}</button>`).join('')}</div></div>`;
   // "+ Add …" is the list's first row; tapped, the form takes its place
   const add = open ? '' : `<button class="row tap epaddrow" ${T[2]}><span class="epai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><div class="l"><div class="n">Add ${word}</div></div></button>`;
-  const body = t==='c' ? (contrib ? contrib.replace('<div class="card tight">', ()=>'<div class="card tight">' + add) : `<div class="card tight">${add}<div class="empty">No contributions yet</div></div>`)   // inside the newest year's group
+  const body = t==='c' ? (contrib ? contrib.replace('<div class="card tight">', ()=>'<div class="card tight">' + add) : `<div class="card tight">${add}<div class="empty">No deposits yet</div></div>`)   // inside the newest year's group
     : `<div class="card tight">${add}${(t==='i' ? ints : wds) || `<div class="empty">No ${t==='i' ? 'interest' : 'withdrawals'} yet</div>`}</div>`;
   return seg + `<div class="tabbody">${open ? epfForm(p, c) : ''}${body}</div>`;   // tabbody keeps a screen's height below the tabs, so switching never jumps
 }
@@ -10002,7 +10002,7 @@ function cbPageBody(p){
   return `<div class="cbp"><div class="hero">
       <div class="k" style="margin-top:0">${esc(a.name)} · All time</div><div class="big num money">${bigAmt(S.all > 0 ? fINR2(S.all) : fINR2(0))}</div>
       <div class="st3"><div><span>${S.yr} so far</span><b class="num money">${fINR2(S.year)}</b></div><div><span>${bill ? (c.open ? 'This cycle' : 'Last cycle') : 'This month'}</span><b class="num money">${c.cb ? '+' + fINR(c.cb) : '—'}</b></div></div>
-      ${cbLine(bars, c, x=>{ const d = bill ? x.to : x.m + '-01', m3 = new Date(d + 'T00:00:00').toLocaleString('en-US',{month:'short'}); return m3 + (m3==='Jan' || x===bars[0] ? ' ’' + d.slice(2,4) : ''); })}</div>
+      </div>
     <div class="sh"><h2>${bill ? 'Cycles' : 'Months'}</h2><button class="hadd" data-cbpadd>${PLUS_I}${S.mode==='total' ? 'Update total' : 'Add'}</button></div>
     <div class="lst">${list.length ? list.map(row).join('') : '<div class="r"><div class="m">Nothing logged yet</div></div>'}</div></div>`;
 }

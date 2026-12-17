@@ -3123,7 +3123,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-18a';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-18b';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -11051,6 +11051,8 @@ function xTagGrid(on){
     <div class="xgh">Other</div><div class="xgrid pills">${pill('', none, 'None', on?'':'on')}${pill('__new', plus, 'New tag')}</div></div>`;
 }
 // Company (salary): your companies as pills, most used first, logo when /logos has one
+// a company's logo, or for cashback's From card the card's own icon (as in the account pickers)
+const xSrcMark = c => { const a = xCbFrom() && accByName(c); return (a && accKind(a)==='card' && cardMark(a)) || logoMark(c, null, [S(`<path d="${XI.rent}"/>`), 'us']); };
 function xCompanyGrid(on){
   // your current company (the one on your latest salary) first, then the rest by use
   const cb = xCbFrom(), L = cb ? cbAppCards() : xCompanies(), cur = cb ? '' : lastSource('Salary');
@@ -11060,7 +11062,7 @@ function xCompanyGrid(on){
   const none = `<div class="tile ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>`;
   const plus = `<div class="tile us"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>`;
   return `<div class="xacc">${L.length ? `<div class="xgh">${cb ? 'Cards' : 'Companies'}</div><div class="xgrid pills">${
-    L.map(c=>pill(c, logoMark(c, null, [S(`<path d="${XI.rent}"/>`), 'us']), c, c===on?'on':'')).join('')}</div>` : ''}
+    L.map(c=>pill(c, xSrcMark(c), c, c===on?'on':'')).join('')}</div>` : ''}
     <div class="xgh">Other</div><div class="xgrid pills">${pill('', none, 'None', on?'':'on')}${cb ? '' : pill('__new', plus, 'New company')}</div></div>`;
 }
 // New expense: your usual expenses as pills just above the keypad. One per note + category, most used in the
@@ -11159,7 +11161,7 @@ function xaIcon(f){
     if (f==='refof'){ const e = xRfEntry(); return e ? xTile(e.category) : ''; }
     if (f==='category') return xIsLiq() ? '' : xCat ? xTile(xCat) : '';
     if (f==='type') return xType ? xtTile(xType) : '';
-    if (f==='source') return xSrcV ? logoMark(xSrcV, null, [S(`<path d="${XI.rent}"/>`), 'us']) : '';   // same mark as in the Company picker
+    if (f==='source') return xSrcV ? xSrcMark(xSrcV) : '';   // same mark as in the picker
     const n = { account:xAcc, from:xFrom, to:xTo }[f]; if (!n) return '';
     return nameMark(n);
   } catch (e) { return ''; }

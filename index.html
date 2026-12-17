@@ -1592,6 +1592,7 @@ html[data-ui=black] .cbp .big{font-family:var(--font-serif);font-weight:400;lett
 .cbp .r .zpend{font-style:normal;font-size:12.5px;font-weight:600;color:#c77700;background:rgba(255,159,10,.16);padding:3px 9px;border-radius:999px}html[data-theme=dark] .cbp .r .zpend{color:#ffb340}   /* amber, like Books' Mismatch */
 .zint .hd .zpend.zt{font-style:normal;font-weight:600;color:#c77700;background:rgba(255,159,10,.16);border-radius:999px;font-size:11px;padding:2px 8px;margin-left:8px;vertical-align:2px;letter-spacing:0;text-transform:none}html[data-theme=dark] .zint .hd .zpend.zt{color:#ffb340}
 .cbln{display:block;width:100%;height:auto;margin:14px 0 0;overflow:visible}.cbln text{font-family:inherit;letter-spacing:0}.cbln .lv{font-size:9.5px;font-weight:600;fill:var(--ink-2);font-variant-numeric:tabular-nums}.cbln .lv.on{fill:var(--up);font-weight:700}.cbln .lm{font-size:10px;font-weight:500;fill:var(--ink-3)}.cbln .lm.on{fill:var(--ink)}
+.cbscroll{overflow-x:auto;margin:14px -16px 0;padding:0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.cbscroll::-webkit-scrollbar{display:none}.cbscroll .gch{display:block}.cbavg{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 4;opacity:.7}.cbpill{fill:var(--blue)}.cbpt{font-size:11px;font-weight:700;fill:var(--canvas)}
 .gch{display:block;overflow:visible;-webkit-user-select:none;user-select:none}.gch:not([width]){width:100%;height:auto}.gch .gg{stroke:var(--hairline);stroke-width:.7;stroke-dasharray:2 4}.gch .gz{stroke:var(--hairline);stroke-width:1;stroke-dasharray:3 3}.gch .gl{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gch .gb{fill:none;stroke:var(--ink-3);stroke-width:1.2;stroke-dasharray:4 4;opacity:.8}.gch .gp{fill:var(--card);stroke:var(--blue);stroke-width:1.6}.gch .gp.on{fill:var(--blue)}.gch .gp.u{stroke:var(--gu)}.gch .gp.d,.gch .gp.over{stroke:var(--gd)}.gch .gp.on.u{fill:var(--gu)}.gch .gp.on.d,.gch .gp.on.over{fill:var(--gd)}.gch text{font-family:inherit;letter-spacing:0;font-variant-numeric:tabular-nums}.gch .gv{font-size:9.5px;font-weight:600;fill:var(--ink-3)}.gch .gv.on{fill:var(--ink);font-weight:700}.gch .gv.u{fill:var(--gu)}.gch .gv.d,.gch .gv.over{fill:var(--gd)}.gch .gm{font-size:10px;font-weight:500;fill:var(--ink-3)}.gch .gm.on{fill:var(--ink);font-weight:700}.gch .gh{fill:transparent;cursor:pointer}.gsp{display:block;overflow:visible}
 .cbp .r .zpend.zt{font-size:10.5px;padding:2px 7px;margin-left:7px;vertical-align:1px}
 .cbp .r.sub{padding-left:28px}.cbp .r.sub .m{margin:0}
@@ -3122,7 +3123,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-17t';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-17u';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -5809,7 +5810,7 @@ function cardSwipe(h, has, slide){
   let x0 = null, y0 = 0, dx = 0, on = null, t0 = 0;
   const back = () => { h.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; h.style.transform = ''; h.style.opacity = ''; };
   h.addEventListener('touchstart', e=>{ const t = e.touches[0]; on = null; dx = 0; t0 = Date.now();
-    x0 = (e.touches.length===1 && !e.target.closest('.mbscroll, .lscroll, .chart, .ranges, input, .ed') && t.clientX > 28) ? t.clientX : null; y0 = t.clientY; }, { passive:true });
+    x0 = (e.touches.length===1 && !e.target.closest('.mbscroll, .lscroll, .cbscroll, .chart, .ranges, input, .ed') && t.clientX > 28) ? t.clientX : null; y0 = t.clientY; }, { passive:true });
   h.addEventListener('touchmove', e=>{ if (x0==null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
     if (on==null && Math.hypot(dx, dy) > 6) on = Math.abs(dx) > Math.abs(dy) * 1.2;
     if (on===false){ x0 = null; return; }
@@ -9973,7 +9974,17 @@ function cbSpark(v){ return gSpark(v, true); }
 // the Cashback page's chart: a smooth line with a gradient fill, every point marked with its value, months below
 function cbLine(P, cur, mon){
   if (!P.length) return '';
-  return gLine({ cls:'cbln', H:150, T:26, B:24, pad:14, pts: P.map(x=>({ v:x.cb||0, on:x===cur, top:(x.cb ? Math.round(x.cb).toLocaleString('en-IN') : '0'), bot:esc(mon(x)) })) });
+  // wide enough for every month to read, scrolled to the latest; figures only on the high, the low and the picked cycle (in a pill), with the average dashed
+  const v = P.map(x=>x.cb||0), n = P.length, CW = 52, W = n*CW, H = 176, T = 34, B = 30, hi = Math.max(1, ...v) * 1.02;
+  const pos = v.filter(x=>x>0), avg = pos.length ? pos.reduce((a,b)=>a+b,0)/pos.length : 0, ci = P.indexOf(cur);
+  const hiI = v.indexOf(Math.max(...v)), loI = pos.length ? v.indexOf(Math.min(...pos)) : -1;
+  const X = i => i*CW + CW/2, Y = x => T + (1 - x/hi)*(H-T-B), fmt = x => Math.round(x).toLocaleString('en-IN');
+  const avgL = avg ? `<line class="cbavg" x1="0" x2="${W}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}"/><text class="gm" x="${W-4}" y="${(Y(avg)+13).toFixed(1)}" text-anchor="end">Avg ${fmt(avg)}</text>` : '';
+  const bub = ci >= 0 ? (()=>{ const t = '₹' + fmt(v[ci]), w = t.length*6.4 + 14, bx = Math.min(W - w - 2, Math.max(2, X(ci) - w/2)), y = Y(v[ci]);
+    return `<rect class="cbpill" x="${bx.toFixed(1)}" y="${(y-30).toFixed(1)}" width="${w.toFixed(1)}" height="19" rx="9.5"/><text class="cbpt" x="${(bx+w/2).toFixed(1)}" y="${(y-17).toFixed(1)}" text-anchor="middle">${t}</text>`; })() : '';
+  const svg = gLine({ cls:'cbw', colW:CW, H, T, B, lo:0, hi, extra: avgL + bub,
+    pts: P.map((x,i)=>({ v:v[i], on:i===ci, top: (i===hiI || i===loI) && i!==ci ? fmt(v[i]) : null, bot:esc(mon(x)) })) });
+  return `<div class="cbscroll">${svg}</div>`;
 }
 // the Cashback page (from a card's page): all time, this cycle, 12 bars, then every cycle (tap one to edit it)
 function cbPageBody(p){
@@ -9991,11 +10002,12 @@ function cbPageBody(p){
   return `<div class="cbp"><div class="hero">
       <div class="k" style="margin-top:0">${esc(a.name)} · All time</div><div class="big num money">${bigAmt(S.all > 0 ? fINR2(S.all) : fINR2(0))}</div>
       <div class="st3"><div><span>${S.yr} so far</span><b class="num money">${fINR2(S.year)}</b></div><div><span>${bill ? (c.open ? 'This cycle' : 'Last cycle') : 'This month'}</span><b class="num money">${c.cb ? '+' + fINR(c.cb) : '—'}</b></div></div>
-      ${cbLine(bars, c, x=>new Date((bill ? x.to : x.m + '-01') + 'T00:00:00').toLocaleString('en-US',{month:'short'}).slice(0,1))}</div>
+      ${cbLine(bars, c, x=>{ const d = bill ? x.to : x.m + '-01', m3 = new Date(d + 'T00:00:00').toLocaleString('en-US',{month:'short'}); return m3 + (m3==='Jan' || x===bars[0] ? ' ’' + d.slice(2,4) : ''); })}</div>
     <div class="sh"><h2>${bill ? 'Cycles' : 'Months'}</h2><button class="hadd" data-cbpadd>${PLUS_I}${S.mode==='total' ? 'Update total' : 'Add'}</button></div>
     <div class="lst">${list.length ? list.map(row).join('') : '<div class="r"><div class="m">Nothing logged yet</div></div>'}</div></div>`;
 }
 function wireCbPage(p){
+  { const sc = $('#page .cbscroll'); if (sc) sc.scrollLeft = sc.scrollWidth; }
   const again = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
   $$('#page [data-mv]').forEach(r=>r.onclick=()=>{ const [kind,row] = r.dataset.mv.split(':'), d = xd();
     viewEntry(((kind==='income' ? d.incomes : kind==='expense' ? d.entries : d.transfers)||[]).find(e=>String(e.row)===row), kind); });

@@ -3123,7 +3123,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-17x';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-17y';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -8587,7 +8587,7 @@ function monthLineChart(months, vals, sel, budFn, bud, fit){
 const INC_BY = { Salary:'Company', Interest:'Bank', Cashback:'Credit card' };
 function incKey(i){ const t = i.type||'Other', acc = String(i.account||'').trim(), src = String(i.source||'').trim();
   if (t==='Interest') return acc || 'Unspecified';
-  if (t==='Cashback') return /amazon|a-?pay/i.test(acc) ? 'Amazon Pay' : acc || 'Unspecified';
+  if (t==='Cashback') return src && cbApp(src) ? src : /amazon|a-?pay/i.test(acc) ? 'Amazon Pay' : acc || 'Unspecified';   // moved out of a card's app: that card
   return src || 'Unspecified'; }
 const incAll = t => ((xd()||{}).incomes||[]).filter(i=>(i.type||'Other')===t && i.type!=='Adjustment' && !constrAcc(i.account));
 function incRow(e){ return `<button class="row" data-mvi="${e.row}">${xtTile(e.type)}
@@ -9820,7 +9820,7 @@ function accBody(p){
    each entry keeps the total in its note ("Cashback · total ₹4,980"). ---------- */
 const isCashback = t => /^cash ?back$/i.test(String(t||'').trim());
 function cbMode(name){ const m = (PREF.cbMode||{})[name]; if (m) return m; const a = accByName(name);
-  return /icici/i.test(name) ? 'total' : a && a.dueDay ? 'bill' : 'monthly'; }   // a card with a due day: cashback comes with each bill
+  return cbApp(name) || /icici/i.test(name) ? 'total' : a && a.dueDay ? 'bill' : 'monthly'; }   // a card with a due day: cashback comes with each bill
 // 'bill' cards: the bill due in a month (the due day, or that month's last day), and the bills already due, newest first
 const cbDue = (a, ym) => { const y = +ym.slice(0,4), m = +ym.slice(5,7), n = new Date(y, m, 0).getDate(); return ym + '-' + String(Math.min(+a.dueDay || n, n)).padStart(2,'0'); };
 const cbFormBills = a => { const bs = cbBills(a, 6); return [ymAdd(bs[0], 1)].concat(bs); };   // the form: the cycle running now (its bill still to come) first, then the bills already due
@@ -9828,7 +9828,11 @@ const cbBills = (a, k) => { let ym = ymNow(); if (cbDue(a, ym) > todayISO()) ym 
 // where a card's cashback lands: the card itself (a statement credit, like SBI) or a wallet
 // (ICICI's goes to the Amazon Pay balance). Wallet entries carry the card's name in their note.
 // ICICI defaults to the Amazon Pay wallet once one exists; '__card' records an explicit "This card"
-function cbTo(name){ let w = (PREF.cbTo||{})[name]; if (w==='__card') return null;
+// '__app': the cashback stays in the card's own app (Kiwi) until you move it to a bank — see cbApp
+const cbToRaw = name => { const d = DEF('cb.to:' + name); return d || (PREF.cbTo||{})[name]; };
+const cbApp = name => cbToRaw(name)==='__app';
+const cbAppCards = () => xAccounts().filter(a=>accKind(a)==='card' && cbApp(a.name)).map(a=>a.name);
+function cbTo(name){ let w = cbToRaw(name); if (w==='__card' || w==='__app') return null;
   if (w==null && /icici/i.test(name||'')) w = (xAccounts().find(x=>accKind(x)==='wallet' && /amazon\s*pay/i.test(x.name))||{}).name;
   const a = w && accByName(w); return a && accKind(a)==='wallet' ? w : null; }
 const cbTagged = (i, name) => new RegExp('·\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*$').test(String(i.note||i.remark||''));
@@ -9837,7 +9841,13 @@ const cbTagged = (i, name) => new RegExp('·\\s*' + name.replace(/[.*+?^${}()|[\
 // Only a wallet entry whose source names something else stays out. So a cashback added on the wallet already counts
 // toward the card's total, and the next "Update total" adds only what's new beyond it (never twice).
 const cbNorm = v => String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-function cbList(name){ const w = cbTo(name);
+const cbAppTotals = name => String(DEF('cb.app:' + name)||'').split(';').map(x=>{ const [d,t] = x.split(':'); return { date:d, total:Number(t) }; }).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.total>0).sort((a,b)=>a.date<b.date?-1:1);
+// what's been moved out of a card's app into a bank: Cashback income with that card as its source
+const cbAppMoved = name => (((xd()||{}).incomes)||[]).filter(i=>isCashback(i.type) && i.amount>0 && cbNorm(i.source)===cbNorm(name) && i.account!==name).reduce((t,i)=>t+i.amount,0);
+const cbAppLeft = name => { const T = cbAppTotals(name); return T.length ? Math.round((T[T.length-1].total - cbAppMoved(name))*100)/100 : 0; };
+function cbList(name){ if (cbApp(name)){ let prev = 0;   // earned in the app: each total's rise is that day's cashback (no Money entry, so no balance moves)
+    return cbAppTotals(name).map(x=>{ const amt = Math.round((x.total - prev)*100)/100; prev = x.total; return { date:x.date, amount:amt, type:'Cashback', account:name, note:`Cashback · total ${fINR(x.total)}`, remark:`Cashback · total ${fINR(x.total)}` }; }).filter(i=>i.amount>0).reverse(); }
+  const w = cbTo(name);
   return (((xd()||{}).incomes)||[]).filter(i=>isCashback(i.type) && i.amount>0 && (i.account===name
     || (w && i.account===w && (cbTagged(i, name) || !i.source || cbNorm(i.source)===cbNorm(name))))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0); }
 const cbTotalOf = i => { const m = /total\s*₹?\s*([\d,]+(?:\.\d+)?)/i.exec(String(i.note||i.remark||'')); return m ? Number(m[1].replace(/,/g,'')) : null; };
@@ -9903,9 +9913,11 @@ function cashbackHtml(a, p){
   // spend is always the period running now; its % only once its cashback is in, else the last cycle's
   const rateTxt = o.cb && o.sp > 0 ? (o.cb/o.sp*100).toFixed(1) + '% back' : c!==o && c.cb && c.sp > 0 ? 'Last cycle ' + (c.cb/c.sp*100).toFixed(1) + '% back' : o.sp > 0 ? 'So far' : 'No spends yet';
   const one = c.es.length===1 && c.es[0].row!=null ? c.es[0] : null;   // tap: edit that entry, else add one
+  const app = cbApp(a.name), left = app ? cbAppLeft(a.name) : 0;
+  const first = app ? `<div class="cyc" role="button" tabindex="0" ${left > 0 ? `data-cbmove="${esc(a.name)}"` : 'data-cbadd'}><span>In ${esc(a.name)} app</span><b class="num money ${left>0?'up':''}">${left > 0 ? fINR2(left) : '—'}</b><small>${left > 0 ? 'Move to bank ›' : 'Nothing waiting'}</small></div>` : '';
   return `<div class="cbk cbd3"><div class="hd"><h2>Cashback</h2>${form ? '' : `<button class="hadd" data-cbadd>${mode==='total' ? 'Update total' : PLUS_I + 'Add'}</button>`}</div>
     <div class="rw" data-cbpage role="button" tabindex="0">${xtTile('Cashback')}<span class="pr"><span>All time</span><b class="num money">${S.all > 0 ? fINR2(S.all) : '—'}</b></span>${cbSpark(S.P.filter(x=>!x.open).slice(-8).map(x=>x.cb))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
-    <div class="cbc"><div class="cyc" role="button" tabindex="0" ${one ? `data-mv="income:${one.row}"` : 'data-cbadd'}><span>${esc(curLab)}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>
+    <div class="cbc">${first || `<div class="cyc" role="button" tabindex="0" ${one ? `data-mv="income:${one.row}"` : 'data-cbadd'}><span>${esc(curLab)}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>`}
       <div><span>Spent this ${S.bill ? 'cycle' : 'month'}</span><b class="num money">${fINR2(Math.max(0, o.sp))}</b><small>${rateTxt}</small></div></div>
     ${form || ''}
   </div>`;
@@ -10091,6 +10103,10 @@ function wirePots(p){
 function wireCashback(p){
   const a = accByName(p.acc); if (!a) return;
   const again = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
+  $$('#page [data-cbmove]').forEach(b=>b.onclick = ()=>{ const n = b.dataset.cbmove; const notCard = v => { const x = v && accByName(v); return x && accKind(x)!=='card' ? v : ''; };
+    const last = (((xd()||{}).incomes)||[]).filter(i=>isCashback(i.type) && cbNorm(i.source)===cbNorm(n) && notCard(i.account)).sort((x,y)=>x.date<y.date?1:-1)[0];   // the bank used last time
+    const into = (last && last.account) || notCard(xIncomeAcc()) || (xAccounts().find(x=>accKind(x)==='bank')||{}).name || '';
+    openXSheet(null, 'income', { type:(inTypesList().find(isCashback)) || 'Cashback', source:n, account:into, amount:cbAppLeft(n) }); });
   $$('#page [data-cbadd]').forEach(add=>add.onclick = ()=>{ p.cb = true; p.cbTot = ''; p.cbAmt = null; p.cbYm = ymNow(); p.cbErr = ''; again();
     // focus inside the tap itself: iPhone only raises the keyboard for a focus made during the tap, not after a timeout
     const i = $('#page [data-cbtot]') || $('#page [data-cbamt]'); if (i){ i.focus({ preventScroll:true }); revealForm($('#page .cbform')); } });
@@ -10126,6 +10142,8 @@ function wireCashback(p){
       const m = p.cbYm || ymNow(); if (m < ymNow()){ const y=+m.slice(0,4), mo=+m.slice(5,7); date = m + '-' + String(new Date(y, mo, 0).getDate()).padStart(2,'0'); }
       note = `Cashback · ${ymShort(m)}`;
     }
+    if (cbApp(a.name)){ const T = cbAppTotals(a.name).filter(x=>x.date!==today); T.push({ date:today, total:Number(p.cbTot) });
+      p.cb = false; again(); await setDef('cb.app:' + a.name, T.map(x=>x.date + ':' + x.total).join(';')); again(); return; }
     const type = (inTypesList().find(isCashback)) || 'Cashback', to = cbTo(a.name) || a.name;
     if (to !== a.name) note += ` · ${a.name}`;
     p.cb = false; again();
@@ -10480,8 +10498,9 @@ function accFormBody(p){
       <div class="fields"><div class="f"><label>Entered as</label>${(()=>{ const cur = f.cbm || cbMode(a ? a.name : f.name||'');
         return `<select data-cbmsel aria-label="Cashback is entered as">${[['bill','With each bill'],['monthly','Each month'],['total','Running total']].map(([k,l])=>`<option value="${k}" ${cur===k?'selected':''}>${l}</option>`).join('')}</select>`; })()}</div>
         <div class="f afCbTo"><label>Goes to</label>${(()=>{ const ws = xAccounts().filter(w=>accKind(w)==='wallet' && !/^\s*cash\s*$/i.test(w.type) && !/^cash$/i.test(w.name)).map(w=>w.name), cur = f.cbto!=null ? f.cbto : (cbTo(a ? a.name : '')||'');
-        return `<select data-cbto aria-label="Cashback goes to"><option value="" ${cur===''?'selected':''}>This card</option>${ws.map(w=>`<option value="${esc(w)}" ${w===cur?'selected':''}>${esc(w)}</option>`).join('')}</select>`; })()}</div></div>
-      <p class="hint sec">Running total: you type the card app’s total and the change is logged. Goes to: this card lowers the bill; a wallet adds to its balance.</p>` : ''}
+        const cv = f.cbto!=null ? f.cbto : (a && cbApp(a.name) ? '__app' : cur);
+        return `<select data-cbto aria-label="Cashback goes to"><option value="" ${cv===''?'selected':''}>This card</option><option value="__app" ${cv==='__app'?'selected':''}>Card's app</option>${ws.map(w=>`<option value="${esc(w)}" ${w===cv?'selected':''}>${esc(w)}</option>`).join('')}</select>`; })()}</div></div>
+      <p class="hint sec">Running total: you type the card app’s total and the change is logged. Goes to: this card lowers the bill; a wallet adds to its balance; card's app keeps it there until you move it to a bank.</p>` : ''}
       <div class="btnrow">${a ? `<button class="btn danger" data-afdel>${uses ? 'Hide' : 'Remove'}</button>` : ''}<button class="btn" data-afsave>${a ? 'Save' : card ? 'Add card' : 'Add account'}</button></div>
       ${a ? `
         <p class="hint">${uses ? `It has ${uses} entr${uses===1?'y':'ies'}, so it's hidden rather than deleted — its history stays. Tick Active on the Accounts tab to bring it back.` : 'It has no entries, so it is removed from the Accounts tab.'}</p>` : ''}
@@ -10512,8 +10531,10 @@ async function saveAccount(p){
   // cashback entry style lives in prefs by card name: set it for a new card, carry it across a rename
   if (card){ const cm = Object.assign({}, PREF.cbMode), m = f.cbm || cbMode(was ? was.name : name);
     if (was && was.name!==name) delete cm[was.name]; cm[name] = m; setPref('cbMode', cm); }
-  if (card){ const ct = Object.assign({}, PREF.cbTo), t = f.cbto!=null ? f.cbto : (cbTo(was ? was.name : name) || '');
-    if (was && was.name!==name) delete ct[was.name]; ct[name] = t || '__card'; setPref('cbTo', ct); }
+  if (card){ const ct = Object.assign({}, PREF.cbTo), t = f.cbto!=null ? f.cbto : (was && cbApp(was.name) ? '__app' : cbTo(was ? was.name : name) || '');
+    if (was && was.name!==name) delete ct[was.name]; ct[name] = t || '__card'; setPref('cbTo', ct);
+    if (was && was.name!==name && DEF('cb.to:' + was.name)) setDef('cb.to:' + was.name, '');
+    if (DEF('cb.to:' + name) !== (t || '__card')) setDef('cb.to:' + name, t || '__card'); }   // kept in Money › Defaults
   const snap = JSON.stringify({ a:d.accounts, e:d.entries, i:d.incomes, t:d.transfers });
   if (was){
     const old = was.name; Object.assign(was, rec);
@@ -10736,7 +10757,9 @@ async function setDef(k, v){
 }
 function renderPageKeep(){ const top = pageStack[pageStack.length-1]; if (top && top.kind==='defaults'){ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; } }
 function defsMigrate(){
-  const d = xd(); if (!d || !d.defaults || load('inv.defsMoved')) return;
+  const d = xd(); if (!d || !d.defaults) return;
+  if (!load('inv.cbToMoved')){ save('inv.cbToMoved', 1); Object.entries(PREF.cbTo||{}).forEach(([n,v])=>{ if (v && !DEF('cb.to:' + n)) setDef('cb.to:' + n, v); }); }   // the cards' cashback "Goes to", from this phone to Money › Defaults, once
+  if (load('inv.defsMoved')) return;
   acctPrefsMigrate();
   [['exp.account', PREF.payFrom], ['inc.account', PREF.incomeInto], ['inc.type', PREF.incomeType]].forEach(([k,v])=>{ if (v && !DEF(k)) setDef(k, v); });
   save('inv.defsMoved', true);
@@ -10924,10 +10947,13 @@ function xFields(){
   if (xMode==='transfer') return ['date','amount','from','to','note','desc'];
   if (xIsRefund()) return ['date','amount','type','refof','category','account','note','desc'];
   if (xIsLiq()) return ['date','amount','type','category','account','note','desc','iw'].concat(xNeedUsd() ? ['usd'] : []);
+  if (xCbFrom()) return ['date','amount','type','source','account','note','desc','tax'];   // cashback into a bank: the card it came from, then where it went
   return ['date','amount','type','account'].concat(xAsksCompany() ? ['source'] : [], ['note','desc','tax']);   // Tax paid last
 }
 // Company is only asked for salary
-const xAsksCompany = () => xMode==='income' && /^salary$/i.test(xType||'');
+// cashback paid into a bank (not onto the card, e.g. moved out of the Kiwi app): which card it came from, kept in Source
+const xCbFrom = () => xMode==='income' && isCashback(xType) && cbAppCards().length > 0 && (()=>{ const a = xAcc && accByName(xAcc); return !a || accKind(a)!=='card'; })();
+const xAsksCompany = () => xMode==='income' && (/^salary$/i.test(xType||'') || xCbFrom());
 const X_PICK = { tag:1, amount:1, refof:1, category:1, account:1, from:1, to:1, type:1, source:1 };
 // every picker is a pill panel now (accounts, income type, company); no plain dropdowns left
 const xIsDrop = f => false;
@@ -10944,7 +10970,7 @@ function xDropOpts(f){
 }
 function xLabel(f){
   return { date:'Date', amount:'Amount', refof:'Refund for', category: xIsLiq() ? 'From' : 'Category', account: xMode==='income' ? 'Into' : 'Paid via',
-    from:'From', to:'To', type:'Type', source:'Company', tax:'Tax paid', iw:'I-Wallet', usd: xIsLiq() ? 'Dollars withdrawn' : 'Dollars received', note:'Note', desc:'Description', tag:'Tag' }[f];
+    from:'From', to:'To', type:'Type', source: xCbFrom() ? 'From card' : 'Company', tax:'Tax paid', iw:'I-Wallet', usd: xIsLiq() ? 'Dollars withdrawn' : 'Dollars received', note:'Note', desc:'Description', tag:'Tag' }[f];
 }
 function xValue(f){
   const ph = t => `<span class="ph">${t}</span>`;
@@ -11026,15 +11052,15 @@ function xTagGrid(on){
 // Company (salary): your companies as pills, most used first, logo when /logos has one
 function xCompanyGrid(on){
   // your current company (the one on your latest salary) first, then the rest by use
-  const L = xCompanies(), cur = lastSource('Salary');
+  const cb = xCbFrom(), L = cb ? cbAppCards() : xCompanies(), cur = cb ? '' : lastSource('Salary');
   if (cur && L.includes(cur)) { L.splice(L.indexOf(cur), 1); L.unshift(cur); }
   if (on && !L.includes(on)) L.unshift(on);
   const pill = (v, mark, label, cls='') => `<button class="${cls}" data-src="${esc(v)}">${mark}<span>${esc(label)}</span></button>`;
   const none = `<div class="tile ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>`;
   const plus = `<div class="tile us"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>`;
-  return `<div class="xacc">${L.length ? `<div class="xgh">Companies</div><div class="xgrid pills">${
+  return `<div class="xacc">${L.length ? `<div class="xgh">${cb ? 'Cards' : 'Companies'}</div><div class="xgrid pills">${
     L.map(c=>pill(c, logoMark(c, null, [S(`<path d="${XI.rent}"/>`), 'us']), c, c===on?'on':'')).join('')}</div>` : ''}
-    <div class="xgh">Other</div><div class="xgrid pills">${pill('', none, 'None', on?'':'on')}${pill('__new', plus, 'New company')}</div></div>`;
+    <div class="xgh">Other</div><div class="xgrid pills">${pill('', none, 'None', on?'':'on')}${cb ? '' : pill('__new', plus, 'New company')}</div></div>`;
 }
 // New expense: your usual expenses as pills just above the keypad. One per note + category, most used in the
 // last 6 months first (the latest breaks a tie). A tap fills note, category, subcategory and the account used

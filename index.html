@@ -3123,7 +3123,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-17y';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-18a';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9819,7 +9819,7 @@ function accBody(p){
    the card app; the difference from the last total is the month's cashback, and
    each entry keeps the total in its note ("Cashback · total ₹4,980"). ---------- */
 const isCashback = t => /^cash ?back$/i.test(String(t||'').trim());
-function cbMode(name){ const m = (PREF.cbMode||{})[name]; if (m) return m; const a = accByName(name);
+function cbMode(name){ if (cbApp(name)) return 'total'; const m = (PREF.cbMode||{})[name]; if (m) return m; const a = accByName(name);
   return cbApp(name) || /icici/i.test(name) ? 'total' : a && a.dueDay ? 'bill' : 'monthly'; }   // a card with a due day: cashback comes with each bill
 // 'bill' cards: the bill due in a month (the due day, or that month's last day), and the bills already due, newest first
 const cbDue = (a, ym) => { const y = +ym.slice(0,4), m = +ym.slice(5,7), n = new Date(y, m, 0).getDate(); return ym + '-' + String(Math.min(+a.dueDay || n, n)).padStart(2,'0'); };
@@ -10142,7 +10142,8 @@ function wireCashback(p){
       const m = p.cbYm || ymNow(); if (m < ymNow()){ const y=+m.slice(0,4), mo=+m.slice(5,7); date = m + '-' + String(new Date(y, mo, 0).getDate()).padStart(2,'0'); }
       note = `Cashback · ${ymShort(m)}`;
     }
-    if (cbApp(a.name)){ const T = cbAppTotals(a.name).filter(x=>x.date!==today); T.push({ date:today, total:Number(p.cbTot) });
+    if (cbApp(a.name)){ const tt = Number(p.cbTot)||0; if (!(tt>0)){ p.cbErr = 'Enter the total from the card app.'; again(); return; }
+      const T = cbAppTotals(a.name).filter(x=>x.date!==today); T.push({ date:today, total:tt });
       p.cb = false; again(); await setDef('cb.app:' + a.name, T.map(x=>x.date + ':' + x.total).join(';')); again(); return; }
     const type = (inTypesList().find(isCashback)) || 'Cashback', to = cbTo(a.name) || a.name;
     if (to !== a.name) note += ` · ${a.name}`;
@@ -10952,7 +10953,7 @@ function xFields(){
 }
 // Company is only asked for salary
 // cashback paid into a bank (not onto the card, e.g. moved out of the Kiwi app): which card it came from, kept in Source
-const xCbFrom = () => xMode==='income' && isCashback(xType) && cbAppCards().length > 0 && (()=>{ const a = xAcc && accByName(xAcc); return !a || accKind(a)!=='card'; })();
+const xCbFrom = () => xMode==='income' && isCashback(xType) && cbAppCards().length > 0;
 const xAsksCompany = () => xMode==='income' && (/^salary$/i.test(xType||'') || xCbFrom());
 const X_PICK = { tag:1, amount:1, refof:1, category:1, account:1, from:1, to:1, type:1, source:1 };
 // every picker is a pill panel now (accounts, income type, company); no plain dropdowns left
@@ -11419,6 +11420,7 @@ async function saveXSheet(){
   // Company only for the types that ask for one (Salary, Freelancing). A name that came from a bank text
   // (a dividend payer, say) goes to Description instead: Income's Company column only takes your employers
   const co = xAsksCompany() ? xSrcV.trim() : '', desc = xDescV.trim() || (xAsksCompany() ? '' : capsOff(xSrcV.trim()));
+  if (xCbFrom() && co){ const ia = accByName(xAcc); if (ia && accKind(ia)==='card') return xErr('Cashback moved out of ' + co + ' goes into a bank — pick the bank.', 'account', 3); }
   return saveMove('income', { date, account:xAcc, type:xType, source:co, tax, remark:note, note, desc, amount }, xEditing);
 }
 // one optimistic path for all three kinds

@@ -9924,7 +9924,7 @@ function cashbackHtml(a, p){
   return `<div class="cbk cbd3"><div class="hd"><h2>Cashback</h2>${form ? '' : `<button class="hadd" data-cbadd>${mode==='total' ? 'Update total' : PLUS_I + 'Add'}</button>`}</div>
     <div class="rw" data-cbpage role="button" tabindex="0">${xtTile('Cashback')}<span class="pr"><span>All time</span><b class="num money">${S.all > 0 ? fINR2(S.all) : '—'}</b></span>${cbSpark(S.P.filter(x=>!x.open).slice(-8).map(x=>x.cb))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
     <div class="cbc">${first || `<div class="cyc" role="button" tabindex="0" ${one ? (S.bill ? `data-cbedit="${one.row}"` : `data-mv="income:${one.row}"`) : 'data-cbadd'}><span>${esc(curLab)}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>`}
-      <div><span>Spent this ${S.bill ? 'cycle' : 'month'}</span><b class="num money">${fINR2(Math.max(0, o.sp))}</b><small>${rateTxt}</small></div></div>
+      <div><span>Spent this ${S.bill || S.cyc ? 'cycle' : 'month'}</span><b class="num money">${fINR2(Math.max(0, S.cyc ? S.cyc.sp : o.sp))}</b><small>${S.cyc ? (S.cyc.sp > 0 ? (o.sp > 0 ? rateTxt : 'So far') : 'No spends yet') : rateTxt}</small></div></div>
     ${form || ''}
   </div>`;
 }
@@ -9946,7 +9946,9 @@ function cbStats(a){
     P.push(per(nx, cbDue(a, last), nextDue, true)); }
   else { P = []; for (let k=11;k>=0;k--){ const m = ymAdd(ym,-k); P.push(per(m, m + '-00', m + '-32', m===ym)); } }
   const op = P[P.length-1], cur = !bill || op.es.length ? op : P[P.length-2];
-  return { L, mode, bill, all, year, yr, P, cur, op, nextDue };
+  // a card with a due day whose cashback isn't per bill (Kiwi, ICICI): its spend still runs by bill cycle, from the last due date
+  const cyc = !bill && a.dueDay ? (()=>{ const from = cbDue(a, cbBills(a,1)[0]); return { from, sp: spend(from, T) }; })() : null;
+  return { L, mode, bill, all, year, yr, P, cur, op, nextDue, cyc };
 }
 // the summary row's trend: a smooth line with a soft fill, ending on a dot
 // ---- graphs: one look everywhere ----

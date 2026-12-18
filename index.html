@@ -7508,7 +7508,7 @@ let xQuery = '';
    per category: budget on the left, a bar that fills with what's been spent
    (red past 100%), spent and left under it. The thin line is today. */
 let vbView = 'daily',   // one graph only: this month's
-    vbData = null, vbFit = false;   // vbFit: zoomed out so the whole line fits
+    vbData = null, vbFit = true;   // vbFit: zoomed out so the whole line fits (the default view)
 // the graph's Zoom out / Zoom in button: shown when a line runs off the top (or while zoomed out)
 const vbFitBtn = need => { const b = $('#spBody [data-vbfit]'); if (!b) return; b.hidden = !(need || vbFit);
   b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20M7.5 10.5h6${vbFit ? 'M10.5 7.5v6' : ''}"/></svg>${vbFit ? 'Zoom in' : 'Zoom out'}`; };

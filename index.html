@@ -7981,7 +7981,11 @@ function viewTrade(t){
   if (!t) return; const v = $('#txv'), dash = s => s ? esc(s) : '—', buy = t.order==='Buy', up = Math.abs(Number(t.price) || 0);
   const rows = [['Quantity', Number(t.volume) ? Number(t.volume).toLocaleString('en-IN',{maximumFractionDigits:4}) : ''],
     ['Price', up ? (isUSD(t) ? fUSD(up) : fINR2(up)) : ''], ...(isUSD(t) && t.inr!=null ? [['In rupees', fINR2(Math.abs(t.inr))]] : []),
-    ['Platform', t.platform], ['Bucket', t.bucket], ['Category', t.category]];
+    ['Platform', t.platform], ['Bucket', t.bucket], ['Category', t.category],
+    // the rest of the trade's columns, shown only when they hold something
+    ...(()=>{ const n = x => x!=null && x!=='' && Number(x) ? Number(x) : 0, m = x => isUSD(t) ? fUSD(Math.abs(x)) : fINR2(Math.abs(x));
+      return [['DP charge', n(t.dp) ? m(n(t.dp)) : ''], ['Fees', n(t.fees) ? m(n(t.fees)) : ''],
+        ['USD rate', isUSD(t) && n(t.fx) ? '₹' + n(t.fx).toLocaleString('en-IN',{maximumFractionDigits:4}) : ''], ['Remark', String(t.remark||'').trim()]].filter(r=>r[1]); })()];
   v.innerHTML = `<div class="grab"></div>
     <div class="tv-hd"><span>${esc((buy ? 'Buy' : 'Sell') + ' · ' + fDate(t.date))}</span><button class="tv-ed" data-tvedit>Edit</button></div>
 

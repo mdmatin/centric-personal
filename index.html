@@ -2914,7 +2914,7 @@ html[data-ui=black] .row.trow .n{font-size:14.5px;letter-spacing:-.1px;font-weig
 html[data-ui=black] .vbg-ch svg text.emptxt{font-size:15px;fill:var(--ink-3)}
 svg[viewBox="0 0 24 24"][stroke="currentColor"],svg[viewBox="0 0 24 24"][stroke="currentColor"] *{stroke-width:1.5}   /* one line weight for every line icon */
 .chev svg,.cxch svg{width:14px;height:14px;vertical-align:-2px}
-#txv .tv-rz{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0;padding:12px 16px;border-radius:var(--r-card);border:1px solid var(--card-edge)}#txv .tv-rz .k{font-size:14px;color:var(--ink)}#txv .tv-rz .s{font-size:11.5px;color:var(--ink-2);margin-top:2px}#txv .tv-rz .v{font-size:14px;font-weight:600;color:var(--ink)}#txv .tv-rz .p{font-weight:500;color:var(--ink-2);font-size:12px;margin-left:4px}</style>
+#txv .tv-rz{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0;padding:12px 16px;border-radius:var(--r-card);border:1px solid var(--card-edge)}#txv .tv-rz .k{font-size:14px;color:var(--ink)}#txv .tv-rz .s{font-size:11.5px;color:var(--ink-2);margin-top:2px}#txv .tv-rz .v{font-size:14px;font-weight:600;color:var(--ink)}#txv .tv-rz .p{font-weight:500;color:var(--ink-2);font-size:12px;margin-left:4px}#txv .tv-rc{border-bottom:0}#txv .tv-grp{margin-top:10px}</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;text=That%27s%20everything%20for%20today.&amp;display=swap">
 </head>
 <body>
@@ -7979,17 +7979,18 @@ function openTxView(k, e, mode){
 // a trade tapped anywhere opens the same details sheet; Edit opens the trade form
 function viewTrade(t){
   if (!t) return; const v = $('#txv'), dash = s => s ? esc(s) : '—', buy = t.order==='Buy', up = Math.abs(Number(t.price) || 0);
-  const rows = [['Quantity', Number(t.volume) ? Number(t.volume).toLocaleString('en-IN',{maximumFractionDigits:4}) : ''],
-    ['Price', up ? (isUSD(t) ? fUSD(up) : fINR2(up)) : ''], ...(isUSD(t) && t.inr!=null ? [['In rupees', fINR2(Math.abs(t.inr))]] : []),
-    ['Platform', t.platform], ['Bucket', t.bucket], ['Category', t.category],
-    // the rest of the trade's columns, shown only when they hold something
-    ...(()=>{ const n = x => x!=null && x!=='' && Number(x) ? Number(x) : 0, m = x => isUSD(t) ? fUSD(Math.abs(x)) : fINR2(Math.abs(x));
-      return [['DP charge', n(t.dp) ? m(n(t.dp)) : ''], ['Fees', n(t.fees) ? m(n(t.fees)) : ''],
-        ['USD rate', isUSD(t) && n(t.fx) ? '₹' + n(t.fx).toLocaleString('en-IN',{maximumFractionDigits:4}) : ''], ['Remark', String(t.remark||'').trim()]].filter(r=>r[1]); })()];
+  const n = x => x!=null && x!=='' && Number(x) ? Number(x) : 0, m = x => isUSD(t) ? fUSD(Math.abs(x)) : fINR2(Math.abs(x));
+  // grouped in cards: the trade itself, its charges, then where it sits; empty rows (and groups) are left out
+  const groups = [
+    ['Trade', [['Quantity', Number(t.volume) ? Number(t.volume).toLocaleString('en-IN',{maximumFractionDigits:4}) : ''], ['Price', up ? (isUSD(t) ? fUSD(up) : fINR2(up)) : ''],
+      ['In rupees', isUSD(t) && t.inr!=null ? fINR2(Math.abs(t.inr)) : ''], ['USD rate', isUSD(t) && n(t.fx) ? '₹' + n(t.fx).toLocaleString('en-IN',{maximumFractionDigits:4}) : '']]],
+    ['Charges', [['DP charge', n(t.dp) ? m(n(t.dp)) : ''], ['Fees', n(t.fees) ? m(n(t.fees)) : '']]],
+    ['Details', [['Platform', t.platform], ['Bucket', t.bucket], ['Category', t.category], ['Remark', String(t.remark||'').trim()]]]
+  ].map(([h, r])=>[h, r.filter(x=>x[1])]).filter(g=>g[1].length);
   v.innerHTML = `<div class="grab"></div>
     <div class="tv-hd"><span>${esc((buy ? 'Buy' : 'Sell') + ' · ' + fDate(t.date))}</span><button class="tv-ed" data-tvedit>Edit</button></div>
 
-    <div class="tv-card"><div class="tv-rc">${tickerTile(t)}<div class="l"><div class="n">${esc(t.ticker)}</div></div><div class="a num money ${buy?'':'up'}">${bigAmt(fAmt(t))}</div></div>${rows.map(([l,x])=>`<div class="tv-r"><span>${l}</span><span>${dash(x)}</span></div>`).join('')}</div>${(!buy && t.realized!=null) ? (()=>{ const r=Number(t.realized), c=Math.abs(Number(t.inr!=null?t.inr:t.amount)||0)-r, pc=c?r/c*100:0; return `<div class="tv-rz"><div><div class="k">Realised</div><div class="s">on cost <span class="money">${fINR2(c)}</span></div></div><div class="v num money">${r>=0?'+':'−'}${fINR2(Math.abs(r))} <span class="p">${r>=0?'+':'−'}${Math.abs(pc).toFixed(1)}%</span></div></div>`; })() : ''}`;
+    <div class="tv-card"><div class="tv-rc">${tickerTile(t)}<div class="l"><div class="n">${esc(t.ticker)}</div></div><div class="a num money ${buy?'':'up'}">${bigAmt(fAmt(t))}</div></div></div>${groups.map(([h, r])=>`<div class="tv-card tv-grp">${r.map(([l,x])=>`<div class="tv-r"><span>${l}</span><span>${dash(x)}</span></div>`).join('')}</div>`).join('')}${(!buy && t.realized!=null) ? (()=>{ const r=Number(t.realized), c=Math.abs(Number(t.inr!=null?t.inr:t.amount)||0)-r, pc=c?r/c*100:0; return `<div class="tv-rz"><div><div class="k">Realised</div><div class="s">on cost <span class="money">${fINR2(c)}</span></div></div><div class="v num money">${r>=0?'+':'−'}${fINR2(Math.abs(r))} <span class="p">${r>=0?'+':'−'}${Math.abs(pc).toFixed(1)}%</span></div></div>`; })() : ''}`;
   v.querySelector('[data-tvedit]').onclick = ()=>{ closeTxView(true); openSheet(t); };
   $('#backdrop').hidden=false; v.hidden=false;
   requestAnimationFrame(()=>{ $('#backdrop').classList.add('show'); v.classList.add('show'); });

@@ -9923,8 +9923,8 @@ function cashbackHtml(a, p){
   const first = app ? `<div class="cyc" role="button" tabindex="0" ${left > 0 ? `data-cbmove="${esc(a.name)}"` : 'data-cbadd'}><span>In ${esc(a.name)} app</span><b class="num money ${left>0?'up':''}">${left > 0 ? fINR2(left) : '—'}</b><small>${left > 0 ? 'Move to bank ›' : 'Nothing waiting'}</small></div>` : '';
   return `<div class="cbk cbd3"><div class="hd"><h2>Cashback</h2>${form ? '' : `<button class="hadd" data-cbadd>${mode==='total' ? 'Update total' : PLUS_I + 'Add'}</button>`}</div>
     <div class="rw" data-cbpage role="button" tabindex="0">${xtTile('Cashback')}<span class="pr"><span>All time</span><b class="num money">${S.all > 0 ? fINR2(S.all) : '—'}</b></span>${cbSpark(S.P.filter(x=>!x.open).slice(-8).map(x=>x.cb))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
-    <div class="cbc">${first || `<div class="cyc" role="button" tabindex="0" ${one ? (S.bill ? `data-cbedit="${one.row}"` : `data-mv="income:${one.row}"`) : 'data-cbadd'}><span>${esc(curLab)}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>`}
-      <div><span>Spent this ${S.bill || S.cyc ? 'cycle' : 'month'}</span><b class="num money">${fINR2(Math.max(0, S.cyc ? S.cyc.sp : o.sp))}</b><small>${S.cyc ? (S.cyc.sp > 0 ? (o.sp > 0 ? rateTxt : 'So far') : 'No spends yet') : rateTxt}</small></div></div>
+    <div class="cbc">${first || `<div class="cyc" role="button" tabindex="0" ${one ? (S.billMode ? `data-cbedit="${one.row}"` : `data-mv="income:${one.row}"`) : 'data-cbadd'}><span>${esc(curLab)}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>`}
+      <div><span>Spent this ${S.bill ? 'cycle' : 'month'}</span><b class="num money">${fINR2(Math.max(0, o.sp))}</b><small>${rateTxt}</small></div></div>
     ${form || ''}
   </div>`;
 }
@@ -9934,21 +9934,20 @@ const cbSd = d => { const x = new Date(d + 'T00:00:00'); return x.getDate() + ' 
 // a card's cashback in periods (its bills, or months): the last 12, oldest first, each with its cashback, entries and the
 // card's spend in it. cur: the period in progress when something is logged for it, else the latest one.
 function cbStats(a){
-  const L = cbList(a.name), mode = cbMode(a.name), bill = mode==='bill', T = todayISO(), yr = T.slice(0,4), ym = ymNow();
+  const L = cbList(a.name), mode = cbMode(a.name), bill = mode==='bill', cyc = bill || !!a.dueDay, T = todayISO(), yr = T.slice(0,4), ym = ymNow();
   const got = L.filter(i=>i.date<=T), lt = cbLastTotal(a.name), all = lt ? lt.total + lt.since : got.reduce((x,i)=>x+i.amount,0);
   const year = got.filter(i=>i.date.slice(0,4)===yr).reduce((t,i)=>t+i.amount,0);
   const ex = accMoves(a.name).filter(m=>m.kind==='expense');
   const spend = (f, t) => Math.round(ex.filter(m=>m.date>f && m.date<=t).reduce((x,m)=>x-m.amt,0)*100)/100;
-  const per = (m, from, to, open) => { const es = L.filter(i=>i.date.slice(0,7)===m); return { m, from, to, open, es, cb: Math.round(es.reduce((t,i)=>t+i.amount,0)*100)/100, sp: spend(from, to < T ? to : T) }; };
+  const per = (m, from, to, open) => { const es = L.filter(i=> bill || !cyc ? i.date.slice(0,7)===m : i.date > from && i.date <= to); /* bill-mode cashback is filed under its bill's month; other cards' by the date it was logged */ return { m, from, to, open, es, cb: Math.round(es.reduce((t,i)=>t+i.amount,0)*100)/100, sp: spend(from, to < T ? to : T) }; };
   let P, nextDue = null;
-  if (bill){ const last = cbBills(a,1)[0], nx = ymAdd(last,1); nextDue = cbDue(a, nx);
+  if (cyc){ const last = cbBills(a,1)[0], nx = ymAdd(last,1); nextDue = cbDue(a, nx);
     P = []; for (let k=11;k>=0;k--){ const m = ymAdd(last,-k); P.push(per(m, cbDue(a, ymAdd(m,-1)), cbDue(a, m), false)); }
     P.push(per(nx, cbDue(a, last), nextDue, true)); }
   else { P = []; for (let k=11;k>=0;k--){ const m = ymAdd(ym,-k); P.push(per(m, m + '-00', m + '-32', m===ym)); } }
   const op = P[P.length-1], cur = !bill || op.es.length ? op : P[P.length-2];
-  // a card with a due day whose cashback isn't per bill (Kiwi, ICICI): its spend still runs by bill cycle, from the last due date
-  const cyc = !bill && a.dueDay ? (()=>{ const from = cbDue(a, cbBills(a,1)[0]); return { from, sp: spend(from, T) }; })() : null;
-  return { L, mode, bill, all, year, yr, P, cur, op, nextDue, cyc };
+  // bill: periods are bill cycles (any card with a due day); billMode: cashback itself comes with each bill (SBI)
+  return { L, mode, bill: cyc, billMode: bill, all, year, yr, P, cur, op, nextDue };
 }
 // the summary row's trend: a smooth line with a soft fill, ending on a dot
 // ---- graphs: one look everywhere ----
@@ -10010,12 +10009,12 @@ function cbLine(P, cur, mon){
 function cbPageBody(p){
   const a = accByName(p.acc); if (!a) return '<div class="pg-load">Account not found</div>';
   const S = cbStats(a), c = S.cur, bill = S.bill, mx = Math.max(1, ...S.P.map(x=>x.cb)), bars = S.P.filter(x=>!x.open || x.cb);
-  const how = bill ? 'credited on each bill' : S.mode==='total' ? 'from the card app’s total' : 'logged each month';
+  const how = S.billMode ? 'credited on each bill' : S.mode==='total' ? 'from the card app’s total' : 'logged each month';
   const lab = x => bill ? `${cbSd(x.from)} – ${cbSd(x.to)}` : ymLabel(x.m);
   const row = x => { const one = x.es.length===1 && x.es[0].row!=null, many = x.es.length>1, open = many && (p.cbOpen||[]).includes(x.m);
     const tap = one ? `data-mv="income:${x.es[0].row}"` : many ? `data-cbm="${x.m}"` : x.open ? 'data-cbpadd' : '';
     const sub = x.open && !x.cb ? (x.sp > 0 ? `Spent ${fINR2(x.sp)} so far` : 'No spends yet') : x.sp > 0 ? `Spent ${fINR2(x.sp)} · Returns ${(x.cb/x.sp*100).toFixed(1)}%` : '';
-    return `<div class="r${x.open && !x.cb ? ' pend' : ''}" ${tap} role="button"><div><div class="n">${esc(lab(x))}${x.open && bill ? '<em class="zpend zt">Pending</em>' : ''}</div>${sub ? `<div class="m num money">${sub}</div>` : ''}</div>
+    return `<div class="r${x.open && !x.cb ? ' pend' : ''}" ${tap} role="button"><div><div class="n">${esc(lab(x))}${x.open && S.billMode ? '<em class="zpend zt">Pending</em>' : ''}</div>${sub ? `<div class="m num money">${sub}</div>` : ''}</div>
       <div class="v">${x.cb ? `<b class="num money">+${fINR2(x.cb)}</b>` : '<b class="num money" style="color:var(--ink-3)">—</b>'}</div></div>`
       + (open ? x.es.filter(e=>e.row!=null).map(e=>`<div class="r sub" data-mv="income:${e.row}" role="button"><div class="m">${esc(fDate(e.date))}</div><div class="v"><b class="num money">+${fINR2(e.amount)}</b></div></div>`).join('') : ''); };
   const list = S.P.slice().reverse().filter(x=>x.open || x.cb);

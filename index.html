@@ -9838,6 +9838,8 @@ const cbBills = (a, k) => { let ym = ymNow(); if (cbDue(a, ym) > todayISO()) ym 
 const cbToRaw = name => { const d = DEF('cb.to:' + name); return d || (PREF.cbTo||{})[name]; };
 const cbApp = name => cbToRaw(name)==='__app';
 const cbAppCards = () => xAccounts().filter(a=>accKind(a)==='card' && cbApp(a.name)).map(a=>a.name);
+// cashback's From card picker: every card, the in-app ones (Kiwi) first — on other cards it just records where the cashback came from
+const cbFromCards = () => { const app = cbAppCards(); return app.concat(xAccounts().filter(a=>accKind(a)==='card' && !app.includes(a.name)).map(a=>a.name)); };
 function cbTo(name){ let w = cbToRaw(name); if (w==='__card' || w==='__app') return null;
   if (w==null && /icici/i.test(name||'')) w = (xAccounts().find(x=>accKind(x)==='wallet' && /amazon\s*pay/i.test(x.name))||{}).name;
   const a = w && accByName(w); return a && accKind(a)==='wallet' ? w : null; }
@@ -11068,7 +11070,7 @@ function xTagGrid(on){
 const xSrcMark = c => { const a = xCbFrom() && accByName(c); return (a && accKind(a)==='card' && cardMark(a)) || logoMark(c, null, [S(`<path d="${XI.rent}"/>`), 'us']); };
 function xCompanyGrid(on){
   // your current company (the one on your latest salary) first, then the rest by use
-  const cb = xCbFrom(), L = cb ? cbAppCards() : xCompanies(), cur = cb ? '' : lastSource('Salary');
+  const cb = xCbFrom(), L = cb ? cbFromCards() : xCompanies(), cur = cb ? '' : lastSource('Salary');
   if (cur && L.includes(cur)) { L.splice(L.indexOf(cur), 1); L.unshift(cur); }
   if (on && !L.includes(on)) L.unshift(on);
   const pill = (v, mark, label, cls='') => `<button class="${cls}" data-src="${esc(v)}">${mark}<span>${esc(label)}</span></button>`;
@@ -11435,7 +11437,7 @@ async function saveXSheet(){
   // Company only for the types that ask for one (Salary, Freelancing). A name that came from a bank text
   // (a dividend payer, say) goes to Description instead: Income's Company column only takes your employers
   const co = xAsksCompany() ? xSrcV.trim() : '', desc = xDescV.trim() || (xAsksCompany() ? '' : capsOff(xSrcV.trim()));
-  if (xCbFrom() && co){ const ia = accByName(xAcc); if (ia && accKind(ia)==='card') return xErr('Cashback moved out of ' + co + ' goes into a bank — pick the bank.', 'account', 3); }
+  if (xCbFrom() && co && cbApp(co)){ const ia = accByName(xAcc); if (ia && accKind(ia)==='card') return xErr('Cashback moved out of ' + co + ' goes into a bank — pick the bank.', 'account', 3); }
   return saveMove('income', { date, account:xAcc, type:xType, source:co, tax, remark:note, note, desc, amount }, xEditing);
 }
 // one optimistic path for all three kinds

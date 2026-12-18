@@ -3125,7 +3125,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-18d';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-18e';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -9919,7 +9919,7 @@ function cashbackHtml(a, p){
   const first = app ? `<div class="cyc" role="button" tabindex="0" ${left > 0 ? `data-cbmove="${esc(a.name)}"` : 'data-cbadd'}><span>In ${esc(a.name)} app</span><b class="num money ${left>0?'up':''}">${left > 0 ? fINR2(left) : '—'}</b><small>${left > 0 ? 'Move to bank ›' : 'Nothing waiting'}</small></div>` : '';
   return `<div class="cbk cbd3"><div class="hd"><h2>Cashback</h2>${form ? '' : `<button class="hadd" data-cbadd>${mode==='total' ? 'Update total' : PLUS_I + 'Add'}</button>`}</div>
     <div class="rw" data-cbpage role="button" tabindex="0">${xtTile('Cashback')}<span class="pr"><span>All time</span><b class="num money">${S.all > 0 ? fINR2(S.all) : '—'}</b></span>${cbSpark(S.P.filter(x=>!x.open).slice(-8).map(x=>x.cb))}<svg class="cbchv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
-    <div class="cbc">${first || `<div class="cyc" role="button" tabindex="0" ${one ? `data-mv="income:${one.row}"` : 'data-cbadd'}><span>${esc(curLab)}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>`}
+    <div class="cbc">${first || `<div class="cyc" role="button" tabindex="0" ${one ? (S.bill ? `data-cbedit="${one.row}"` : `data-mv="income:${one.row}"`) : 'data-cbadd'}><span>${esc(curLab)}</span><b class="num money up">${c.cb ? '+' + fINR2(c.cb) : '—'}</b><small>${S.bill ? (c.open ? 'Earned so far' : 'Credited') + ' · next ' + esc(cbSd(S.nextDue)) : esc(ymLabel(c.m))}</small><i class="cpen">${CB_PEN}</i></div>`}
       <div><span>Spent this ${S.bill ? 'cycle' : 'month'}</span><b class="num money">${fINR2(Math.max(0, o.sp))}</b><small>${rateTxt}</small></div></div>
     ${form || ''}
   </div>`;
@@ -10105,6 +10105,8 @@ function wirePots(p){
 function wireCashback(p){
   const a = accByName(p.acc); if (!a) return;
   const again = ()=>{ const el=$('#page'), y=el.scrollTop; renderPage(); el.scrollTop=y; };
+  // cashback with each bill: the cycle's entry opens straight in the edit form (no details sheet first)
+  $$('#page [data-cbedit]').forEach(b=>b.onclick = ()=>{ const e = ((xd()||{}).incomes||[]).find(i=>String(i.row)===b.dataset.cbedit); if (e) openXSheet(e, 'income'); });
   $$('#page [data-cbmove]').forEach(b=>b.onclick = ()=>{ const n = b.dataset.cbmove; const notCard = v => { const x = v && accByName(v); return x && accKind(x)!=='card' ? v : ''; };
     const last = (((xd()||{}).incomes)||[]).filter(i=>isCashback(i.type) && cbNorm(i.source)===cbNorm(n) && notCard(i.account)).sort((x,y)=>x.date<y.date?1:-1)[0];   // the bank used last time
     const into = (last && last.account) || notCard(xIncomeAcc()) || (xAccounts().find(x=>accKind(x)==='bank')||{}).name || '';

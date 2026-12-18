@@ -1647,7 +1647,9 @@ html[data-theme=dark] .ccic .hsbtn.on{background:rgba(41,151,255,.18);border-col
 .cbform .calc div.t{color:var(--ink);font-weight:600;border-top:.5px solid var(--hairline);margin-top:4px;padding-top:8px}.cbform .calc div.t b{color:var(--up)}
 .cbform .calc div.t b.down{color:var(--down)}
 .cbform .btns{display:flex;gap:8px;margin-top:14px}.cbform .btns button{flex:1;padding:11px;border-radius:12px;font-weight:600;font-size:15px}
-.cbform .btns .cancel{background:var(--sunken);color:var(--ink)}.cbform .btns .save{background:var(--blue);color:#fff}
+.cbform .btns .cancel{background:var(--sunken);color:var(--ink)}
+/* a secondary button (Cancel) can sit on a panel the same shade as itself: a light stroke keeps its edge */
+:is(.btns,.ed) .cancel{box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent)!important}.cbform .btns .save{background:var(--blue);color:#fff}
 .cbform .err{color:var(--down);font-size:13px;margin-top:10px}
 /* ---------- drill-down pages (holding, platform) ---------- */
 .page{position:fixed;inset:0;z-index:15;background:var(--parchment);overflow-y:auto;-webkit-overflow-scrolling:touch;
@@ -3125,7 +3127,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-18f';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-18g';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };
@@ -10263,7 +10265,7 @@ function ziQBody(p){
     <div class="zqt"><span>Total this quarter</span><b class="num money up" id="zqTot">+${fINR2(tot)}</b></div>
     ${p.err ? `<div class="err">${esc(p.err)}</div>` : ''}
     <div class="hint">Saved to the Interests sheet and as Income · Interest into each account, so balances stay right. ${esc(b.cols.filter(c=>!ziColOf(c)).map(ziLabel).join(', '))} goes to the sheet only. Leave a bank blank if nothing came.</div>
-    <div class="btns"><button class="cancel" data-zqx>${p.edit ? 'Cancel' : 'Later'}</button><button class="save" data-zqs ${p.busy?'disabled':''}>${p.busy ? 'Saving…' : 'Save ' + fINR(tot)}</button></div></div>`;
+    <div class="btns"><button class="cancel" data-zqx>Cancel</button><button class="save" data-zqs ${p.busy?'disabled':''}>${p.busy ? 'Saving…' : 'Save ' + fINR(tot)}</button></div></div>`;
 }
 function wireZiQ(p){
   const b = ziBanks(); if (!b) return;

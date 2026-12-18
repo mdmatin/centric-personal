@@ -508,7 +508,9 @@ html[data-theme=dark] .mpick-g button,html[data-theme=dark] .mpick-h button{back
 .ccl .pbar + .ccb{margin-top:3px}
 /* Credit cards as card visuals (long-press the section): a row you swipe sideways */
 .cccar{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 16px 4px;margin-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.cccar::-webkit-scrollbar{display:none}.cccar::after{content:'';flex:0 0 4px}
+.cccar::-webkit-scrollbar{display:none}
+/* each card is drawn once on its own layer (its grain and streaks are costly to paint), so a swipe only slides them; no press-shrink while scrolling */
+.cccar .ccv{transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}.cccar::after{content:'';flex:0 0 4px}
 .ccv{flex:0 0 260px;height:160px;box-sizing:border-box;scroll-snap-align:start;scroll-margin-left:16px;border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;color:#fff;text-align:left;border:1px solid rgba(255,255,255,.12);position:relative;overflow:hidden;font-family:inherit}
 /* Metal: the card's own colours, with brushed streaks, a fine grain and a soft sheen on top */
 .ccv{background:linear-gradient(160deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 30%),radial-gradient(90% 60% at 72% 0%,rgba(255,255,255,.08),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='160'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)' opacity='.07'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.16'/%3E%3C/svg%3E"),linear-gradient(100deg,#2f6f8f,#123445)}
@@ -2861,8 +2863,8 @@ html[data-ui=black] .nw2hint{font:700 10px/1.3 var(--font);letter-spacing:1.6px;
 html[data-ui=black] .nw2h .nw2k .mgpk{font:700 11px/1 var(--font);letter-spacing:1.6px;text-transform:uppercase}
 
 /* Motion pass (web-animation-design): press feedback, GPU hints, reduced motion */
-:is(.btn,.fab,.seg button,.chips button,.ranges button,.vtg button,.pill,.tabs button,.cccar .ccv,.prof .seg2 button,.g3>button,.addacc,.qall){transition:scale .12s cubic-bezier(.23,1,.32,1)}
-:is(.btn,.fab,.seg button,.chips button,.ranges button,.vtg button,.pill,.tabs button,.cccar .ccv,.prof .seg2 button,.g3>button,.addacc,.qall):active{scale:.97}
+:is(.btn,.fab,.seg button,.chips button,.ranges button,.vtg button,.pill,.tabs button,.prof .seg2 button,.g3>button,.addacc,.qall){transition:scale .12s cubic-bezier(.23,1,.32,1)}
+:is(.btn,.fab,.seg button,.chips button,.ranges button,.vtg button,.pill,.tabs button,.prof .seg2 button,.g3>button,.addacc,.qall):active{scale:.97}
 .row.tap{transition:scale .12s cubic-bezier(.23,1,.32,1)}.row.tap:active{scale:.99}
 #page,.sheet,body>.ccv,body>div[style*="container-type"]{will-change:transform}
 @media (prefers-reduced-motion: reduce){
@@ -3123,7 +3125,7 @@ document.addEventListener('click', e=>{ const h = window.__hzEl; if (h && (e.tar
     m.addedNodes.forEach(n=>{ if (n.nodeType!==1) return; const L = isM(n) ? [n] : [...(n.querySelectorAll ? n.querySelectorAll('.menu,.fmenu') : [])];
       if (L.length && Date.now() - gone < 400) L.forEach(x=>x.classList.add('still')); }); }); })
     .observe(document.documentElement, { childList:true, subtree:true }); })();
-const BUILD = '2026-12-18c';        // shown in the app, so we can tell which copy is live
+const BUILD = '2026-12-18d';        // shown in the app, so we can tell which copy is live
 const REFRESH_MS = 2 * 60 * 1000;   // auto refresh every 2 minutes
 const STALE_MS   = 60 * 1000;       // refresh on reopen if older than this
 const LS = { cfg:'inv.cfg', data:'inv.data', blur:'inv.blur', range:'inv.range' };

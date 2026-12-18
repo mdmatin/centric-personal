@@ -7985,7 +7985,7 @@ function viewTrade(t){
     ['Trade', [['Quantity', Number(t.volume) ? Number(t.volume).toLocaleString('en-IN',{maximumFractionDigits:4}) : ''], ['Price', up ? (isUSD(t) ? fUSD(up) : fINR2(up)) : ''],
       ['In rupees', isUSD(t) && t.inr!=null ? fINR2(Math.abs(t.inr)) : ''], ['USD rate', isUSD(t) && n(t.fx) ? '₹' + n(t.fx).toLocaleString('en-IN',{maximumFractionDigits:4}) : '']]],
     ['Charges', [['DP charge', n(t.dp) ? m(n(t.dp)) : ''], ['Fees', n(t.fees) ? m(n(t.fees)) : '']]],
-    ['Details', [['Platform', t.platform], ['Bucket', t.bucket], ['Category', t.category], ['Remark', String(t.remark||'').trim()]]]
+    ['Details', [['Platform', t.platform], ['Bucket', t.bucket], ['Remark', String(t.remark||'').trim()]]]
   ].map(([h, r])=>[h, r.filter(x=>x[1])]).filter(g=>g[1].length);
   v.innerHTML = `<div class="grab"></div>
     <div class="tv-hd"><span>${esc((buy ? 'Buy' : 'Sell') + ' · ' + fDate(t.date))}</span><button class="tv-ed" data-tvedit>Edit</button></div>

@@ -2935,8 +2935,8 @@ svg[viewBox="0 0 24 24"][stroke="currentColor"],svg[viewBox="0 0 24 24"][stroke=
 .pj-st{display:flex;gap:6px}.pj-st button{width:32px;height:32px;border-radius:50%;border:1px solid var(--card-edge);background:var(--surface,transparent);color:var(--ink);font-size:18px;line-height:1}
 .pj-rg{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;background:transparent}.pj-rg::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--gu) var(--p,50%),var(--hairline) var(--p,50%))}.pj-rg::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.3)}.pj-rg::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--gu) var(--p,50%),var(--hairline) var(--p,50%))}.pj-rg::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink)}
 .pj-tg{width:44px;height:26px;border-radius:13px;background:var(--hairline);position:relative;flex:none;border:0;padding:0}.pj-tg i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--ink-3)}.pj-tg.on{background:var(--gu)}.pj-tg.on i{left:21px;background:var(--canvas)}
-.pj-mk{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink-3);flex:none}.pj-mk.on{border-color:var(--gu);background:var(--gu)}.pj-clr{margin-left:auto;background:none;border:0;padding:0;color:var(--ink);font:600 12px var(--font)}.pj-svg{cursor:pointer}[data-pjtype]{cursor:pointer}.pj-ch{font-size:11px;font-weight:600;color:var(--gu)}.pj-pc{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:4px}
-.pj-scen{display:flex;align-items:center;justify-content:space-between;width:100%;margin:14px 0 8px;padding:15px 16px;border-radius:var(--r-card);border:1px solid var(--card-edge);background:var(--canvas);color:var(--ink);font:500 14px var(--font);text-align:left}.pj-scen svg{width:16px;height:16px;color:var(--ink-3)}
+.pj-mk{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink-3);flex:none}.pj-mk.on{border-color:var(--gu);background:var(--gu)}.pj-clr{margin-left:auto;background:none;border:0;padding:0;color:var(--ink);font:600 12px var(--font)}.pj-svg{cursor:pointer;touch-action:pan-y;-webkit-user-select:none;user-select:none}[data-pjtype]{cursor:pointer}.pj-ch{font-size:11px;font-weight:600;color:var(--gu)}.pj-pc{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:4px}
+.pj-scen{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;width:calc(100% - 32px);margin:14px 16px 8px;padding:15px 16px;border-radius:var(--r-card);border:1px solid var(--card-edge);background:var(--canvas);color:var(--ink);font:500 14px var(--font);text-align:left}.pj-scen svg{width:16px;height:16px;color:var(--ink-3)}
 .pj-note{font-size:12px;color:var(--ink-3);margin:12px 20px}
 .pj-entry{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:calc(100% - 32px);margin-left:16px;margin-right:16px;padding:16px 14px 16px 18px;text-align:left;color:var(--ink);font:inherit;margin-top:12px}.pj-entry .l{flex:1;min-width:0}.pj-ev{font:600 22px/1.2 var(--font-serif,var(--font-disp));letter-spacing:-.4px;margin:4px 0 2px;color:var(--ink)}.pj-ev span{font:500 13px var(--font);color:var(--ink-2)}.pj-entry .m{font-size:12px;color:var(--ink-3)}.pj-entry .chv{width:16px;height:16px;color:var(--ink-3);flex:none}
 </style>
@@ -13336,10 +13336,10 @@ function pjBase(){ const d = D && D.data, nw = d && d.netWorth, h = (nw && nw.he
 function pjSipAvg(){ const E = ((xd()||{}).entries)||[], to = ymAdd(ymNow(), -1), from = ymAdd(ymNow(), -6);
   const s = E.filter(e=>e.category==='Investment' && !/^(EPF|NPS)$/i.test(String(e.sub||'').trim()) && e.date && e.date.slice(0,7) >= from && e.date.slice(0,7) <= to).reduce((t,e)=>t + (Number(e.amount)||0), 0);
   return Math.max(0, Math.round(s/6/1000)*1000); }
-function pjOpts(){ const b = pjBase(), u = load('inv.proj') || {}, sipAvg = pjSipAvg();
-  const o = { from: u.from || 'inv', sip: u.sip != null ? u.sip : (sipAvg || 10000), sipAvg, step: u.step != null ? u.step : 10,
-    ret: u.ret != null ? u.ret : (b.xirr != null ? b.xirr : 10), xirr: b.xirr, years: u.years || 20, infl: 6, real: !!u.real, inv: b.inv, nw: b.nw, user: u };
-  o.start = o.from === 'nw' ? b.nw : b.inv; return o; }
+function pjOpts(){ const b = pjBase(), u = load('inv.proj') || {}; delete u.from; const sipAvg = pjSipAvg();
+  const o = { sip: u.sip != null ? u.sip : (sipAvg || 10000), sipAvg, step: u.step != null ? u.step : 10,
+    ret: u.ret != null ? u.ret : (b.xirr != null ? b.xirr : 10), xirr: b.xirr, years: u.years || 20, infl: u.infl != null ? u.infl : 8, real: !!u.real, inv: b.inv, nw: b.nw, user: u };
+  o.start = b.inv; return o; }
 function pjSet(k, v){ const u = load('inv.proj') || {}; if (v == null) delete u[k]; else u[k] = v; save('inv.proj', u); }
 function pjSim(o, ret){ const R = ret != null ? ret : o.ret, r = Math.pow(1 + R/100, 1/12) - 1; let v = o.start, put = o.start, sip = o.sip; const Y = [{ y:0, v, put }];
   for (let m = 1; m <= o.years*12; m++){ v = v*(1+r) + sip; put += sip; if (m % 12 === 0){ Y.push({ y:m/12, v, put }); sip *= 1 + o.step/100; } }
@@ -13400,11 +13400,10 @@ function projBody(p){
     </div>
     <div class="sechead pj-sh"><h2>Your plan</h2>${Object.keys(o.user).length ? '<button class="hadd" data-pjreset>Reset</button>' : ''}</div>
     <div class="card tight pj-in">
-      <div class="pj-r col"><div class="l"><div class="n">Start from</div><div class="m">Today’s value, from your holdings</div></div>${seg([['inv','Investments ' + fCr(o.inv)],['nw','Net worth ' + fCr(o.nw)]], o.from, 'data-pjs')}</div>
       ${row('Monthly SIP', fRs(o.sip), o.sipAvg ? 'Your average over the last 6 months: ' + fRs(o.sipAvg) : 'Tap the amount to type it', `<div class="pj-st"><button data-pjsip="-5000" aria-label="₹5,000 less">−</button><button data-pjsip="5000" aria-label="₹5,000 more">+</button></div>`, 'data-pjtype="sip" role="button"')}
       <div class="pj-r col"><div class="pj-top"><div class="l"><div class="n">Step-up each year</div><div class="m">The SIP goes up every January</div></div><div class="v num" data-pjv="step">${o.step}%</div></div>${rng('step', o.step, 0, 25, 1)}</div>
       <div class="pj-r col"><div class="pj-top"><div class="l"><div class="n">Expected return</div><div class="m">${o.xirr != null ? 'Your XIRR so far: ' + o.xirr + '%' : 'A year, on average'}</div></div><div class="v num" data-pjv="ret" data-pjtype="ret" role="button">${+o.ret.toFixed(2)}% <small>a year</small></div></div>${rng('ret', o.ret, 0, 20, 0.5)}</div>
-      ${row('Show in today’s money', '', o.infl + '% inflation a year', `<button class="pj-tg ${o.real?'on':''}" data-pjreal aria-label="Show in today’s money" aria-pressed="${o.real}"><i></i></button>`)}
+      <div class="pj-r col"><div class="pj-top"><div class="l"><div class="n">Show in today’s money</div><div class="m">Inflation a year</div></div><div class="v num" data-pjv="infl">${o.infl}%</div><button class="pj-tg ${o.real?'on':''}" data-pjreal aria-label="Show in today’s money" aria-pressed="${o.real}"><i></i></button></div>${rng('infl', o.infl, 0, 15, 0.5)}</div>
     </div>
     <div class="sechead pj-sh"><h2>Milestones</h2><span class="pj-shr">${+o.ret.toFixed(1)}% · ${fKL(o.sip)} SIP</span></div>
     <div class="card tight pj-list">${[1e7, 2e7, 5e7, 1e8].filter(m=>m > o.start).map(m=>{ const i = pts.findIndex(q=>q.v >= m);
@@ -13416,7 +13415,6 @@ function projBody(p){
 function wireProj(p){
   const el = $('#page'), redo = () => { const y = el.scrollTop; renderPage(); el.scrollTop = y; };
   $$('#page [data-pjy]').forEach(b=>b.onclick = () => { pjSet('years', +b.dataset.pjy); p.sel = null; redo(); });
-  $$('#page [data-pjs]').forEach(b=>b.onclick = () => { pjSet('from', b.dataset.pjs === 'inv' ? null : 'nw'); redo(); });
   $$('#page [data-pjsip]').forEach(b=>b.onclick = e => { e.stopPropagation(); const o = pjOpts(); pjSet('sip', Math.max(0, o.sip + Number(b.dataset.pjsip))); redo(); });
   $$('#page [data-pjtype]').forEach(b=>b.onclick = () => { const k = b.dataset.pjtype, o = pjOpts();
     const v = prompt(k === 'sip' ? 'Monthly SIP (₹)' : 'Expected return (% a year)', k === 'sip' ? o.sip : o.ret); if (v == null) return;
@@ -13429,14 +13427,19 @@ function wireProj(p){
   const rs = $('#page [data-pjreset]'); if (rs) rs.onclick = () => { save('inv.proj', {}); p.sel = null; redo(); };
   const cl = $('#page [data-pjclr]'); if (cl) cl.onclick = () => { p.sel = null; redo(); };
   const sc = $('#page [data-pjscen]'); if (sc) sc.onclick = () => pushPage({ kind:'proj', view:'scen' });
-  const sv = $('#page svg[data-pjsvg]'); if (sv && p.view !== 'scen') sv.onclick = e => { const b = sv.getBoundingClientRect(), n = +sv.dataset.pjsvg, L = +sv.dataset.l, R = +sv.dataset.r;
-    const x = (e.clientX - b.left) / b.width * 330, i = Math.round((x - L) / ((330 - L - R) / n)); p.sel = Math.max(0, Math.min(n, i)) || null; redo(); };
+  // tap or drag across the chart to read any year
+  const sv = $('#page svg[data-pjsvg]'); if (sv && p.view !== 'scen') sv.onpointerdown = e => {
+    const b = sv.getBoundingClientRect(), n = +sv.dataset.pjsvg, L = +sv.dataset.l, R = +sv.dataset.r;
+    const at = ev => { const x = (ev.clientX - b.left) / b.width * 330, i = Math.max(0, Math.min(n, Math.round((x - L) / ((330 - L - R) / n)))) || null;
+      if (i !== p.sel){ p.sel = i; redo(); } };
+    const up = () => { removeEventListener('pointermove', at); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    addEventListener('pointermove', at); addEventListener('pointerup', up); addEventListener('pointercancel', up); at(e); };
 }
 // the card on Net worth, under Invested / P&L / XIRR
 function projCardHtml(){ const o = pjOpts(); if (!(o.start > 0)) return ''; const pts = pjSim(o), end = pts[o.years], y0 = new Date().getFullYear();
-  const W = 120, H = 46, mx = Math.max(1, end.v), sp = pts.map((p,i)=>`${i?'L':'M'}${(i*W/o.years).toFixed(1)} ${(H - 4 - p.v/mx*(H-8)).toFixed(1)}`).join(' ');
-  return `<button class="card pj-entry" data-proj><div class="l"><div class="pj-k">Projection</div><div class="pj-ev num money">${fCr(end.v)} <span>by ${y0 + o.years}</span></div><div class="m">${fKL(o.sip)} SIP · +${o.step}% a year · ${+o.ret.toFixed(1)}% return</div></div>
-    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path d="${sp} L${W} ${H} L0 ${H}Z" fill="var(--gu)" opacity=".14"/><path d="${sp}" fill="none" stroke="var(--gu)" stroke-width="2" stroke-linecap="round"/></svg>
+  const W = 120, H = 46, mx = Math.max(1, end.v), sp = pts.map((p,i)=>`${i?'L':'M'}${(i*(W-4)/o.years).toFixed(1)} ${(H - 4 - p.v/mx*(H-8)).toFixed(1)}`).join(' ');
+  return `<button class="card pj-entry" data-proj><div class="l"><div class="pj-k">Projection</div><div class="pj-ev num money">${fCr(end.v)} <span>by ${y0 + o.years}</span></div><div class="m">${fKL(o.sip)} SIP @ ${+o.ret.toFixed(1)}% return</div></div>
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><defs><linearGradient id="pjcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--gu)" stop-opacity=".28"/><stop offset="1" stop-color="var(--gu)" stop-opacity="0"/></linearGradient></defs><path d="${sp} L${W-4} ${H} L0 ${H}Z" fill="url(#pjcg)"/><path d="${sp}" fill="none" stroke="var(--gu)" stroke-width="2" stroke-linecap="round"/><circle cx="${W-4}" cy="4" r="3.2" fill="var(--gu)"/></svg>
     <svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`; }
 
 </script>

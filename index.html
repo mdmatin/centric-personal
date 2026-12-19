@@ -13493,16 +13493,14 @@ function plStats(pl){
   const byYm = {}; E.forEach(e=>{ const k = plYm(e.date); byYm[k] = (byYm[k]||0) + e.amount; });   // net put in each month: bought − sold, plus NPS and EPF
   const done = []; for (let ym = fromYm; ym < nowYm; ym = ymAdd(ym, 1)) done.push(ym);          // months that should be paid in by now
   const A = pjBase().inv;
-  // growth: the same daily log as Daily moves (from 7 Sep 2026, the first reliable day), so the two always agree.
-  // Value and money added both come from that log, so nothing that went in is counted as a gain.
-  const DS = typeof nw2Series === 'function' ? nw2Series(()=>true) : [], gi = DS.findIndex(q=>q.date >= pl.from), G = gi >= 0 ? DS.slice(gi) : [];
+  // growth: the same months as Net worth › Monthly gains (Years), so the two always match. Gain is the market gain;
+  // the return is money-weighted the same way (opening value plus each month's additions, weighted by time held)
+  const MS = (typeof nw2Months === 'function' ? nw2Months() : []).filter(m=>String(m.monthEnd||'').slice(0,7) >= fromYm);
   let g = null;
-  if (G.length > 1){ const gFrom = G[0].date, gTo = G[G.length-1].date, v0 = G[0].base, vN = G[G.length-1].value;
-    const gw = (x, d, r) => x * Math.pow(1 + r, Math.max(0, plYrs(d, gTo)));
-    const atR = r => gw(v0, gFrom, r) + G.reduce((t,q)=>t + gw(q.add, q.date, r), 0), added = G.reduce((t,q)=>t + q.add, 0);
-    let lo = -0.9, hi = 3; for (let k = 0; k < 60; k++){ const m = (lo+hi)/2; if (atR(m) < vN) lo = m; else hi = m; }   // the return you actually got, a year
-    g = { from:gFrom, exp: atR(R) - v0 - added, got: G.reduce((t,q)=>t + q.mkt, 0), act: lo, days: plYrs(gFrom, gTo)*365.25 }; }
-  // this calendar year
+  if (MS.length){ const n = MS.length, gain = MS.reduce((t,m)=>t + (m.gain||0), 0), op = MS[0].opening || 0;
+    const base = op + MS.reduce((t,m,j)=>t + (m.netContribution||0) * (n - j - 0.5) / n, 0);
+    const exp = op * (Math.pow(1+R, n/12) - 1) + MS.reduce((t,m,j)=>t + (m.netContribution||0) * (Math.pow(1+R, (n - j - 0.5)/12) - 1), 0);
+    g = { from: MS[0].monthEnd.slice(0,7) + '-01', exp, got: gain, ret: base > 0 ? gain/base : null }; }
   const months = Array.from({length:12}, (_,i)=>{ const ym = y0 + '-' + String(i+1).padStart(2,'0'); const on = ym >= fromYm;
     return { ym, on, t: on ? plSip(pl, ym) : 0, a: byYm[ym] || 0, now: ym === nowYm, fut: ym > nowYm }; });
   const yrT = months.reduce((t,m)=>t + m.t, 0), yrA = months.reduce((t,m)=>t + m.a, 0), pace = months.filter(m=>m.on && m.ym < nowYm).reduce((t,m)=>t + m.t, 0);
@@ -13556,9 +13554,9 @@ function planBody(p){
   const gs = !S.g ? `<p class="pj-note">Growth against the plan shows once the daily log has a few days in it.</p>`
     : `<div class="sechead pj-sh"><h2>Growth vs plan</h2><span class="pj-shr">Since ${new Date(S.g.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>
     <div class="card pg-card pl-hero"><div class="pl-two">
-      <div><span>Expected</span><b class="num money">${plSign(S.g.exp)}</b><small>at ${pl.ret}% on your money</small></div>
-      <div><span>You got</span><b class="num money">${plSign(S.g.got)}</b><small>${S.g.days >= 300 ? (Math.round(S.g.act*1000)/10) + '% a year' : 'same as Daily moves'}</small></div></div></div>
-    ${S.g.from > pl.from ? `<p class="pj-note">Measured from ${new Date(S.g.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}, when the daily log starts. Values before that aren\u2019t reliable.</p>` : ''}`;
+      <div><span>Expected</span><b class="num money">${plSign(S.g.exp)}</b><small>at ${pl.ret}% a year</small></div>
+      <div><span>You got</span><b class="num money">${plSign(S.g.got)}</b><small>${S.g.ret != null ? (S.g.ret < 0 ? '\u2212' : '') + (Math.round(Math.abs(S.g.ret)*10000)/100) + '% return so far' : 'same as Monthly gains'}</small></div></div></div>
+    ${S.g.from > pl.from ? `<p class="pj-note">Measured from ${new Date(S.g.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}, when your Monthly gains start.</p>` : ''}`;
   return hero + gs + `
     <div class="sechead pj-sh"><h2>What it means for ${S.endY}</h2></div>
     <div class="card pg-card pl-hero"><div class="pl-two">

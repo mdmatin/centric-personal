@@ -13356,9 +13356,9 @@ function pjBase(){ const d = D && D.data, nw = d && d.netWorth, h = (nw && nw.he
   const cashV = cash ? cash.total : (h.runningBalance || 0), inv = (h.netWorth!=null && h.runningBalance!=null ? h.netWorth - h.runningBalance : h.investmentValue) || 0;
   const tot = ((nw && nw.assets)||[]).find(a=>a.isTotal) || {};
   return { inv, nw: inv + cashV, xirr: tot.xirr != null ? Math.round(tot.xirr*10000)/100 : null }; }
-// your monthly SIP: Money › Investment, NPS and EPF over the last 6 full months, to the nearest ₹1,000
+// your monthly SIP: net bought − sold, plus NPS and EPF, over the last 6 full months, to the nearest ₹1,000
 function pjSipAvg(){ const to = ymAdd(ymNow(), -1), from = ymAdd(ymNow(), -6);
-  const s = plFlows(from + '-01', to + '-31').filter(f=>f.amount > 0).reduce((t,f)=>t + f.amount, 0);
+  const s = plFlows(from + '-01', to + '-31').reduce((t,f)=>t + f.amount, 0);
   return Math.max(0, Math.round(s/6/1000)*1000); }
 function pjOpts(){ const b = pjBase(), u = load('inv.proj') || {}; delete u.from; const sipAvg = pjSipAvg();
   const o = { sip: u.sip != null ? u.sip : (sipAvg || 10000), sipAvg, step: u.step != null ? u.step : 10,
@@ -13479,17 +13479,18 @@ const plSip = (pl, ym) => pl.sip * Math.pow(1 + (pl.step||0)/100, Math.max(0, +y
 // Investments' value on a day: the daily log on or before it (the first logged day if it is earlier than the log)
 function plValueOn(date){ const dl = ((D && D.data && D.data.daily) || []).filter(p=>p.investment!=null).sort((a,b)=>a.date<b.date?-1:1);
   if (!dl.length) return null; let v = null; for (const p of dl){ if (p.date <= date) v = p.investment; else break; } return v != null ? v : dl[0].investment; }
-// money put in: Money › Investment entries, NPS from the NPS tab and EPF from the EPF tab (the employer credits it
-// straight there; both shares in, withdrawals out)
+// money put in: net trades (bought − sold, from Transactions, the same as the Invested page) plus NPS and EPF
+// contributions from their tabs. Money isn't used: it only shows cash moved in, not what was bought or sold.
+function plTrades(){ const C = load('inv.txAll'); return (typeof txnsExhausted !== 'undefined' && txnsExhausted ? (D && D.data.transactions) : C && C.rows) || (D && D.data && D.data.transactions) || []; }
 function plFlows(from, to){ const ep = (D && D.data && D.data.epf) || {}, np = (D && D.data && D.data.nps) || {}, inR = d => d && d >= from && d <= to;
-  return (((xd()||{}).entries)||[]).filter(e=>e.category==='Investment' && !/^NPS$/i.test(String(e.sub||'').trim()) && inR(e.date)).map(e=>({ date:e.date, amount:Number(e.amount)||0 }))
-    .concat((np.rows||[]).filter(r=>inR(r.date)).map(r=>({ date:r.date, amount:Number(r.amount)||0 })))   // NPS from its own tab, so it's never counted twice
-    .concat((ep.contrib||[]).filter(c=>inR(c.date)).map(c=>({ date:c.date, amount:(Number(c.emp)||0) + (Number(c.er)||0) })))
-    .concat((ep.withdrawals||[]).filter(w=>inR(w.date)).map(w=>({ date:w.date, amount:-(Number(w.amount)||0) }))); }
+  const inr = t => Math.abs(Number(t.inr != null ? t.inr : t.amount) || 0);   // the sheet signs a buy as money out; here a buy adds and a sale takes away
+  return plTrades().filter(t=>/^(Buy|Sell)$/i.test(t.order||'') && inR(t.date)).map(t=>({ date:t.date, amount: /^buy$/i.test(t.order) ? inr(t) : -inr(t) }))
+    .concat((np.rows||[]).filter(r=>inR(r.date) && Number(r.amount) > 0).map(r=>({ date:r.date, amount:Number(r.amount) })))
+    .concat((ep.contrib||[]).filter(c=>inR(c.date)).map(c=>({ date:c.date, amount:(Number(c.emp)||0) + (Number(c.er)||0) }))); }
 function plStats(pl){
   const today = todayISO(), nowYm = ymNow(), fromYm = plYm(pl.from), R = (pl.ret||0)/100, y0 = +nowYm.slice(0,4);
   const E = plFlows(pl.from, today);
-  const byYm = {}; E.forEach(e=>{ if (e.amount > 0){ const k = plYm(e.date); byYm[k] = (byYm[k]||0) + e.amount; } });   // money put in each month; withdrawals and sales don't cancel a month's SIP
+  const byYm = {}; E.forEach(e=>{ const k = plYm(e.date); byYm[k] = (byYm[k]||0) + e.amount; });   // net put in each month: bought − sold, plus NPS and EPF
   const done = []; for (let ym = fromYm; ym < nowYm; ym = ymAdd(ym, 1)) done.push(ym);          // months that should be paid in by now
   const A = pjBase().inv;
   // growth: the same daily log as Daily moves (from 7 Sep 2026, the first reliable day), so the two always agree.
@@ -13540,7 +13541,7 @@ function planBody(p){
   if (!(pjBase().inv > 0)) return '<div class="pg-load">Net worth hasn\u2019t loaded yet</div>';
   const S = plStats(pl), behind = S.yrA < S.pace;
   S.sel = p.msel != null ? p.msel : S.months.findIndex(m=>m.now); const sm = S.months[S.sel];
-  const smTxt = !sm ? '' : sm.fut || (sm.now && !sm.a) ? 'Due ' + fRs(sm.t) : fRs(sm.a);
+  const smTxt = !sm ? '' : sm.fut || (sm.now && !sm.a) ? 'Due ' + fRs(sm.t) : (sm.a < 0 ? '−' : '') + fRs(Math.abs(sm.a));
   const tag = S.pace <= 0 ? '' : `<span class="pl-tag ${behind?'':'ok'}"><i></i>${behind ? 'Behind pace' : 'On track'}</span>`;
   const hero = `<div class="card pg-card pl-hero">
     <div class="pl-row"><div class="pj-k">Invested in ${S.y0}</div>${tag}</div>
@@ -13566,7 +13567,7 @@ function planBody(p){
       <div class="pl-note" style="margin-top:14px">${S.extra ? `To stay on plan, invest <b>${fRs(S.extra)} more a month</b>.` : `At this pace you\u2019ll <b>pass the plan</b> by ${S.endY}.`} Both start from today\u2019s ${fCr(S.A)} and grow at ${pl.ret}%.</div></div>` + planFoot(pl);
 }
 const planFoot = pl => `<div class="pl-cta"><button data-pledit>Edit plan</button><button class="p" data-plproj>See projection</button></div>
-  <p class="pj-note">Counts Money \u203a Investment entries plus NPS and EPF contributions from their tabs. Plan from ${new Date(pl.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. <button class="pl-stop" data-plstop>Stop tracking</button></p>`;
+  <p class="pj-note">Counts net bought \u2212 sold from Transactions, plus NPS and EPF contributions. Plan from ${new Date(pl.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. <button class="pl-stop" data-plstop>Stop tracking</button></p>`;
 function wirePlan(p){
   const pl = planGet();
   // tap or drag across the months to read one

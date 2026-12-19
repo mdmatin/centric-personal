@@ -2957,6 +2957,7 @@ svg[viewBox="0 0 24 24"][stroke="currentColor"],svg[viewBox="0 0 24 24"][stroke=
 .pl-stop{background:none;border:0;padding:0;color:var(--ink-2);font:600 12px var(--font);text-decoration:underline}
 .pl-dim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:998}.pl-sheet{position:fixed;left:0;right:0;bottom:0;z-index:999;background:var(--card,var(--canvas));border-radius:26px 26px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)}
 .pl-sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--hairline);margin:0 auto 14px}.pl-sheet h3{font:600 22px var(--font-serif,var(--font-disp));margin:0 0 4px;color:var(--ink)}.pl-sheet p{font-size:13px;color:var(--ink-2);margin:0 0 14px}
+html .pl-sheet .card.tight{margin:0!important}html[data-ui] .pl-sheet .card.tight{margin:0!important}
 .pl-card{display:block;box-sizing:border-box;width:calc(100% - 32px);margin:12px 16px 0;padding:16px 18px;text-align:left;color:var(--ink);font:inherit}
 .pj-mkplan{display:block;box-sizing:border-box;width:calc(100% - 32px);margin:20px 16px 0;height:48px;border-radius:24px;border:0;background:var(--ink);color:var(--canvas);font:600 15px var(--font)}
 </style>
@@ -13353,9 +13354,9 @@ function pjBase(){ const d = D && D.data, nw = d && d.netWorth, h = (nw && nw.he
   const cashV = cash ? cash.total : (h.runningBalance || 0), inv = (h.netWorth!=null && h.runningBalance!=null ? h.netWorth - h.runningBalance : h.investmentValue) || 0;
   const tot = ((nw && nw.assets)||[]).find(a=>a.isTotal) || {};
   return { inv, nw: inv + cashV, xirr: tot.xirr != null ? Math.round(tot.xirr*10000)/100 : null }; }
-// your monthly SIP: Money › Investment over the last 6 full months (EPF and NPS included), to the nearest ₹1,000
-function pjSipAvg(){ const E = ((xd()||{}).entries)||[], to = ymAdd(ymNow(), -1), from = ymAdd(ymNow(), -6);
-  const s = E.filter(e=>e.category==='Investment' && e.date && e.date.slice(0,7) >= from && e.date.slice(0,7) <= to).reduce((t,e)=>t + (Number(e.amount)||0), 0);
+// your monthly SIP: Money › Investment (NPS included) and EPF over the last 6 full months, to the nearest ₹1,000
+function pjSipAvg(){ const to = ymAdd(ymNow(), -1), from = ymAdd(ymNow(), -6);
+  const s = plFlows(from + '-01', to + '-31').filter(f=>f.amount > 0).reduce((t,f)=>t + f.amount, 0);
   return Math.max(0, Math.round(s/6/1000)*1000); }
 function pjOpts(){ const b = pjBase(), u = load('inv.proj') || {}; delete u.from; const sipAvg = pjSipAvg();
   const o = { sip: u.sip != null ? u.sip : (sipAvg || 10000), sipAvg, step: u.step != null ? u.step : 10,
@@ -13476,9 +13477,15 @@ const plSip = (pl, ym) => pl.sip * Math.pow(1 + (pl.step||0)/100, Math.max(0, +y
 // Investments' value on a day: the daily log on or before it (the first logged day if it is earlier than the log)
 function plValueOn(date){ const dl = ((D && D.data && D.data.daily) || []).filter(p=>p.investment!=null).sort((a,b)=>a.date<b.date?-1:1);
   if (!dl.length) return null; let v = null; for (const p of dl){ if (p.date <= date) v = p.investment; else break; } return v != null ? v : dl[0].investment; }
+// money put in: Money › Investment entries (NPS included) plus EPF, which the employer credits straight to the
+// EPF tab and never reaches Money (both shares in, withdrawals out)
+function plFlows(from, to){ const ep = (D && D.data && D.data.epf) || {}, inR = d => d && d >= from && d <= to;
+  return (((xd()||{}).entries)||[]).filter(e=>e.category==='Investment' && inR(e.date)).map(e=>({ date:e.date, amount:Number(e.amount)||0 }))
+    .concat((ep.contrib||[]).filter(c=>inR(c.date)).map(c=>({ date:c.date, amount:(Number(c.emp)||0) + (Number(c.er)||0) })))
+    .concat((ep.withdrawals||[]).filter(w=>inR(w.date)).map(w=>({ date:w.date, amount:-(Number(w.amount)||0) }))); }
 function plStats(pl){
   const today = todayISO(), nowYm = ymNow(), fromYm = plYm(pl.from), R = (pl.ret||0)/100, y0 = +nowYm.slice(0,4);
-  const E = (((xd()||{}).entries)||[]).filter(e=>e.category==='Investment' && e.date && e.date >= pl.from && e.date <= today);
+  const E = plFlows(pl.from, today);
   const byYm = {}; E.forEach(e=>{ const k = plYm(e.date); byYm[k] = (byYm[k]||0) + (Number(e.amount)||0); });
   const done = []; for (let ym = fromYm; ym < nowYm; ym = ymAdd(ym, 1)) done.push(ym);          // months that should be paid in by now
   const grow = (x, d, r) => x * Math.pow(1 + r, Math.max(0, plYrs(d, today)));
@@ -13558,12 +13565,12 @@ function planBody(p){
       <div class="pl-note" style="margin-top:14px">${S.extra ? `To get back on plan, invest <b>${fRs(S.extra)} more a month</b> \u2014 or put in ${fCr(S.lump)} now.` : `At this pace you\u2019ll <b>pass the plan</b> by ${S.endY}.`}</div></div>` + planFoot(pl);
 }
 const planFoot = pl => `<div class="pl-cta"><button data-pledit>Edit plan</button><button class="p" data-plproj>See projection</button></div>
-  <p class="pj-note">Counts every Money \u203a Investment entry, EPF and NPS included. Plan from ${new Date(pl.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. <button class="pl-stop" data-plstop>Stop tracking</button></p>`;
+  <p class="pj-note">Counts Money \u203a Investment entries (NPS included) and EPF contributions. Plan from ${new Date(pl.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. <button class="pl-stop" data-plstop>Stop tracking</button></p>`;
 function wirePlan(){
   const pl = planGet();
   const ed = $('#page [data-pledit]'); if (ed && pl) ed.onclick = () => { save('inv.proj', { sip:pl.sip, step:pl.step, ret:pl.ret, years:pl.years }); pushPage({ kind:'proj' }); };
   const pj = $('#page [data-plproj]'); if (pj) pj.onclick = () => pushPage({ kind:'proj' });
-  const st = $('#page [data-plstop]'); if (st) st.onclick = async () => { if (!confirm('Stop tracking this plan?\n\nThe projection stays; nothing else changes.')) return; await setDef('plan', ''); toast('Plan removed'); popPage(); };
+  const st = $('#page [data-plstop]'); if (st) st.onclick = async () => { if (!confirm('Stop tracking this plan?\n\nThe projection stays; nothing else changes.')) return; await setDef('plan', ''); toast('Plan removed'); if (D && activeView==='trend') renderTrends(D.data.daily, D.data.monthly); popPage(); };
 }
 // "Make this my plan", from Projection
 function planSheet(){
@@ -13585,7 +13592,7 @@ function planSheet(){
       const d = from === 'jan' ? jan : todayISO(), v0 = from === 'jan' ? plValueOn(jan) : pjBase().inv;
       if (!(v0 > 0)){ toast('No value logged for ' + d + ' yet'); return; }
       await setDef('plan', JSON.stringify({ from:d, v0:Math.round(v0), sip:o.sip, step:o.step, ret:+o.ret.toFixed(2), years:o.years, at:todayISO() }));
-      box.remove(); if (planGet()){ toast('Plan saved'); pushPage({ kind:'plan' }); } }; };
+      box.remove(); if (planGet()){ toast('Plan saved'); if (D && activeView==='trend') renderTrends(D.data.daily, D.data.monthly); pushPage({ kind:'plan' }); } }; };
   paint(); document.body.appendChild(box);
 }
 // the card on Net worth: the plan once there is one, otherwise the projection

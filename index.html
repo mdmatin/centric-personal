@@ -2958,6 +2958,8 @@ svg[viewBox="0 0 24 24"][stroke="currentColor"],svg[viewBox="0 0 24 24"][stroke=
 .pl-dim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:998}.pl-sheet{position:fixed;left:0;right:0;bottom:0;z-index:999;background:var(--card,var(--canvas));border-radius:26px 26px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)}
 .pl-sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--hairline);margin:0 auto 14px}.pl-sheet h3{font:600 22px var(--font-serif,var(--font-disp));margin:0 0 4px;color:var(--ink)}.pl-sheet p{font-size:13px;color:var(--ink-2);margin:0 0 14px}
 html .pl-sheet .card.tight{margin:0!important}html[data-ui] .pl-sheet .card.tight{margin:0!important}
+.pl-msvg{touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}.pl-selc{fill:var(--hairline);opacity:.6}.pl-mn.sel{fill:var(--ink);font-weight:700}
+.pl-msel{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--ink-2);margin:0 2px 8px}.pl-msel b{color:var(--ink);font-weight:600}
 .pl-card{display:block;box-sizing:border-box;width:calc(100% - 32px);margin:12px 16px 0;padding:16px 18px;text-align:left;color:var(--ink);font:inherit}
 .pj-mkplan{display:block;box-sizing:border-box;width:calc(100% - 32px);margin:20px 16px 0;height:48px;border-radius:24px;border:0;background:var(--ink);color:var(--canvas);font:600 15px var(--font)}
 </style>
@@ -6475,7 +6477,7 @@ function renderPage(){
         : p.kind==='books' ? `<button class="pg-add ${booksBusy?'spin':''}" id="pgRefresh" aria-label="Check again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>` : ((p.kind==='expcat' || p.kind==='expsub') && p.tf) ? '' : p.kind==='expcat' || p.kind==='expsub' || p.kind==='exptag' || p.kind==='inccat' || p.kind==='incsub' ? catPill(p) : stepper(p)}</div>` + body;
   $('#pgBack').onclick = popPage;
   if (p.kind==='league'){ wireLeague(p); return; }
-  if (p.kind==='plan'){ wirePlan(); return; }
+  if (p.kind==='plan'){ wirePlan(p); return; }
   if (p.kind==='proj'){ wireProj(p); return; }
   if (p.kind==='invyr'){ wireInvYr(p); return; }
   if (p.kind==='platlist'){ renderPlatforms(D.data.buckets, '#pgPlatList'); return; }
@@ -13354,7 +13356,7 @@ function pjBase(){ const d = D && D.data, nw = d && d.netWorth, h = (nw && nw.he
   const cashV = cash ? cash.total : (h.runningBalance || 0), inv = (h.netWorth!=null && h.runningBalance!=null ? h.netWorth - h.runningBalance : h.investmentValue) || 0;
   const tot = ((nw && nw.assets)||[]).find(a=>a.isTotal) || {};
   return { inv, nw: inv + cashV, xirr: tot.xirr != null ? Math.round(tot.xirr*10000)/100 : null }; }
-// your monthly SIP: Money › Investment (NPS included) and EPF over the last 6 full months, to the nearest ₹1,000
+// your monthly SIP: Money › Investment, NPS and EPF over the last 6 full months, to the nearest ₹1,000
 function pjSipAvg(){ const to = ymAdd(ymNow(), -1), from = ymAdd(ymNow(), -6);
   const s = plFlows(from + '-01', to + '-31').filter(f=>f.amount > 0).reduce((t,f)=>t + f.amount, 0);
   return Math.max(0, Math.round(s/6/1000)*1000); }
@@ -13477,38 +13479,45 @@ const plSip = (pl, ym) => pl.sip * Math.pow(1 + (pl.step||0)/100, Math.max(0, +y
 // Investments' value on a day: the daily log on or before it (the first logged day if it is earlier than the log)
 function plValueOn(date){ const dl = ((D && D.data && D.data.daily) || []).filter(p=>p.investment!=null).sort((a,b)=>a.date<b.date?-1:1);
   if (!dl.length) return null; let v = null; for (const p of dl){ if (p.date <= date) v = p.investment; else break; } return v != null ? v : dl[0].investment; }
-// money put in: Money › Investment entries (NPS included) plus EPF, which the employer credits straight to the
-// EPF tab and never reaches Money (both shares in, withdrawals out)
-function plFlows(from, to){ const ep = (D && D.data && D.data.epf) || {}, inR = d => d && d >= from && d <= to;
-  return (((xd()||{}).entries)||[]).filter(e=>e.category==='Investment' && inR(e.date)).map(e=>({ date:e.date, amount:Number(e.amount)||0 }))
+// money put in: Money › Investment entries, NPS from the NPS tab and EPF from the EPF tab (the employer credits it
+// straight there; both shares in, withdrawals out)
+function plFlows(from, to){ const ep = (D && D.data && D.data.epf) || {}, np = (D && D.data && D.data.nps) || {}, inR = d => d && d >= from && d <= to;
+  return (((xd()||{}).entries)||[]).filter(e=>e.category==='Investment' && !/^NPS$/i.test(String(e.sub||'').trim()) && inR(e.date)).map(e=>({ date:e.date, amount:Number(e.amount)||0 }))
+    .concat((np.rows||[]).filter(r=>inR(r.date)).map(r=>({ date:r.date, amount:Number(r.amount)||0 })))   // NPS from its own tab, so it's never counted twice
     .concat((ep.contrib||[]).filter(c=>inR(c.date)).map(c=>({ date:c.date, amount:(Number(c.emp)||0) + (Number(c.er)||0) })))
     .concat((ep.withdrawals||[]).filter(w=>inR(w.date)).map(w=>({ date:w.date, amount:-(Number(w.amount)||0) }))); }
 function plStats(pl){
   const today = todayISO(), nowYm = ymNow(), fromYm = plYm(pl.from), R = (pl.ret||0)/100, y0 = +nowYm.slice(0,4);
   const E = plFlows(pl.from, today);
-  const byYm = {}; E.forEach(e=>{ const k = plYm(e.date); byYm[k] = (byYm[k]||0) + (Number(e.amount)||0); });
+  const byYm = {}; E.forEach(e=>{ if (e.amount > 0){ const k = plYm(e.date); byYm[k] = (byYm[k]||0) + e.amount; } });   // money put in each month; withdrawals and sales don't cancel a month's SIP
   const done = []; for (let ym = fromYm; ym < nowYm; ym = ymAdd(ym, 1)) done.push(ym);          // months that should be paid in by now
-  const grow = (x, d, r) => x * Math.pow(1 + r, Math.max(0, plYrs(d, today)));
-  const atR = r => grow(pl.v0, pl.from, r) + E.reduce((t,e)=>t + grow(Number(e.amount)||0, e.date, r), 0);
-  const put = E.reduce((t,e)=>t + (Number(e.amount)||0), 0);
-  const P = grow(pl.v0, pl.from, R) + done.reduce((t,ym)=>t + grow(plSip(pl, ym), ym + '-15', R), 0);
-  const Ex = atR(R), A = pjBase().inv;
-  let lo = -0.9, hi = 2; for (let k = 0; k < 60; k++){ const m = (lo+hi)/2; if (atR(m) < A) lo = m; else hi = m; }   // the return you actually got, a year
+  const A = pjBase().inv;
+  // growth: the same daily log as Daily moves (from 7 Sep 2026, the first reliable day), so the two always agree.
+  // Value and money added both come from that log, so nothing that went in is counted as a gain.
+  const DS = typeof nw2Series === 'function' ? nw2Series(()=>true) : [], gi = DS.findIndex(q=>q.date >= pl.from), G = gi >= 0 ? DS.slice(gi) : [];
+  let g = null;
+  if (G.length > 1){ const gFrom = G[0].date, gTo = G[G.length-1].date, v0 = G[0].base, vN = G[G.length-1].value;
+    const gw = (x, d, r) => x * Math.pow(1 + r, Math.max(0, plYrs(d, gTo)));
+    const atR = r => gw(v0, gFrom, r) + G.reduce((t,q)=>t + gw(q.add, q.date, r), 0), added = G.reduce((t,q)=>t + q.add, 0);
+    let lo = -0.9, hi = 3; for (let k = 0; k < 60; k++){ const m = (lo+hi)/2; if (atR(m) < vN) lo = m; else hi = m; }   // the return you actually got, a year
+    g = { from:gFrom, exp: atR(R) - v0 - added, got: G.reduce((t,q)=>t + q.mkt, 0), act: lo, days: plYrs(gFrom, gTo)*365.25 }; }
   // this calendar year
   const months = Array.from({length:12}, (_,i)=>{ const ym = y0 + '-' + String(i+1).padStart(2,'0'); const on = ym >= fromYm;
     return { ym, on, t: on ? plSip(pl, ym) : 0, a: byYm[ym] || 0, now: ym === nowYm, fut: ym > nowYm }; });
   const yrT = months.reduce((t,m)=>t + m.t, 0), yrA = months.reduce((t,m)=>t + m.a, 0), pace = months.filter(m=>m.on && m.ym < nowYm).reduce((t,m)=>t + m.t, 0);
   const cur = months.find(m=>m.now), due = Math.max(0, cur.t - cur.a), left = Math.max(0, yrT - yrA);
   const past = months.filter(m=>m.on && m.ym < nowYm), hit = past.filter(m=>m.a >= m.t*0.98).length;
-  // where it leads: the plan from its start, and your pace from today, both at the plan's return
+  // where it leads: from today's value, the plan's SIP against your average SIP, both at the plan's return
   const end = (+pl.from.slice(0,4) + (pl.years||20)) + pl.from.slice(4), mLeft = Math.max(1, Math.round(plYrs(today, end)*12));
-  const fwd = (v, sip, ym, n) => { const r = Math.pow(1+R, 1/12) - 1; for (let i = 0; i < n; i++){ ym = ymAdd(ym, 1); if (ym.slice(5) === '01') sip *= 1 + (pl.step||0)/100; v = v*(1+r) + sip; } return v; };
-  const onPlan = fwd(pl.v0, plSip(pl, fromYm), fromYm, Math.round((pl.years||20)*12) - 1) ;
+  // month by month: each month's SIP goes in, then the month's growth; the SIP steps up every January
+  const fwd = (v, sipOf, ym, n) => { const r = Math.pow(1+R, 1/12) - 1; for (let i = 0; i < n; i++, ym = ymAdd(ym, 1)) v = (v + sipOf(ym))*(1+r); return v; };
+  const onPlan = fwd(A, ym => plSip(pl, ym), nowYm, mLeft);
   const avg = done.length ? done.reduce((t,ym)=>t + (byYm[ym]||0), 0) / done.length : pl.sip;
-  const paceEnd = fwd(A, avg, nowYm, mLeft);
-  let a = 0, b = Math.max(1e5, onPlan); for (let k = 0; k < 60; k++){ const m = (a+b)/2; if (fwd(A, avg + m, nowYm, mLeft) < onPlan) a = m; else b = m; }
+  const at = x => ym => (avg + x) * Math.pow(1 + (pl.step||0)/100, Math.max(0, +ym.slice(0,4) - y0));
+  const paceEnd = fwd(A, at(0), nowYm, mLeft);
+  let a = 0, b = Math.max(1e5, onPlan); for (let k = 0; k < 60; k++){ const m = (a+b)/2; if (fwd(A, at(m), nowYm, mLeft) < onPlan) a = m; else b = m; }
   const extra = paceEnd >= onPlan ? 0 : Math.ceil(b/100)*100, lump = Math.max(0, (onPlan - paceEnd) / Math.pow(1+R, mLeft/12));
-  return { P, Ex, A, put, act: lo, gExp: Ex - pl.v0 - put, gGot: A - pl.v0 - put, lessPut: Ex - P, lessRet: A - Ex, months, yrT, yrA, pace, cur, due, left,
+  return { A, g, months, yrT, yrA, pace, cur, due, left,
     past: past.length, hit, done: done.length, onPlan, paceEnd, avg, extra, lump, endY: +end.slice(0,4), y0 };
 }
 const plSign = v => (v < 0 ? '\u2212' : '+') + fCr(Math.abs(v));
@@ -13517,18 +13526,21 @@ function plMonthsSvg(S){
   const W = 330, H = 150, T = 16, B = 22, mx = Math.max(1, ...S.months.map(m=>Math.max(m.a, m.t))) * 1.15, bw = 16, gap = (W - 12*bw)/12;
   const Y = v => T + (1 - v/mx)*(H-T-B), y0 = Y(0); let g = '';
   const tl = S.months.filter(m=>m.on); if (tl.length){ const x0 = gap/2 + (12 - tl.length)*(bw+gap) - gap/2, yt = Y(tl[tl.length-1].t);
-    g += `<line x1="${Math.max(0, x0)}" x2="${W}" y1="${yt.toFixed(1)}" y2="${yt.toFixed(1)}" class="pl-tl"/><text x="${W}" y="${(yt-5).toFixed(1)}" text-anchor="end" class="pl-mn">${fKL(tl[tl.length-1].t)} a month</text>`; }
+    g += `<line x1="${Math.max(0, x0)}" x2="${W}" y1="${yt.toFixed(1)}" y2="${yt.toFixed(1)}" class="pl-tl"/>`; }
   S.months.forEach((m,i)=>{ const x = gap/2 + i*(bw+gap), short = m.a < m.t*0.98;
     if (m.on && (m.now || m.fut) && m.a <= 0) g += `<rect x="${x}" y="${Y(m.t).toFixed(1)}" width="${bw}" height="${(y0-Y(m.t)).toFixed(1)}" rx="5" class="pl-due${m.now?' now':''}"/>`;
     else if (m.on && m.a <= 0) g += `<rect x="${x}" y="${y0-3}" width="${bw}" height="3" rx="1.5" class="pl-b s"/>`;
     else if (m.a > 0) g += `<rect x="${x}" y="${Y(m.a).toFixed(1)}" width="${bw}" height="${(y0-Y(m.a)).toFixed(1)}" rx="5" class="pl-b${m.on && short && !m.now ? ' s' : ''}${m.on ? '' : ' off'}"/>`;
-    g += `<text x="${x+bw/2}" y="${H-5}" text-anchor="middle" class="pl-mn${m.now?' now':''}">${plMon(m.ym)[0]}</text>`; });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true">${g}</svg>`;
+    g += `<text x="${x+bw/2}" y="${H-5}" text-anchor="middle" class="pl-mn${m.now?' now':''}${i===S.sel?' sel':''}">${plMon(m.ym)[0]}</text>`;
+    if (i === S.sel) g = `<rect x="${x-5}" y="2" width="${bw+10}" height="${H-4}" rx="8" class="pl-selc"/>` + g; });
+  return `<svg class="pl-msvg" viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true">${g}</svg>`;
 }
 function planBody(p){
   const pl = planGet(); if (!pl) return '<div class="pg-load">No plan yet \u2014 make one from Projection</div>';
   if (!(pjBase().inv > 0)) return '<div class="pg-load">Net worth hasn\u2019t loaded yet</div>';
-  const S = plStats(pl), gap = S.A - S.P, behind = S.yrA < S.pace;
+  const S = plStats(pl), behind = S.yrA < S.pace;
+  S.sel = p.msel != null ? p.msel : S.months.findIndex(m=>m.now); const sm = S.months[S.sel];
+  const smTxt = !sm ? '' : sm.fut || (sm.now && !sm.a) ? 'Due ' + fRs(sm.t) : fRs(sm.a);
   const tag = S.pace <= 0 ? '' : `<span class="pl-tag ${behind?'':'ok'}"><i></i>${behind ? 'Behind pace' : 'On track'}</span>`;
   const hero = `<div class="card pg-card pl-hero">
     <div class="pl-row"><div class="pj-k">Invested in ${S.y0}</div>${tag}</div>
@@ -13539,35 +13551,29 @@ function planBody(p){
     <div class="pl-chips"><div class="pl-chip"><span>Due in ${plMon(S.cur.ym)}</span><b class="num money">${S.due ? fRs(S.due) : 'Done'}</b><small>${S.due ? 'by ' + new Date(+S.cur.ym.slice(0,4), +S.cur.ym.slice(5,7), 0).getDate() + ' ' + plMon(S.cur.ym) : 'paid in'}</small></div>
       <div class="pl-chip"><span>To finish ${S.y0}</span><b class="num money">${S.left ? fRs(S.left) : 'Done'}</b><small>${S.left ? 'by 31 Dec' : 'year complete'}</small></div></div></div>
     <div class="sechead pj-sh"><h2>Month by month</h2>${S.past ? `<span class="pj-shr">${S.hit} of ${S.past} on target</span>` : ''}</div>
-    <div class="card pl-months">${plMonthsSvg(S)}<div class="pl-leg"><span><i></i>On target</span><span><i class="s"></i>Short</span><span><i class="t"></i>Plan</span></div></div>`;
-  if (!S.done) return hero + `<p class="pj-note">Growth against the plan shows up after your first month, at the start of ${plMon(ymAdd(ymNow(),1))}.</p>` + planFoot(pl);
-  const actPct = Math.round(S.act*1000)/10, tot = Math.abs(S.lessPut) + Math.abs(S.lessRet) || 1;
-  const why = (k, s, v, l, w) => `<div class="pj-r col"><div class="pj-top"><div class="l"><div class="k">${k}</div><div class="s">${s}</div></div><div class="v num money">${plSign(v)}</div></div><div class="pl-wfb"><i class="${v<0?'m':''}" style="left:${l}%;width:${w}%"></i></div></div>`;
-  const missed = S.months.filter(m=>m.on && m.ym < ymNow() && m.a < m.t*0.98).map(m=>plMon(m.ym));
-  const ctl = S.lessPut < 0 && S.lessRet < 0 ? (Math.abs(S.lessRet) > Math.abs(S.lessPut) ? `More of the gap is the market than you. <b>The part you control is ${fCr(-S.lessPut)}</b> \u2014 the SIPs you didn\u2019t put in.` : `Most of the gap is what you didn\u2019t put in. <b>Catching up the SIPs closes ${fCr(-S.lessPut)}</b> of it.`)
-    : S.lessPut < 0 ? `Your returns are ahead of plan, but <b>you\u2019ve put in ${fCr(-S.lessPut)} less</b> than it asked.` : S.lessRet < 0 ? `You\u2019ve put in what the plan asked. <b>The gap is the market</b> \u2014 returns below ${pl.ret}%.` : `You\u2019re ahead on both what you put in and what it earned.`;
-  return hero + `
-    <div class="sechead pj-sh"><h2>Growth vs plan</h2><span class="pj-shr">Since ${new Date(pl.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>
+    <div class="card pl-months">${sm ? `<div class="pl-msel"><b>${plMon(sm.ym)} ${sm.ym.slice(0,4)}</b><span class="num money">${smTxt}</span></div>` : ''}${plMonthsSvg(S)}<div class="pl-leg"><span><i></i>On target</span><span><i class="s"></i>Short</span><span><i class="t"></i>Plan ${fKL(plSip(pl, ymNow()))}/mo</span></div></div>`;
+  const gs = !S.g ? `<p class="pj-note">Growth against the plan shows once the daily log has a few days in it.</p>`
+    : `<div class="sechead pj-sh"><h2>Growth vs plan</h2><span class="pj-shr">Since ${new Date(S.g.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>
     <div class="card pg-card pl-hero"><div class="pl-two">
-      <div><span>Expected</span><b class="num money">${plSign(S.gExp)}</b><small>at ${pl.ret}% on your money</small></div>
-      <div><span>You got</span><b class="num money">${plSign(S.gGot)}</b><small>${actPct}% a year so far</small></div></div></div>
-    <div class="sechead pj-sh"><h2>Why you\u2019re ${fCr(Math.abs(gap))} ${gap < 0 ? 'behind' : 'ahead'}</h2></div>
-    <div class="card tight pj-list pl-wf">
-      <div class="pj-r"><div class="l"><div class="k">The plan said</div><div class="s">${fCr(pl.v0)} + ${fKL(pl.sip)} a month at ${pl.ret}%</div></div><div class="v num money">${fCr(S.P)}</div></div>
-      ${why(S.lessPut < 0 ? 'Invested less' : 'Invested more', missed.length && S.lessPut < 0 ? 'Short in ' + missed.join(', ') : 'Against the SIP it asked for', S.lessPut, 0, (Math.abs(S.lessPut)/tot*100).toFixed(1))}
-      ${why(S.lessRet < 0 ? 'Returns below plan' : 'Returns above plan', actPct + '% instead of ' + pl.ret + '%', S.lessRet, (Math.abs(S.lessPut)/tot*100).toFixed(1), (Math.abs(S.lessRet)/tot*100).toFixed(1))}
-      <div class="pj-r"><div class="l"><div class="k" style="font-weight:600">You have</div></div><div class="v num money b">${fCr(S.A)}</div></div></div>
-    <div class="card pl-verdict"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><div class="pl-note">${ctl}</div></div>
+      <div><span>Expected</span><b class="num money">${plSign(S.g.exp)}</b><small>at ${pl.ret}% on your money</small></div>
+      <div><span>You got</span><b class="num money">${plSign(S.g.got)}</b><small>${S.g.days >= 300 ? (Math.round(S.g.act*1000)/10) + '% a year' : 'same as Daily moves'}</small></div></div></div>
+    ${S.g.from > pl.from ? `<p class="pj-note">Measured from ${new Date(S.g.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}, when the daily log starts. Values before that aren\u2019t reliable.</p>` : ''}`;
+  return hero + gs + `
     <div class="sechead pj-sh"><h2>What it means for ${S.endY}</h2></div>
     <div class="card pg-card pl-hero"><div class="pl-two">
-      <div><span>On plan</span><b class="num money">${fCr(S.onPlan)}</b><small>${fKL(pl.sip)}/mo, +${pl.step}% a year</small></div>
+      <div><span>On plan</span><b class="num money">${fCr(S.onPlan)}</b><small>${fKL(plSip(pl, ymNow()))}/mo, +${pl.step}% a year</small></div>
       <div><span>At this pace</span><b class="num money">${fCr(S.paceEnd)}</b><small>${fKL(S.avg)}/mo average</small></div></div>
-      <div class="pl-note" style="margin-top:14px">${S.extra ? `To get back on plan, invest <b>${fRs(S.extra)} more a month</b> \u2014 or put in ${fCr(S.lump)} now.` : `At this pace you\u2019ll <b>pass the plan</b> by ${S.endY}.`}</div></div>` + planFoot(pl);
+      <div class="pl-note" style="margin-top:14px">${S.extra ? `To stay on plan, invest <b>${fRs(S.extra)} more a month</b>.` : `At this pace you\u2019ll <b>pass the plan</b> by ${S.endY}.`} Both start from today\u2019s ${fCr(S.A)} and grow at ${pl.ret}%.</div></div>` + planFoot(pl);
 }
 const planFoot = pl => `<div class="pl-cta"><button data-pledit>Edit plan</button><button class="p" data-plproj>See projection</button></div>
-  <p class="pj-note">Counts Money \u203a Investment entries (NPS included) and EPF contributions. Plan from ${new Date(pl.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. <button class="pl-stop" data-plstop>Stop tracking</button></p>`;
-function wirePlan(){
+  <p class="pj-note">Counts Money \u203a Investment entries plus NPS and EPF contributions from their tabs. Plan from ${new Date(pl.from+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. <button class="pl-stop" data-plstop>Stop tracking</button></p>`;
+function wirePlan(p){
   const pl = planGet();
+  // tap or drag across the months to read one
+  const ms = $('#page .pl-msvg'); if (ms) ms.onpointerdown = e => { const b = ms.getBoundingClientRect(), redo = () => { const el = $('#page'), y = el.scrollTop; renderPage(); el.scrollTop = y; };
+    const at = ev => { const i = Math.max(0, Math.min(11, Math.floor((ev.clientX - b.left) / b.width * 12))); if (i !== p.msel){ p.msel = i; redo(); } };
+    const up = () => { removeEventListener('pointermove', at); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    addEventListener('pointermove', at); addEventListener('pointerup', up); addEventListener('pointercancel', up); at(e); };
   const ed = $('#page [data-pledit]'); if (ed && pl) ed.onclick = () => { save('inv.proj', { sip:pl.sip, step:pl.step, ret:pl.ret, years:pl.years }); pushPage({ kind:'proj' }); };
   const pj = $('#page [data-plproj]'); if (pj) pj.onclick = () => pushPage({ kind:'proj' });
   const st = $('#page [data-plstop]'); if (st) st.onclick = async () => { if (!confirm('Stop tracking this plan?\n\nThe projection stays; nothing else changes.')) return; await setDef('plan', ''); toast('Plan removed'); if (D && activeView==='trend') renderTrends(D.data.daily, D.data.monthly); popPage(); };
